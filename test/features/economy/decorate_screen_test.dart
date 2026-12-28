@@ -1,3 +1,5 @@
+import 'dart:ui' show GestureSettings;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
@@ -118,6 +121,50 @@ void main() {
       saved(container).single.placement,
       const Placement(area: AreaId.lobby, x: 1, y: 2),
     );
+  });
+
+  testWidgets('a slow drag moves the piece on phones that scroll early', (
+    tester,
+  ) async {
+    await open(tester, owned: [portrait]);
+    addTearDown(tester.view.resetGestureSettings);
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    // In physical pixels.
+    final ratio = tester.view.devicePixelRatio;
+    for (final slop in [8.0, 6.0, 4.0]) {
+      tester.view.gestureSettings = GestureSettings(
+        physicalTouchSlop: slop * ratio,
+      );
+      await tester.pump();
+      final finger = await tester.startGesture(tileAt(tester, 5, 2));
+      for (var i = 0; i < 40; i++) {
+        await finger.moveBy(const Offset(0, -1));
+      }
+      await finger.up();
+      await tester.pump();
+      expect(list.position.pixels, 0, reason: 'slop $slop');
+      expect(picture(tester).marker!.placement.y, 0, reason: 'slop $slop');
+      // Back to where it started, for the next one.
+      await tap(tester, 'Cancel');
+    }
+  });
+
+  testWidgets('a screen reader hears where each arrow moves the piece', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, owned: [tank]);
+    await tap(tester, 'Bonefish Tank');
+    // Android announces a live region only when its label changes.
+    void hears(String label) => expect(
+      tester.getSemantics(find.bySemanticsLabel(label)),
+      isSemantics(label: label, isLiveRegion: true),
+    );
+    hears('${EconomyStrings.spot(1, 5)} ${EconomyStrings.placeHint}');
+    await tester.tap(find.bySemanticsLabel('Move right'));
+    await tester.pump();
+    hears('${EconomyStrings.spot(2, 5)} ${EconomyStrings.placeHint}');
+    handle.dispose();
   });
 
   testWidgets('refuses the stairs and taken tiles', (tester) async {

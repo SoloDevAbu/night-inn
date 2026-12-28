@@ -345,17 +345,24 @@ class _MovePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placement = move.placement;
+    final hint = fits ? EconomyStrings.placeHint : EconomyStrings.inTheWay;
     return PixelPanel(
       title: move.item.name,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            // Apart from the title, which would be read out again each time.
+            container: true,
             liveRegion: true,
-            // Says where it is now, because the picture cannot be heard.
-            value: EconomyStrings.spot(placement.x + 1, placement.y + 1),
+            // Says where it is now, because the picture cannot be heard. It is
+            // in the label, as Android only announces a change of that.
+            label:
+                '${EconomyStrings.spot(placement.x + 1, placement.y + 1)} '
+                '$hint',
+            excludeSemantics: true,
             child: PixelText(
-              fits ? EconomyStrings.placeHint : EconomyStrings.inTheWay,
+              hint,
               color: fits ? NightPalette.textMuted : NightPalette.lamp,
             ),
           ),

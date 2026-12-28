@@ -118,8 +118,9 @@ class RoomPicture extends StatelessWidget {
 /// Starts only on a piece, and there wins against the list around it.
 class _PieceDrag extends PanGestureRecognizer {
   new() {
-    // Shorter than what a list waits for before it scrolls.
-    gestureSettings = const DeviceGestureSettings(touchSlop: 4);
+    // A pan waits for twice this. It must be less than what any phone lets a
+    // list wait for, which a phone's maker can set well below the usual 8.
+    gestureSettings = const DeviceGestureSettings(touchSlop: 1);
   }
 
   bool Function(Offset position)? canStart;
