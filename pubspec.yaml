@@ -60,6 +60,7 @@ flutter:
     - assets/content/guests/
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
+    - assets/sprites/
   fonts:
     - family: Jersey10
       fonts:

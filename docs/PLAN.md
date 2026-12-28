@@ -49,7 +49,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2B-4 Rain and fireplace sounds | next | |
 | 2B-5 Health Connect | next | |
 | 2B-6 Streaks and weekly progress | | |
-| 2C-1 Sprites and art pipeline | next | |
+| 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
 | 2C-2 Inn scene | next | |
 | 2C-3 Guests and stories | done | [#17](https://github.com/SoloDevAbu/night-inn/pull/17) |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | | |
