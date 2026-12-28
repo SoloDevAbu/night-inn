@@ -31,7 +31,7 @@ class PermissionShellTest {
                     context.packageName,
                 )
         assertEquals(AppOpsManager.MODE_ALLOWED, usage)
-        assertTrue(!Settings.canDrawOverlays(context), "Fails on purpose, to see CI turn red")
+        assertTrue(Settings.canDrawOverlays(context))
     }
 
     private fun allow(operation: String) {
