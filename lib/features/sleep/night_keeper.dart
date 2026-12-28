@@ -4,12 +4,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ni_alarm/ni_alarm.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/native/native.dart';
+import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/sleep/sleep_routes.dart';
 
 /// Opens and closes the inn, also when no screen is there to do it. Runs from
@@ -35,6 +38,10 @@ final class NightKeeper {
   final Ref _ref;
   Future<void> _lastJob = Future.value();
 
+  /// The user can go back to sleep after the morning, which ends the same night
+  /// again.
+  String? _lastFinishedId;
+
   /// Opens the inn for the night that is under way, or for the next one.
   Future<Night> open() => _inTurn(() async {
     // A forgotten night from yesterday would count as still open.
@@ -43,7 +50,21 @@ final class NightKeeper {
     if (open != null) return open;
     final schedule = await _ref.read(scheduleRepositoryProvider).load();
     if (schedule == null) throw StateError('There is no bedtime yet');
-    return await _openCurrent(schedule);
+    final id = _ref.read(newIdProvider)();
+    final night = await _openCurrent(schedule, id);
+    // Otherwise it is an earlier night that goes on.
+    if (night.id == id) {
+      _ref
+          .read(telemetryProvider)
+          .track(
+            AnalyticsEvent.nightStarted(
+              blocking: _ref.read(chosenAppsProvider).isNotEmpty,
+              recording: _ref.read(recordingEnabledProvider),
+              alarm: _ref.read(alarmOnProvider),
+            ),
+          );
+    }
+    return night;
   });
 
   /// Closes the inn, then shows the morning if the night is over.
@@ -158,7 +179,19 @@ final class NightKeeper {
           ? night.close(at)
           : night.closeIfOverdue(now) ?? night.close(at),
     );
-    if (isAwake || night.canSettle(now)) return await _showMorning(nightId);
+    if (isAwake || night.canSettle(now)) {
+      if (saved.isOpen) {
+        _trackEnd(
+          nightId,
+          isAwake
+              ? NightEnd.alarm
+              : isKnown
+              ? NightEnd.user
+              : NightEnd.recovered,
+        );
+      }
+      return await _showMorning(nightId);
+    }
     _go(nightLocation);
     await _stopSounds();
   }
@@ -179,13 +212,23 @@ final class NightKeeper {
     if (open.closeIfOverdue(now) == null) return null;
     final alarm = await _alarmStatus();
     if (_isPending(alarm, open, now)) return null;
-    if (_stoppedAt(alarm, open) case final at?) {
-      return await nights.change(
-        open.id,
-        (night) => night.isOpen ? night.close(at) : null,
-      );
-    }
-    return await nights.change(open.id, (night) => night.closeIfOverdue(now));
+    final stoppedAt = _stoppedAt(alarm, open);
+    final ended = await nights.change(
+      open.id,
+      (night) => stoppedAt == null
+          ? night.closeIfOverdue(now)
+          : night.isOpen
+          ? night.close(stoppedAt)
+          : null,
+    );
+    _trackEnd(open.id, stoppedAt == null ? NightEnd.recovered : NightEnd.alarm);
+    return ended;
+  }
+
+  void _trackEnd(String nightId, NightEnd end) {
+    if (nightId == _lastFinishedId) return;
+    _lastFinishedId = nightId;
+    _ref.read(telemetryProvider).track(AnalyticsEvent.nightFinished(end));
   }
 
   /// Whether an earlier night ended after [now], which cannot be.
@@ -212,7 +255,8 @@ final class NightKeeper {
       lastSettled: (await streaks.load()).lastNight,
     );
     if (!now.isBefore(current.bedtime.subtract(Night.earlyBed))) {
-      await _openCurrent(schedule);
+      // Goes on with the evening that was counted when the user opened the inn.
+      await _openCurrent(schedule, _ref.read(newIdProvider)());
       return;
     }
 
@@ -227,14 +271,14 @@ final class NightKeeper {
     await streaks.change((streak) => streak.excuse(passed));
   }
 
-  Future<Night> _openCurrent(SleepSchedule schedule) async {
+  Future<Night> _openCurrent(SleepSchedule schedule, String id) async {
     final now = _ref.read(clockProvider)();
     final streak = await _ref.read(streakRepositoryProvider).load();
     return await _ref
         .read(nightRepositoryProvider)
         .open(
           Night.open(
-            id: _ref.read(newIdProvider)(),
+            id: id,
             plan: schedule.currentOrNext(
               now,
               _ref.read(timeZoneProvider),

@@ -11,6 +11,8 @@ import 'package:night_inn/app/start.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
@@ -20,6 +22,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
 
+import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../domain/support.dart';
 import '../../support/app_harness.dart';
 
@@ -43,10 +46,18 @@ PlannedNight plan([int days = 0]) => PlannedNight(
 Future<ProviderContainer> createBlockingContainer({
   DateTime Function()? now,
   List<String> chosen = const [reels],
+  FakeTelemetryService<AnalyticsEvent>? analytics,
 }) => createTestContainer(
   now: now ?? () => bedtime,
-  preferences: {if (chosen.isNotEmpty) 'blocking.apps': chosen},
-  overrides: [timeZoneProvider.overrideWithValue(const TestZone(5.5))],
+  preferences: {
+    if (chosen.isNotEmpty) 'blocking.apps': chosen,
+    if (analytics != null) 'telemetry.usage': true,
+  },
+  overrides: [
+    timeZoneProvider.overrideWithValue(const TestZone(5.5)),
+    if (analytics != null)
+      analyticsServiceProvider.overrideWithValue(analytics),
+  ],
   routes: _routes,
   startup: [nightBlockingProvider],
 );

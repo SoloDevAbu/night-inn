@@ -1,6 +1,8 @@
 /// The gentle alarm of the night. It sets itself while a night is open.
 library;
 
+export 'package:night_inn/features/alarm/alarm_choices.dart'
+    show alarmOnProvider;
 export 'package:night_inn/features/alarm/alarm_keeper.dart'
     show alarmKeeperProvider;
 export 'package:night_inn/features/alarm/alarm_notice.dart';

@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/features/blocking/block_screen_content.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 
+import '../../data/telemetry/fake_telemetry_service.dart';
 import 'support.dart';
 
 void main() {
@@ -138,6 +140,37 @@ void main() {
       await container.phone.emergencyUnlock();
       await expectUnlockedForGood(container);
     });
+
+    for (final inTheApp in [true, false]) {
+      final place = inTheApp ? 'in the app' : 'on the block screen';
+      test('$place is counted once, without anything about it', () async {
+        final analytics = FakeTelemetryService<AnalyticsEvent>();
+        final container = await createBlockingContainer(
+          now: () => now,
+          analytics: analytics,
+        );
+        await container.openInn();
+        await settled(container);
+        container.phone.openApp(reels);
+        await settled(container);
+        if (inTheApp) {
+          final blocking = container.read(nightBlockingProvider.notifier);
+          await blocking.emergencyUnlock();
+          await blocking.emergencyUnlock();
+        } else {
+          await container.phone.emergencyUnlock();
+        }
+        await settled(container);
+        // After a restart, the phone tells the app about it again.
+        container.invalidate(nightBlockingProvider);
+        await settled(container);
+
+        expect(analytics.sent, const [
+          AnalyticsEvent.appOpened(),
+          AnalyticsEvent.emergencyUnlockUsed(),
+        ]);
+      });
+    }
 
     test('does not count for the next night', () async {
       final container = await start();
