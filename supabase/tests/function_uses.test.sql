@@ -28,6 +28,8 @@ select is(pg_temp.use('ben', 'story', 2, 9, 1), array[true], 'Every user has the
 select is(pg_temp.use('ann', 'other', 2, 9, 1), array[true], 'Every function has its own limit');
 select is(pg_temp.use('cat', 'closed', 0, 9, 1), array[false], 'A user limit of zero allows nothing');
 select is(pg_temp.use('cat', 'closed', 9, 0, 1), array[false], 'A total limit of zero allows nothing');
+select is(pg_temp.use('cat', 'closed', null, 9, 1), array[false], 'A missing user limit allows nothing');
+select is(pg_temp.use('cat', 'closed', 9, null, 1), array[false], 'A missing total limit allows nothing');
 
 select is(
   pg_temp.use('cat', 'story', 9, 4, 2), array[true, false],

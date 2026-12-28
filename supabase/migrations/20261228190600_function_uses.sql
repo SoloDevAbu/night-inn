@@ -42,7 +42,8 @@ begin
         uses = case when known.day < today then 0 else known.uses end
   returning uses into total;
 
-  if user_limit < 1 or total >= total_limit then
+  -- A missing setting arrives as null. It must not remove the limit.
+  if (user_limit >= 1 and total < total_limit) is not true then
     return false;
   end if;
 
