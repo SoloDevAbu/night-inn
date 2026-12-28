@@ -270,6 +270,24 @@ class AmbientControllerTest {
     }
 
     @Test
+    fun `a whole slider drag cannot bring lost sounds back`() = runTest {
+        val controller = controller()
+        controller.play(mapOf(RAIN to 1.0), notice)
+        library.loadMs = 800
+        val drag =
+            (1..5).map { step ->
+                async { controller.play(mapOf(RAIN to 1.0, FIREPLACE to step / 10.0), notice) }
+            }
+        advanceTimeBy(400)
+        phone.speaker(SpeakerChange.LOST)
+        drag.forEach { it.await() }
+
+        assertEquals(AmbientState.STOPPED, controller.state)
+        assertEquals(1, phone.outputs.size)
+        assertEverythingFreed()
+    }
+
+    @Test
     fun `sounds whose timer ends while another one loads stay off`() = runTest {
         val controller = controller()
         controller.play(mapOf(RAIN to 1.0), notice)

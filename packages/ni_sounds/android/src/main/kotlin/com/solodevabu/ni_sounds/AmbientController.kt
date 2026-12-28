@@ -87,8 +87,9 @@ internal class AmbientController(
     private val calls = Mutex()
 
     override suspend fun play(volumes: Map<AmbientSound, Double>, notice: AmbientNotice): AmbientStart {
+        // Read before waiting, because a slider sends many calls in a row.
+        val playing = session
         calls.withLock {
-            val playing = session
             val mix = mutableMapOf<AmbientLoop, Float>()
             for ((sound, volume) in volumes) {
                 if (volume <= 0) continue
@@ -98,7 +99,7 @@ internal class AmbientController(
             }
             if (playing != null && session !== playing) {
                 // The timer, a lost speaker or the notice's button ended the sounds
-                // while this loaded. A changed mix must not bring them back.
+                // while this waited. A changed mix must not bring them back.
                 forgetIfStopped()
                 return AmbientStart.PLAYING
             }
