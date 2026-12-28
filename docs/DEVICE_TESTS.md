@@ -16,3 +16,12 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2B-4-4 | While sounds play, take a phone call and hang up. Then start music in another app | The sounds pause for the call and come back after it, and stop for good when the music starts | Not run |
 | 2B-4-5 | While sounds play through headphones, unplug or disconnect them | The sounds stop instead of moving to the phone's speaker | Not run |
 | 2B-4-6 | Play sounds with the timer off for a whole night, unplugged | They still play in the morning. Note how much battery Night Inn used | Not run |
+| 2D-4-1 | Needs the PostHog and Sentry keys. Under Settings, Privacy, switch on both kinds of sharing, then close and reopen the app | PostHog shows an `app_opened` event with no phone model, language, place or IP address | Not run |
+| 2D-4-2 | Switch both off again, then close and reopen the app | No new event arrives in PostHog | Not run |
+| 2B-1-1 | Set a bedtime, tap Open the Inn, swipe Night Inn away from the recent apps, and open it again | The app shows that the inn is open, with the right time to go | Not run |
+| 2B-1-2 | Open the inn, restart the phone, and open Night Inn again | The inn is still open. Closing it in the morning counts the whole night | Not run |
+| 2B-1-3 | Open the inn, change the phone's time zone, and go back to the app | The clock on the screen changes, and the time to go stays the same | Not run |
+| 2B-1-4 | With 2B-3 merged: open the inn, let the alarm ring on the lock screen, and stop it there | Night Inn opens with the morning result, and blocked apps open again | Not run |
+| 2C-2-1 | Open the app, then drag, swipe and pinch the inn, tap a room, and tap it again | The view follows the fingers without stutter, glides on after a swipe, moves close to the room and back, and pixels stay sharp at every zoom | Not run |
+| 2C-2-2 | Open the app by day and again after 21:00 | By day the sky is bright. At night it is dark with stars, the lamps glow and up to three guests sleep in the beds | Not run |
+| 2C-2-3 | Leave the inn open on the home screen for 10 minutes, then look at the battery use of Night Inn | The phone stays cool and the scene keeps moving | Not run |

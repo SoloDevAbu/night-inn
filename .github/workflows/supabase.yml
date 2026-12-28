@@ -1,0 +1,29 @@
+name: Supabase
+
+# Called by ci.yml when the backend changed.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_CLI_VERSION: 3.8.0
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global "supabase@$SUPABASE_CLI_VERSION"
+      - run: supabase config validate
+      # Applies every migration to an empty database.
+      - run: supabase db start
+      - run: supabase test db
+      - run: supabase db lint --schema public,private --level warning --fail-on warning
+      # Supabase's own security and performance checks.
+      - run: supabase issues --severity warning --fail-on warning
