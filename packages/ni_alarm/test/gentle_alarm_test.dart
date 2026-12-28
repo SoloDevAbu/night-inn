@@ -42,6 +42,7 @@ AlarmPlan _plan({String nightId = 'night-1', int hour = 7}) => AlarmPlan(
   ramp: const Duration(seconds: 90),
   snooze: const Duration(minutes: 5),
   maxSnoozes: 2,
+  vibrate: false,
 );
 
 void _contract(GentleAlarm Function(FakeGentleAlarm phone) create) {
@@ -116,6 +117,16 @@ void _contract(GentleAlarm Function(FakeGentleAlarm phone) create) {
     expect((await status()).nextRing, DateTime.utc(2026, 12, 29, 7));
   });
 
+  test('rings at once when a new time zone skips the wall time', () async {
+    await alarm.schedule(_plan());
+    // From India to Sydney with four hours of the night left.
+    now = ringAt.subtract(const Duration(hours: 4));
+    zone = const Duration(hours: 11);
+    expect((await status()).phase, AlarmPhase.ringing);
+    now = now.add(const Duration(minutes: 9));
+    expect((await status()).phase, AlarmPhase.ringing);
+  });
+
   test('snoozes only while ringing, and only so often', () async {
     await alarm.schedule(_plan());
     expect(await alarm.snooze(), isFalse);
@@ -171,6 +182,37 @@ void _contract(GentleAlarm Function(FakeGentleAlarm phone) create) {
     now = DateTime.utc(2026, 12, 28, 17);
     await alarm.schedule(_plan(nightId: 'night-2'));
     expect((await status()).missedAt, isNull);
+  });
+
+  test('comes back when a wrong clock is corrected', () async {
+    await alarm.schedule(_plan());
+    final before = await status();
+    now = ringAt.add(const Duration(hours: 4));
+    expect((await status()).missedAt, ringAt);
+    now = ringAt.subtract(const Duration(hours: 1));
+    expect(await status(), before);
+  });
+
+  test('stays ended after it rang, whatever the clock does', () async {
+    await ring();
+    now = ringAt.add(const Duration(minutes: 10));
+    final missed = await status();
+    now = ringAt.subtract(const Duration(hours: 1));
+    expect(await status(), missed);
+  });
+
+  test('stays ended when it was cancelled after a wrong clock', () async {
+    await alarm.schedule(_plan());
+    now = ringAt.add(const Duration(hours: 4));
+    await alarm.cancel();
+    now = ringAt.subtract(const Duration(hours: 1));
+    expect((await status()).phase, AlarmPhase.none);
+  });
+
+  test('tells what would keep it silent', () async {
+    expect(await alarm.silences(), isEmpty);
+    phone.silencedBy.addAll(AlarmSilence.values);
+    expect(await alarm.silences(), AlarmSilence.values.toSet());
   });
 
   test('can be stopped while snoozed', () async {
@@ -262,10 +304,15 @@ class _Host extends AlarmHostApi {
       _phone.requestPermission(permission);
 
   @override
+  Future<List<AlarmSilence>> silences() async =>
+      (await _phone.silences()).toList();
+
+  @override
   Future<AlarmScheduling> schedule(PlanMessage plan) {
     final time = DateTime.parse(plan.localTime);
-    // The fake has no use for the volume ramp, so it is checked here.
+    // The fake is silent, so how it rings is checked here.
     expect(plan.rampMs, 90000);
+    expect(plan.vibrate, isFalse);
     return _phone.schedule(
       AlarmPlan(
         nightId: plan.nightId,

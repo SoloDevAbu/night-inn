@@ -17,11 +17,24 @@ class FakeGentleAlarm implements GentleAlarm {
   /// What the user does when asked for a permission.
   bool grantsWhenAsked = true;
 
+  /// What [silences] answers.
+  final Set<AlarmSilence> silencedBy = {};
+
+  /// Set to make [schedule] throw.
+  Exception? scheduleError;
+
   /// Set to refuse every alarm for this reason.
   AlarmScheduling? scheduleProblem;
 
+  /// Every plan that was accepted, oldest first.
+  final List<AlarmPlan> plans = [];
+
   AlarmPlan? _plan;
   int _snoozesLeft = 0;
+
+  /// Whether the alarm was missed without ringing, so that a corrected clock
+  /// brings it back.
+  bool _canReturn = false;
   DateTime? _ringingSince;
   AlarmStatus _status = const AlarmStatus(phase: AlarmPhase.none);
   final _controller = StreamController<AlarmStatus>.broadcast(sync: true);
@@ -31,8 +44,18 @@ class FakeGentleAlarm implements GentleAlarm {
 
   /// Notices that time has passed or that the time zone changed.
   void tick() {
+    if (_canReturn) {
+      final ring = toInstant(_plan!.wakeAt);
+      if (now().isBefore(ring)) {
+        _snoozesLeft = _plan!.maxSnoozes;
+        _set(AlarmPhase.scheduled, nextRing: ring);
+      }
+    }
     if (_status.phase == AlarmPhase.scheduled) {
-      _set(AlarmPhase.scheduled, nextRing: toInstant(_plan!.wakeAt));
+      final before = _status.nextRing!;
+      final ring = toInstant(_plan!.wakeAt);
+      final skipped = !now().isBefore(ring) && now().isBefore(before);
+      _set(AlarmPhase.scheduled, nextRing: skipped ? now() : ring);
     }
     final since = _ringingSince ?? _status.nextRing;
     if (since == null || now().isBefore(since)) return;
@@ -40,7 +63,9 @@ class FakeGentleAlarm implements GentleAlarm {
       _set(AlarmPhase.ringing);
       _ringingSince = since;
     } else {
+      final hasRung = _status.phase != AlarmPhase.scheduled;
       _set(AlarmPhase.none, missedAt: since);
+      _canReturn = !hasRung;
     }
   }
 
@@ -51,6 +76,7 @@ class FakeGentleAlarm implements GentleAlarm {
     DateTime? missedAt,
   }) {
     _ringingSince = null;
+    _canReturn = false;
     final status = AlarmStatus(
       phase: phase,
       nightId: _plan?.nightId,
@@ -75,13 +101,18 @@ class FakeGentleAlarm implements GentleAlarm {
   }
 
   @override
+  Future<Set<AlarmSilence>> silences() async => {...silencedBy};
+
+  @override
   Future<AlarmScheduling> schedule(AlarmPlan plan) async {
+    if (scheduleError case final error?) throw error;
     if (scheduleProblem case final problem?) return problem;
     if (!granted.contains(AlarmPermission.exactAlarms)) {
       return AlarmScheduling.permissionMissing;
     }
     final nextRing = toInstant(plan.wakeAt);
     if (!now().isBefore(nextRing)) return AlarmScheduling.alreadyPassed;
+    plans.add(plan);
     _plan = plan;
     _snoozesLeft = plan.maxSnoozes;
     _set(AlarmPhase.scheduled, nextRing: nextRing);
@@ -91,6 +122,7 @@ class FakeGentleAlarm implements GentleAlarm {
   @override
   Future<void> cancel() async {
     tick();
+    _canReturn = false;
     if (_status.phase == AlarmPhase.none) return;
     _plan = null;
     _set(AlarmPhase.none);

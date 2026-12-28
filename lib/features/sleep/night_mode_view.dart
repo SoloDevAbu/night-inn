@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ni_alarm/ni_alarm.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/sleep/inn_scene.dart';
 import 'package:night_inn/features/sleep/night_keeper.dart';
@@ -100,6 +102,15 @@ class NightModeView extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: PixelMetrics.gap),
+        ],
+        // Opened after the wake time, a night needs no alarm.
+        if (ref.watch(alarmKeeperProvider).value !=
+            AlarmScheduling.alreadyPassed) ...[
+          const PixelPanel(
+            padding: EdgeInsets.all(PixelMetrics.gapSmall),
+            child: AlarmNotice(),
           ),
           const SizedBox(height: PixelMetrics.gap),
         ],

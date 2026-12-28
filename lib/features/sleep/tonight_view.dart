@@ -6,6 +6,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
+import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/sleep/inn_scene.dart';
 import 'package:night_inn/features/sleep/night_keeper.dart';
 import 'package:night_inn/features/sleep/sleep_format.dart';
@@ -123,6 +124,8 @@ class TonightView extends ConsumerWidget {
                 trailing: const PixelIcon(PixelGlyph.right),
                 onTap: () => context.push(bedtimesLocation),
               ),
+              const PixelDivider(),
+              const AlarmNotice(),
             ],
           ),
         ),
