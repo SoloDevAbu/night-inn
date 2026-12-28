@@ -30,7 +30,10 @@ tap('^Save my nights'); tap('^Get started$'); note('2 permission screen')
 for x in (.15,.3,.45,.6,.8):
     tap('privacy policy',end=x)
     if 'ViewPermission' in top(): break
-note('3 privacy page')
+time.sleep(6); note('3 privacy page')
+log=sh('logcat','-d','-v','brief')
+keep=[l for l in log.splitlines() if re.search(r'flutter|Dart|AndroidRuntime|FATAL|sentry',l,re.I)]
+print('::notice title=log::'+' %0A'.join(l[:220] for l in keep[-25:]),flush=True)
 if 'ViewPermission' in top(): sh('input','keyevent','4'); time.sleep(4)
 note('4 back')
 tap('^Allow all|^Sleep$'); tap('^Allow$'); note('5 allowed')
