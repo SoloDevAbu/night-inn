@@ -28,6 +28,11 @@ _pendingNightsProvider = settingProvider('recording.pending_nights', const []);
 final NotifierProvider<SettingNotifier<List<String>>, List<String>>
 _stoppedNightProvider = settingProvider('recording.stopped_night', const []);
 
+/// The night that the app itself stopped because its notice was hidden, in the
+/// same form. To the recorder that looks like a stop by the user.
+final NotifierProvider<SettingNotifier<List<String>>, List<String>>
+_hiddenNightProvider = settingProvider('recording.hidden_night', const []);
+
 enum RecordingStatus {
   off,
 
@@ -182,8 +187,13 @@ class NightRecording extends Notifier<RecordingStatus> {
           : RecordingStatus.needsNotice;
     }
     if (!await _recorder.canShowNotice()) {
-      // Also when notices are switched off during the night.
-      if (active == night.id) await _recorder.stop();
+      if (active == night.id) {
+        // Notices were switched off during the night.
+        if (!await _wasStoppedByUser(night)) {
+          await ref.read(_hiddenNightProvider.notifier).set(_stretchOf(night));
+        }
+        await _recorder.stop();
+      }
       return RecordingStatus.needsNotice;
     }
     if (active == night.id) {
@@ -214,6 +224,9 @@ class NightRecording extends Notifier<RecordingStatus> {
         ),
       ),
     );
+    if (result == native.RecordingStart.started) {
+      await ref.read(_hiddenNightProvider.notifier).set(const []);
+    }
     return switch (result) {
       native.RecordingStart.started => RecordingStatus.recording,
       native.RecordingStart.permissionMissing =>
@@ -231,8 +244,9 @@ class NightRecording extends Notifier<RecordingStatus> {
   /// Whether the button on the notice ended this night's recording. If the inn
   /// was closed and opened again since, it was only the app that stopped.
   Future<bool> _wasStoppedByUser(Night night) async {
-    final stretch = [night.id, night.stretches.last.from.toIso8601String()];
+    final stretch = _stretchOf(night);
     if (listEquals(ref.read(_stoppedNightProvider), stretch)) return true;
+    if (listEquals(ref.read(_hiddenNightProvider), stretch)) return false;
     final report = await _recorder.report(night.id);
     final endedAt = report?.endedAt;
     if (report?.end != native.RecordingEnd.stopped ||
@@ -243,6 +257,11 @@ class NightRecording extends Notifier<RecordingStatus> {
     await ref.read(_stoppedNightProvider.notifier).set(stretch);
     return true;
   }
+
+  static List<String> _stretchOf(Night night) => [
+    night.id,
+    night.stretches.last.from.toIso8601String(),
+  ];
 
   /// Brings the database in line with the clips that are really there.
   Future<void> _saveClips() async {

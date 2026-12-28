@@ -238,6 +238,23 @@ class NightStoreTest {
     }
 
     @Test
+    fun `a stop counts before recording has ended`() {
+        begin()
+        assertNull(store.report("a")!!.end)
+        store.markStopped("a")
+        assertEquals(RecordingEnd.STOPPED, store.report("a")!!.end)
+    }
+
+    @Test
+    fun `a night that could not begin does not count as stopped`() {
+        begin()
+        store.markStopped("a")
+        blockReports()
+        assertFailsWith<IOException> { begin() }
+        assertEquals(RecordingEnd.INTERRUPTED, newStore().report("a")!!.end)
+    }
+
+    @Test
     fun `a night that is started again is no longer stopped`() {
         begin()
         store.markStopped("a")

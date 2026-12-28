@@ -92,8 +92,10 @@ internal class NightStore(
                 end = null,
             )
         }
-        save(report)
+        // The mark goes first: a report without one counts as stopped on purpose.
+        ensureFolder(folderOf(nightId))
         write(wantedMark(nightId), ByteArray(0))
+        save(report)
         activeNight = nightId
         return report
     }
@@ -125,7 +127,10 @@ internal class NightStore(
     @Synchronized
     fun report(nightId: String): Report? {
         val report = readReport(folderOf(nightId)) ?: return null
-        return if (report.end == null && nightId != activeNight) broken(report) else report
+        if (report.end != null) return report
+        // A stop counts from when it was asked for, not only once the microphone lets go.
+        val goesOn = nightId == activeNight && wantedMark(nightId).exists()
+        return if (goesOn) report else broken(report)
     }
 
     /**

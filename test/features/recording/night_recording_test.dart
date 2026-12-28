@@ -149,6 +149,17 @@ void main() {
     await settle(phone);
     expect(phone.status, RecordingStatus.needsNotice);
     expect(await phone.recorder.activeNight(), isNull);
+
+    // The user did not stop it, so it goes on once the notice shows again.
+    phone.recorder.noticeAllowed = true;
+    resume();
+    await settle(phone);
+    expect(phone.status, RecordingStatus.recording);
+
+    // From here on, a stop is the user's own again.
+    await phone.recorder.stop();
+    await settle(phone);
+    expect(phone.status, RecordingStatus.stopped);
   });
 
   test('goes on after it broke off, once the app is in front', () async {
