@@ -67,7 +67,7 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 5));
 
     for (final (path, body) in requests) {
-      expect(path, anyOf(startsWith('/batch'), endsWith('/config')));
+      expect(path, anyOf('/i/v1/analytics/events', '/array/phc_test/config'));
       for (final id in idsOfPostHog) {
         expect(id, isNotEmpty);
         expect(body, isNot(contains(id)), reason: path);
