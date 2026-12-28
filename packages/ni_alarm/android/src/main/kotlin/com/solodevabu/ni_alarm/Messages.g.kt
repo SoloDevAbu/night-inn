@@ -440,6 +440,22 @@ enum class AlarmScheduling(val raw: Int) {
   }
 }
 
+/** Why the phone would keep the alarm silent. */
+enum class AlarmSilence(val raw: Int) {
+  /** The alarm volume is at zero. */
+  VOLUME(0),
+  /** Do Not Disturb is set to total silence. */
+  TOTAL_SILENCE(1);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): AlarmSilence? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class AlarmPhase(val raw: Int) {
   /**
    * Nothing will ring. The status says whether the last alarm was stopped or
@@ -518,6 +534,8 @@ data class PlanMessage (
   val snoozeMs: Long,
   val maxSnoozes: Long,
   val ringForMs: Long,
+  /** Whether it also vibrates once the volume has risen. */
+  val vibrate: Boolean,
   val text: AlarmText
 )
  {
@@ -529,8 +547,9 @@ data class PlanMessage (
       val snoozeMs = pigeonVar_list[3] as Long
       val maxSnoozes = pigeonVar_list[4] as Long
       val ringForMs = pigeonVar_list[5] as Long
-      val text = pigeonVar_list[6] as AlarmText
-      return PlanMessage(nightId, localTime, rampMs, snoozeMs, maxSnoozes, ringForMs, text)
+      val vibrate = pigeonVar_list[6] as Boolean
+      val text = pigeonVar_list[7] as AlarmText
+      return PlanMessage(nightId, localTime, rampMs, snoozeMs, maxSnoozes, ringForMs, vibrate, text)
     }
   }
   fun toList(): List<Any?> {
@@ -541,6 +560,7 @@ data class PlanMessage (
       snoozeMs,
       maxSnoozes,
       ringForMs,
+      vibrate,
       text,
     )
   }
@@ -552,7 +572,7 @@ data class PlanMessage (
       return true
     }
     val other = other as PlanMessage
-    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.localTime, other.localTime) && MessagesPigeonUtils.deepEquals(this.rampMs, other.rampMs) && MessagesPigeonUtils.deepEquals(this.snoozeMs, other.snoozeMs) && MessagesPigeonUtils.deepEquals(this.maxSnoozes, other.maxSnoozes) && MessagesPigeonUtils.deepEquals(this.ringForMs, other.ringForMs) && MessagesPigeonUtils.deepEquals(this.text, other.text)
+    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.localTime, other.localTime) && MessagesPigeonUtils.deepEquals(this.rampMs, other.rampMs) && MessagesPigeonUtils.deepEquals(this.snoozeMs, other.snoozeMs) && MessagesPigeonUtils.deepEquals(this.maxSnoozes, other.maxSnoozes) && MessagesPigeonUtils.deepEquals(this.ringForMs, other.ringForMs) && MessagesPigeonUtils.deepEquals(this.vibrate, other.vibrate) && MessagesPigeonUtils.deepEquals(this.text, other.text)
   }
 
   override fun hashCode(): Int {
@@ -563,11 +583,12 @@ data class PlanMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.snoozeMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.maxSnoozes)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.ringForMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.vibrate)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.text)
     return result
   }
   override fun toString(): String {
-    return "PlanMessage(nightId=$nightId, localTime=$localTime, rampMs=$rampMs, snoozeMs=$snoozeMs, maxSnoozes=$maxSnoozes, ringForMs=$ringForMs, text=$text)"
+    return "PlanMessage(nightId=$nightId, localTime=$localTime, rampMs=$rampMs, snoozeMs=$snoozeMs, maxSnoozes=$maxSnoozes, ringForMs=$ringForMs, vibrate=$vibrate, text=$text)"
   }
 }
 
@@ -642,20 +663,25 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       131.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          AlarmPhase.ofRaw(it.toInt())
+          AlarmSilence.ofRaw(it.toInt())
         }
       }
       132.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          AlarmText.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          AlarmPhase.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlanMessage.fromList(it)
+          AlarmText.fromList(it)
         }
       }
       134.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PlanMessage.fromList(it)
+        }
+      }
+      135.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           StatusMessage.fromList(it)
         }
@@ -673,20 +699,24 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(130)
         writeValue(stream, value.raw.toLong())
       }
-      is AlarmPhase -> {
+      is AlarmSilence -> {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is AlarmText -> {
+      is AlarmPhase -> {
         stream.write(132)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is PlanMessage -> {
+      is AlarmText -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is StatusMessage -> {
+      is PlanMessage -> {
         stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is StatusMessage -> {
+        stream.write(135)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -699,6 +729,7 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface AlarmHostApi {
   suspend fun missingPermissions(): List<AlarmPermission>
   suspend fun requestPermission(permission: AlarmPermission): Boolean
+  suspend fun silences(): List<AlarmSilence>
   suspend fun schedule(plan: PlanMessage): AlarmScheduling
   suspend fun cancel()
   suspend fun snooze(): Boolean
@@ -742,6 +773,23 @@ interface AlarmHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestPermission(permissionArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_alarm.AlarmHostApi.silences$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.silences())
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

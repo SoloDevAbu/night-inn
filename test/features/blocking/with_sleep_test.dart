@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ni_alarm/ni_alarm_fake.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
@@ -8,6 +9,7 @@ import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/blocking/block_screen_content.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 
 import '../../domain/support.dart';
@@ -40,6 +42,9 @@ void main() {
 
   testWidgets('the night screen has the emergency unlock', (tester) async {
     final container = await start();
+    // The clocks of the test's time zone show 7:00 at [wakeTime].
+    (container.read(gentleAlarmProvider) as FakeGentleAlarm).toInstant = (_) =>
+        wakeTime;
     await container.read(nightKeeperProvider).open();
     await container.read(nightBlockingProvider.notifier).sync();
     await pumpApp(tester, container, location: '/night');

@@ -1,12 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ni_alarm/ni_alarm_fake.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 
 import '../../domain/support.dart';
@@ -36,13 +39,25 @@ Future<ProviderContainer> sleepContainer(
   SleepSchedule? schedule,
   LocalTimeZone zone = utcZone,
   Night? night,
+  List<Override> overrides = const [],
 }) async {
   final container = await createTestContainer(
     now: clock.call,
     routes: sleepRoutes,
     startup: const [],
-    overrides: [timeZoneProvider.overrideWithValue(zone)],
+    overrides: [timeZoneProvider.overrideWithValue(zone), ...overrides],
   );
+  // The phone is in [zone] as well, wherever these tests run.
+  (container.read(gentleAlarmProvider) as FakeGentleAlarm).toInstant = (time) {
+    final wall = DateTime.utc(
+      time.year,
+      time.month,
+      time.day,
+      time.hour,
+      time.minute,
+    );
+    return wall.subtract(zone.offsetAt(wall));
+  };
   if (schedule != null) {
     await container.read(scheduleRepositoryProvider).save(schedule);
   }
