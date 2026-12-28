@@ -13,17 +13,22 @@ import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
+import 'package:night_inn/features/sleep/sleep.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
 final List<RouteBase> featureRoutes = [
   // One on each line.
   settingsRoute(settingsItems),
   recordingRoute,
+  nightRoute,
+  bedtimesRoute,
+  morningRoute,
 ];
 
 /// The buttons on the home screen, in order.
 final List<HomeAction> homeActions = [
   // One on each line.
+  nightHomeAction,
   settingsHomeAction,
 ];
 
@@ -31,6 +36,7 @@ final List<HomeAction> homeActions = [
 final List<SettingsItem> settingsItems = [
   // One on each line.
   innNameItem,
+  bedtimesItem,
   lessMotionItem,
   versionItem,
   licensesItem,
@@ -44,4 +50,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   firstInnProvider,
   nightRecordingProvider,
   recordingLicensesProvider,
+  nightKeeperProvider,
 ];

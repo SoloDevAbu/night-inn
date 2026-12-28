@@ -1,0 +1,6 @@
+# Local CLI state
+.branches/
+.temp/
+# Secrets for local functions
+.env
+.env.*

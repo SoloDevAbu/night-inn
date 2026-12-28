@@ -16,3 +16,10 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2B-2-4 | With the inn open, tap "Stop listening" on the notice, then open the app | The notice and the green microphone dot disappear, and the screen says "Stopped for tonight" | Not run |
 | 2B-2-5 | Repeat 2B-2-1 without the charger and note the battery level in the evening and in the morning | The app uses less than 10% of the battery | Not run |
 | 2B-2-6 | Turn on "Listen at night", then switch off Night Inn's notices in the phone's settings and open the inn. Allow them again from the button in the app | Nothing is recorded, and the screen says that it needs to show a notice. Once they are allowed, it listens again | Not run |
+| 2B-1-1 | Set a bedtime, tap Open the Inn, swipe Night Inn away from the recent apps, and open it again | The app shows that the inn is open, with the right time to go | Not run |
+| 2B-1-2 | Open the inn, restart the phone, and open Night Inn again | The inn is still open. Closing it in the morning counts the whole night | Not run |
+| 2B-1-3 | Open the inn, change the phone's time zone, and go back to the app | The clock on the screen changes, and the time to go stays the same | Not run |
+| 2B-1-4 | With 2B-3 merged: open the inn, let the alarm ring on the lock screen, and stop it there | Night Inn opens with the morning result, and blocked apps open again | Not run |
+| 2C-2-1 | Open the app, then drag, swipe and pinch the inn, tap a room, and tap it again | The view follows the fingers without stutter, glides on after a swipe, moves close to the room and back, and pixels stay sharp at every zoom | Not run |
+| 2C-2-2 | Open the app by day and again after 21:00 | By day the sky is bright. At night it is dark with stars, the lamps glow and up to three guests sleep in the beds | Not run |
+| 2C-2-3 | Leave the inn open on the home screen for 10 minutes, then look at the battery use of Night Inn | The phone stays cool and the scene keeps moving | Not run |

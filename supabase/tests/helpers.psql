@@ -1,0 +1,58 @@
+-- Included by every test. All of it is gone again after the rollback.
+set local client_min_messages = warning;
+create extension if not exists pgtap with schema extensions;
+
+-- The same name always gives the same id, so tests can speak of 'ann'.
+create function pg_temp.id(name text) returns uuid
+language sql immutable as $$ select md5(name)::uuid $$;
+
+create function pg_temp.sign_up(variadic names text[]) returns void
+language sql as $$
+  insert into auth.users (id, is_anonymous)
+  select pg_temp.id(name), true from unnest(names) as name;
+$$;
+
+-- From here on, act as this user, the way the Data API does it.
+create function pg_temp.sign_in(name text) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', pg_temp.id(name), 'role', 'authenticated', 'is_anonymous', true
+  )::text, true);
+  perform set_config('role', 'authenticated', true);
+end;
+$$;
+
+-- Back to the database owner, to prepare or check data.
+create function pg_temp.sign_out() returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'postgres', true);
+end;
+$$;
+
+create function pg_temp.befriend(one text, other text) returns void
+language sql as $$
+  insert into public.friendships (user_a, user_b)
+  values (
+    least(pg_temp.id(one), pg_temp.id(other)),
+    greatest(pg_temp.id(one), pg_temp.id(other))
+  );
+$$;
+
+-- The error of a statement, to try many values in one test.
+create function pg_temp.error_of(statement text) returns text
+language plpgsql as $$
+begin
+  execute statement;
+  return null;
+exception when others then
+  return sqlstate || ' ' || sqlerrm;
+end;
+$$;
+
+-- New functions are closed by default, see the first migration.
+grant execute on function
+  pg_temp.id, pg_temp.sign_in, pg_temp.sign_out, pg_temp.befriend, pg_temp.error_of
+  to public;
