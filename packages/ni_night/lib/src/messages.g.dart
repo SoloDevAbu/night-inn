@@ -329,6 +329,9 @@ enum RecordingStart {
   /// The plan ends in the past.
   alreadyOver,
 
+  /// Android only allows the microphone to an app that is on the screen.
+  notInFront,
+
   /// This phone or build cannot record.
   unsupported,
 }
@@ -749,6 +752,23 @@ class NightHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as MicrophonePermission;
+  }
+
+  Future<void> openAppSettings() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_night.NightHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<RecordingStart> start(PlanMessage plan) async {

@@ -29,6 +29,9 @@ enum RecordingStart {
   /// The plan ends in the past.
   alreadyOver,
 
+  /// Android only allows the microphone to an app that is on the screen.
+  notInFront,
+
   /// This phone or build cannot record.
   unsupported,
 }
@@ -132,6 +135,9 @@ abstract class NightHostApi {
 
   @async
   MicrophonePermission requestMicrophone();
+
+  @async
+  void openAppSettings();
 
   @async
   RecordingStart start(PlanMessage plan);

@@ -10,3 +10,5 @@ merged.
 | Jersey 10 font, `assets/fonts/Jersey10-Regular.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/jersey10), The Soft Type Project Authors | SIL Open Font License 1.1, `assets/fonts/OFL-Jersey10.txt` |
 | VT323 font, `assets/fonts/VT323-Regular.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/vt323), The VT323 Project Authors | SIL Open Font License 1.1, `assets/fonts/OFL-VT323.txt` |
 | Interface icons and controls, `lib/design/` | Drawn in code for this project | Original |
+| YAMNet sound detector, `assets/models/yamnet/yamnet.tflite` | [MediaPipe models](https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite) by Google, from [TensorFlow Models](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet), unchanged | Apache License 2.0, `assets/models/yamnet/LICENSE.txt` |
+| Snoring and talking for tests, `packages/ni_night/android/src/androidTest/assets/sounds/` | Made for this project with `packages/ni_night/tool/make_test_sounds.py`. Not in the app | Original |

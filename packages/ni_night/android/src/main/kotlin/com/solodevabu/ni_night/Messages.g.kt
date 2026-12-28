@@ -429,8 +429,10 @@ enum class RecordingStart(val raw: Int) {
   STORAGE_FULL(3),
   /** The plan ends in the past. */
   ALREADY_OVER(4),
+  /** Android only allows the microphone to an app that is on the screen. */
+  NOT_IN_FRONT(5),
   /** This phone or build cannot record. */
-  UNSUPPORTED(5);
+  UNSUPPORTED(6);
 
   companion object {
     private val pigeonValues = values()
@@ -825,6 +827,7 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface NightHostApi {
   suspend fun microphonePermission(): MicrophonePermission
   suspend fun requestMicrophone(): MicrophonePermission
+  suspend fun openAppSettings()
   suspend fun start(plan: PlanMessage): RecordingStart
   suspend fun stop()
   suspend fun activeNight(): String?
@@ -872,6 +875,24 @@ interface NightHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestMicrophone())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_night.NightHostApi.openAppSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openAppSettings()
+                listOf(null)
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

@@ -61,6 +61,11 @@ void _contract(NightRecorder Function(FakeNightRecorder phone) create) {
     );
   });
 
+  test('can open the settings of the app', () async {
+    await recorder.openAppSettings();
+    expect(phone.settingsOpened, isTrue);
+  });
+
   test('keeps every detail of a sound', () async {
     await recorder.start(plan());
     now = DateTime.utc(2026, 12, 28, 20, 0, 0, 250);
@@ -293,6 +298,9 @@ class _Host extends NightHostApi {
   @override
   Future<MicrophonePermission> requestMicrophone() =>
       _phone.requestMicrophone();
+
+  @override
+  Future<void> openAppSettings() => _phone.openAppSettings();
 
   @override
   Future<RecordingStart> start(PlanMessage plan) => _phone.start(

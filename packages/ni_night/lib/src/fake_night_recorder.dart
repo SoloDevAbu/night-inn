@@ -18,6 +18,15 @@ class FakeNightRecorder implements NightRecorder {
   /// Set to refuse every start for this reason.
   RecordingStart? startProblem;
 
+  /// The sound that is playing, if any.
+  String? get playingId => _playingId;
+
+  /// Whether the app sent the user to the phone's settings.
+  bool settingsOpened = false;
+
+  /// Where the clips of [hear] are said to be.
+  String clipFolder = '/fake/clips';
+
   RecordingPlan? _plan;
   RecorderState _state = RecorderState.idle;
   DateTime? _pausedAt;
@@ -44,7 +53,7 @@ class FakeNightRecorder implements NightRecorder {
       start: now().toUtc(),
       duration: duration,
       confidence: confidence,
-      clipPath: '/fake/clips/$id.wav',
+      clipPath: '$clipFolder/$id.wav',
     );
     _sounds.add(sound);
     return sound;
@@ -141,6 +150,9 @@ class FakeNightRecorder implements NightRecorder {
     if (permission == MicrophonePermission.denied) permission = answer;
     return permission;
   }
+
+  @override
+  Future<void> openAppSettings() async => settingsOpened = true;
 
   @override
   Future<RecordingStart> start(RecordingPlan plan) async {
