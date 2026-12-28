@@ -99,11 +99,15 @@ class _Arrivals extends ConsumerWidget {
               null => null,
             },
             title: guest.name,
-            subtitle: switch (ref.watch(guestBookProvider).value) {
-              final book? => ArrivalsStrings.guest(
+            subtitle: switch (ref
+                .watch(guestBookProvider)
+                .value
+                ?.entries[guest.id]) {
+              final entry? => ArrivalsStrings.guest(
                 GuestsStrings.rarity(guest.rarity),
-                isNew: book.entries[guest.id]?.firstVisit == night.plan.date,
+                isNew: entry.firstVisit == night.plan.date,
               ),
+              // Not loaded yet, or a restored book that does not know them.
               null => GuestsStrings.rarity(guest.rarity),
             },
             trailing: const PixelIcon(PixelGlyph.right),

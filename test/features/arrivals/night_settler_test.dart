@@ -220,6 +220,43 @@ void main() {
       expect(await container.result(night), isNotNull);
     });
 
+    testWidgets('sets no timer if it closes while the app is hidden', (
+      tester,
+    ) async {
+      now = plan.bedtime;
+      final container = await arrivalsContainer(
+        now: () => now,
+        nights: [Night.open(id: 'night', plan: plan, at: plan.bedtime)],
+      );
+      container.startSettler();
+      Future<void> settle() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump();
+        }
+      }
+
+      await settle();
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      now = night.closedAt!;
+      await container
+          .read(nightRepositoryProvider)
+          .change(night.id, (night) => night.close(now));
+      await settle();
+      now = plan.wakeTime;
+      await tester.pump(const Duration(hours: 3));
+      await settle();
+      expect(await container.result(night), isNull);
+
+      // In view is enough, such as next to another app.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await settle();
+      expect(await container.result(night), isNotNull);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+
     testWidgets('is settled when the user comes back', (tester) async {
       now = night.closedAt!;
       final container = await arrivalsContainer(

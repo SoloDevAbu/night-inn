@@ -118,6 +118,32 @@ void main() {
     expect(find.textContaining('first visit'), findsNothing);
   });
 
+  testWidgets('does not guess about a guest who is not in the book', (
+    tester,
+  ) async {
+    final night = finishedNight();
+    await show(
+      tester,
+      night,
+      prepare: (container) async {
+        await container
+            .read(gameRepositoryProvider)
+            .settle(
+              night.id,
+              now: now,
+              catalog: testCatalog.guests,
+              activeEventIds: const {},
+            );
+        // As after restoring an older backup.
+        final db = container.read(databaseProvider);
+        await db.delete(db.guestEntries).go();
+      },
+    );
+    expect(find.textContaining('coins'), findsOneWidget);
+    expect(find.textContaining('back again'), findsNothing);
+    expect(find.textContaining('first visit'), findsNothing);
+  });
+
   testWidgets('a haunted night still pays a little', (tester) async {
     final night = finishedNight(
       late: const Duration(hours: 3),

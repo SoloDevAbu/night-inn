@@ -38,7 +38,7 @@ class NightSettler extends Notifier<Settling> {
         .watchOpen()
         .listen((_) => unawaited(settle()), onError: _report);
     final lifecycle = AppLifecycleListener(
-      onResume: settle,
+      onShow: settle,
       onHide: () => _next?.cancel(),
     );
     ref
@@ -121,12 +121,21 @@ class NightSettler extends Notifier<Settling> {
     if (night == null || night.isOpen) return null;
     if (night.canSettle(now)) return night;
     _next?.cancel();
+    // Showing the app settles anyway.
+    if (_isHidden) return null;
     _next = Timer(
       night.plan.wakeTime.subtract(Night.earlyWake).difference(now),
       settle,
     );
     return null;
   }
+
+  static bool get _isHidden => switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => true,
+    AppLifecycleState.inactive || AppLifecycleState.resumed || null => false,
+  };
 
   void _report(Object error, StackTrace stack) {
     // The app is shutting down, so nothing works any more.
