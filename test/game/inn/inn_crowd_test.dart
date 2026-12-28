@@ -58,6 +58,20 @@ void main() {
     expect(seen, AreaId.values.toSet());
   });
 
+  test('guests leave the desk to the innkeeper', () {
+    final crowd = crowdIn(innWith({}));
+    run(crowd, 20000, () {
+      for (final walker in crowd.walkers.skip(1)) {
+        if (walker.pose == WalkerPose.idle && walker.area == AreaId.lobby) {
+          expect(
+            (walker.x - InnLayout.deskX).abs(),
+            greaterThanOrEqualTo(InnLayout.deskRoom),
+          );
+        }
+      }
+    });
+  });
+
   test('guests stay out of locked areas', () {
     final crowd = crowdIn(innWith({}));
     run(crowd, 20000, () {

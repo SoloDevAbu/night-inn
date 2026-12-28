@@ -27,6 +27,9 @@ abstract final class InnLayout {
   /// Where the innkeeper stands behind the desk in the lobby.
   static const deskX = 82;
 
+  /// How far from there guests stay when they stop.
+  static const deskRoom = 30;
+
   /// Where the grass starts. The basement is below it.
   static const int groundY = roomHeight;
 

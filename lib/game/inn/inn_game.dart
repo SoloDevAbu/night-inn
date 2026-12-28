@@ -65,8 +65,8 @@ class InnGame extends FlameGame {
       SkyLayer(),
       ExteriorLayer(),
       RoomBackLayer(),
-      DecorationLayer(),
       LightLayer(),
+      DecorationLayer(),
       SleeperLayer(),
       BedLayer(),
       WalkerLayer(),
@@ -135,10 +135,11 @@ abstract final class InnLayer {
   static const sky = 0;
   static const exterior = 10;
   static const roomBack = 20;
-  static const decoration = 30;
 
-  /// Behind everyone, so that a guest in front of the fire covers it.
-  static const light = 40;
+  /// Behind furniture and guests, so that whatever stands in front of the fire
+  /// covers it.
+  static const light = 30;
+  static const decoration = 40;
   static const sleeper = 50;
   static const bed = 60;
   static const walker = 70;

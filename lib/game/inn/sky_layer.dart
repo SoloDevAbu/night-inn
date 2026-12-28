@@ -130,10 +130,14 @@ class SkyLayer extends Component with HasGameReference<InnGame> {
   void _drawClouds(Canvas canvas, int top) {
     const range = 700;
     final drift = game.elapsed.inMilliseconds ~/ 1000;
-    for (final (start, height) in const [(20, 58), (290, 30), (520, 74)]) {
+    for (final (name, start, height) in const [
+      ('cloud', 20, 58),
+      ('cloud_small', 290, 30),
+      ('cloud', 520, 74),
+    ]) {
       game.sprites.exterior.draw(
         canvas,
-        'cloud',
+        game.phase == DayPhase.day ? '${name}_day' : name,
         (start + drift) % range - 150,
         top - height,
         game.shaded,
@@ -226,10 +230,14 @@ class ExteriorLayer extends Component with HasGameReference<InnGame> {
         game.shaded,
       )
       ..draw(canvas, 'sign', -40, 24, game.shaded);
-    _drawRoof(canvas, 'roof_${top.name}', top);
+    final roof = 'roof_${top.name}';
+    _drawRoof(canvas, roof, top, game.shaded);
+    if (game.phase.isDark) {
+      _drawRoof(canvas, '${roof}_lights', top, game.lit);
+    }
   }
 
-  void _drawRoof(Canvas canvas, String name, AreaId area) {
+  void _drawRoof(Canvas canvas, String name, AreaId area, Paint paint) {
     final roof = game.sprites.exterior[name];
     final (x, y) = InnLayout.originOf(area);
     game.sprites.exterior.draw(
@@ -237,7 +245,7 @@ class ExteriorLayer extends Component with HasGameReference<InnGame> {
       name,
       x + (InnLayout.roomWidth - roof.width) ~/ 2,
       y - roof.height,
-      game.shaded,
+      paint,
     );
   }
 }

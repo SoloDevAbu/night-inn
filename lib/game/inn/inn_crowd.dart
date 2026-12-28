@@ -153,10 +153,18 @@ class InnWalker {
     for (var i = 0; i < tries; i++) {
       final area = areas[_random.nextInt(areas.length)];
       const width = InnLayout.roomWidth - 2 * InnLayout.wallGap;
-      final x =
+      var x =
           InnLayout.originOf(area).$1 +
           InnLayout.wallGap +
           _random.nextInt(width + 1);
+      // The desk belongs to the innkeeper.
+      if (id != InnCrowd.innkeeperId &&
+          area == AreaId.lobby &&
+          (x - InnLayout.deskX).abs() < InnLayout.deskRoom) {
+        x =
+            InnLayout.deskX +
+            (x < InnLayout.deskX ? -1 : 1) * InnLayout.deskRoom;
+      }
       spot = (InnLayout.floorOf(area), x);
       if (crowd._isFree(spot, this)) break;
     }
