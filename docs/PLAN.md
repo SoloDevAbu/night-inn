@@ -48,7 +48,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2B-2 Night recording and sound detection | done | [#20](https://github.com/SoloDevAbu/night-inn/pull/20) |
 | 2B-3 Gentle alarm | done | [#21](https://github.com/SoloDevAbu/night-inn/pull/21) |
 | 2B-4 Rain and fireplace sounds | done | [#15](https://github.com/SoloDevAbu/night-inn/pull/15) |
-| 2B-5 Health Connect | next | |
+| 2B-5 Health Connect | done | [#11](https://github.com/SoloDevAbu/night-inn/pull/11) |
 | 2B-6 Streaks and weekly progress | done | [#25](https://github.com/SoloDevAbu/night-inn/pull/25) |
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
 | 2C-2 Inn scene | done | [#19](https://github.com/SoloDevAbu/night-inn/pull/19) |
