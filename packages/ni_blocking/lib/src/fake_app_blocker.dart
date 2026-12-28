@@ -1,0 +1,145 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:ni_blocking/src/app_blocker.dart';
+import 'package:ni_blocking/src/messages.g.dart';
+
+/// Blocks nothing. Tests and builds without native code play the user's part
+/// through [openApp] and [tick].
+class FakeAppBlocker implements AppBlocker {
+  new({required this.now, List<BlockableApp>? apps})
+    : apps =
+          apps ??
+          [
+            BlockableApp(id: 'com.example.chirps', name: 'Chirps'),
+            BlockableApp(id: 'com.example.reels', name: 'Endless Reels'),
+          ];
+
+  final DateTime Function() now;
+  final List<BlockableApp> apps;
+  final Set<BlockingPermission> granted = {...BlockingPermission.values};
+
+  /// What the user does when asked for a permission.
+  bool grantsWhenAsked = true;
+
+  /// Set to refuse every start for this reason.
+  BlockingStart? startProblem;
+
+  BlockingPlan? _plan;
+  final List<BlockingEvent> _events = [];
+  final _controller = StreamController<BlockingEvent>.broadcast(sync: true);
+  int _nextId = 1;
+
+  /// The user opens an app. Returns whether the block screen appears.
+  bool openApp(String appId) {
+    tick();
+    if (!(_plan?.appIds.contains(appId) ?? false)) return false;
+    _record(BlockingEventKind.attempt, appId: appId);
+    return true;
+  }
+
+  /// The phone could not watch for a while.
+  void interrupt() {
+    if (_plan != null) _record(BlockingEventKind.interrupted);
+  }
+
+  /// Notices that time has passed.
+  void tick() {
+    final plan = _plan;
+    if (plan == null || now().isBefore(plan.until)) return;
+    _record(BlockingEventKind.finished);
+    _plan = null;
+  }
+
+  void _record(BlockingEventKind kind, {String? appId}) {
+    final event = BlockingEvent(
+      id: 'event-${_nextId++}',
+      nightId: _plan!.nightId,
+      at: now().toUtc(),
+      kind: kind,
+      appId: appId,
+    );
+    _events.add(event);
+    _controller.add(event);
+  }
+
+  @override
+  Future<Set<BlockingPermission>> missingPermissions() async =>
+      BlockingPermission.values.toSet().difference(granted);
+
+  @override
+  Future<bool> requestPermission(BlockingPermission permission) async {
+    if (grantsWhenAsked) granted.add(permission);
+    return true;
+  }
+
+  @override
+  Future<List<BlockableApp>> blockableApps() async =>
+      [...apps]..sort((a, b) => a.name.compareTo(b.name));
+
+  @override
+  Future<Uint8List?> appIcon(String appId) async =>
+      apps.any((app) => app.id == appId) ? _icon : null;
+
+  @override
+  Future<BlockingStart> start(BlockingPlan plan) async {
+    tick();
+    if (startProblem case final problem?) return problem;
+    if (!granted.containsAll([
+      BlockingPermission.usageAccess,
+      BlockingPermission.overlay,
+    ])) {
+      return BlockingStart.permissionMissing;
+    }
+    if (!now().isBefore(plan.until)) return BlockingStart.alreadyOver;
+    final appIds = plan.appIds.intersection({for (final app in apps) app.id});
+    if (appIds.isEmpty) return BlockingStart.nothingToBlock;
+    _plan = BlockingPlan(
+      nightId: plan.nightId,
+      appIds: appIds,
+      until: plan.until.toUtc(),
+      screen: plan.screen,
+    );
+    return BlockingStart.started;
+  }
+
+  @override
+  Future<void> stop() async {
+    tick();
+    _plan = null;
+  }
+
+  @override
+  Future<void> emergencyUnlock() async {
+    tick();
+    if (_plan == null) return;
+    _record(BlockingEventKind.emergencyUnlock);
+    _plan = null;
+  }
+
+  @override
+  Future<BlockingPlan?> activePlan() async {
+    tick();
+    return _plan;
+  }
+
+  @override
+  Future<List<BlockingEvent>> events(String nightId) async => [
+    for (final event in _events)
+      if (event.nightId == nightId) event,
+  ];
+
+  @override
+  Future<void> deleteEvents(String nightId) async =>
+      _events.removeWhere((event) => event.nightId == nightId);
+
+  @override
+  Stream<BlockingEvent> newEvents() => _controller.stream;
+
+  /// A single transparent pixel.
+  static final Uint8List _icon = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'
+    'YPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  );
+}

@@ -22,7 +22,7 @@ at night and monsters wreck it. Android first, offline first.
 
 | File | Rule |
 | --- | --- |
-| `pubspec.yaml`, `pubspec.lock` | 1E adds every dependency that the app needs in Phases 2 and 3. Native plugins declare their own in `packages/ni_*/`. A later dependency gets its own small pull request, merged first. Each task adds the asset folders it owns to the `assets` list itself, in alphabetical order |
+| `pubspec.yaml`, `pubspec.lock` | 1E adds every dependency that the app needs in Phases 2 and 3. Native plugins declare their own in `packages/ni_*/`. 1D adds the workspace entries and the plugins themselves, and 1B may add its Drift dependencies. A later dependency gets its own small pull request, merged first. Each task adds the asset folders it owns to the `assets` list itself, in alphabetical order |
 | `lib/app/` | 1E owns it. Later tasks add one line to the route or provider list |
 | `lib/data/db/` | 1B creates all tables. A later schema change is its own small pull request with a migration and a migration test |
 | `android/app/` | 1E makes the host app changes that Phases 2 and 3 need, starting with the `INTERNET` permission, and 5F owns release signing. All other permissions and services go in each plugin's manifest. A later host change is its own small pull request |
@@ -38,7 +38,7 @@ at night and monsters wreck it. Android first, offline first.
 | 1A Models and game rules | next | |
 | 1B Database | | |
 | 1C Pixel design system | next | |
-| 1D Native interfaces and fakes | next | |
+| 1D Native interfaces and fakes | done | [#PR](https://github.com/SoloDevAbu/night-inn/pull/PR) |
 | 1E App shell and dependencies | | |
 | 2A-1 Blocking engine | | |
 | 2A-2 App picker, block screen, emergency unlock | | |
@@ -111,7 +111,7 @@ Flutter app, CI, coding rules and this plan.
 | 1D | 0 | `packages/` | A pub workspace with `ni_blocking`, `ni_night`, `ni_alarm`, `ni_sounds`, `ni_health`, `ni_speech`, `ni_widget` and `ni_media`. Each has a Dart interface, a scriptable fake, contract tests and a minimal Kotlin side that builds. Kotlin unit tests run in the Android CI job |
 | 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. The release manifest has `INTERNET`. Release build still passes |
 
-1D may add the Kotlin unit test step to `ci.yml`.
+1D may add the plugin test steps to `ci.yml`.
 
 ## Phase 2: core features
 
