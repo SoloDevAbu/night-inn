@@ -22,12 +22,18 @@ enum RecordingStart {
   started,
   permissionMissing,
 
+  /// Notices are switched off, so nothing would show that the microphone is on.
+  noticeHidden,
+
   /// Another app is using the microphone.
   microphoneBusy,
   storageFull,
 
   /// The plan ends in the past.
   alreadyOver,
+
+  /// Android only allows the microphone to an app that is on the screen.
+  notInFront,
 
   /// This phone or build cannot record.
   unsupported,
@@ -132,6 +138,15 @@ abstract class NightHostApi {
 
   @async
   MicrophonePermission requestMicrophone();
+
+  @async
+  bool canShowNotice();
+
+  @async
+  bool requestNotice();
+
+  @async
+  void openAppSettings();
 
   @async
   RecordingStart start(PlanMessage plan);

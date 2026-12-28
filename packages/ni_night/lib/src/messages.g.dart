@@ -322,12 +322,18 @@ enum RecordingStart {
   started,
   permissionMissing,
 
+  /// Notices are switched off, so nothing would show that the microphone is on.
+  noticeHidden,
+
   /// Another app is using the microphone.
   microphoneBusy,
   storageFull,
 
   /// The plan ends in the past.
   alreadyOver,
+
+  /// Android only allows the microphone to an app that is on the screen.
+  notInFront,
 
   /// This phone or build cannot record.
   unsupported,
@@ -749,6 +755,59 @@ class NightHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as MicrophonePermission;
+  }
+
+  Future<bool> canShowNotice() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_night.NightHostApi.canShowNotice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> requestNotice() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_night.NightHostApi.requestNotice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> openAppSettings() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_night.NightHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<RecordingStart> start(PlanMessage plan) async {
