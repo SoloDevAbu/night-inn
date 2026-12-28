@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/guests/guests.dart';
@@ -54,6 +55,20 @@ void main() {
     expect({
       for (final profile in catalog.profiles) profile.look,
     }, hasLength(guests.length));
+  });
+
+  testWidgets('every guest has been drawn', (tester) async {
+    final sheet = (await tester.runAsync(
+      () => PixelSpriteSheet.load('assets/sprites/guests.json'),
+    ))!;
+    addTearDown(sheet.dispose);
+    expect(
+      sheet.sprites.keys,
+      containsAll([
+        for (final guest in guests)
+          for (final pose in ['idle', 'walk', 'sleep']) '${guest.id}_$pose',
+      ]),
+    );
   });
 
   for (final GuestProfile(:guest, :look) in catalog.profiles) {
