@@ -42,12 +42,12 @@ at night and monsters wreck it. Android first, offline first.
 | 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3), [#6](https://github.com/SoloDevAbu/night-inn/pull/6) |
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
 | 1E App shell and dependencies | done | [#9](https://github.com/SoloDevAbu/night-inn/pull/9) |
-| 2A-1 Blocking engine | next | |
-| 2A-2 App picker, block screen, emergency unlock | next | |
+| 2A-1 Blocking engine | done | [#23](https://github.com/SoloDevAbu/night-inn/pull/23) |
+| 2A-2 App picker, block screen, emergency unlock | done | [#12](https://github.com/SoloDevAbu/night-inn/pull/12) |
 | 2B-1 Sleep session and Open the Inn | done | [#16](https://github.com/SoloDevAbu/night-inn/pull/16) |
 | 2B-2 Night recording and sound detection | next | |
 | 2B-3 Gentle alarm | next | |
-| 2B-4 Rain and fireplace sounds | next | |
+| 2B-4 Rain and fireplace sounds | done | [#15](https://github.com/SoloDevAbu/night-inn/pull/15) |
 | 2B-5 Health Connect | next | |
 | 2B-6 Streaks and weekly progress | next | |
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
@@ -124,7 +124,7 @@ All four tracks run at the same time once Phase 1 is done.
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
 | 2A-1 | 1E | `packages/ni_blocking/` | Usage access plus overlay from a foreground service, only while a night is active. Survives reboot and process death. Never blocks the phone, emergency calls, settings, the launcher or Night Inn. No accessibility service. Emergency unlock is handled natively, so it works if Flutter does not |
-| 2A-2 | 1E | `lib/features/blocking/` | App picker with search, block screen content, emergency unlock, and an attempt log kept on the phone |
+| 2A-2 | 1E | `lib/features/blocking/`, `assets/blocking/` | App picker with search, block screen content, emergency unlock, and an attempt log kept on the phone |
 
 ### 2B Night
 
