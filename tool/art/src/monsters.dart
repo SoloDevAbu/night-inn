@@ -89,7 +89,7 @@ void _scrollGoblin(Art a, _Act act, int frame) {
     ..form(Tones.lime, (m) {
       m
         ..oval(8, 5 + y, 28, 20, 1)
-        ..poly([(11, 11 + y), (0, 5 + y), (9, 20 + y)], 1)
+        ..poly([(11, 11 + y), (1, 5 + y), (9, 20 + y)], 1)
         ..poly([(33, 11 + y), (44, 5 + y), (35, 20 + y)], 1);
     }, shade: 2);
   _eye(a, 13, 10 + y, Ink.gold[4]);
@@ -118,7 +118,7 @@ void _scrollGoblin(Art a, _Act act, int frame) {
 /// An imp with a bell for a body who wants attention right now.
 void _pingImp(Art a, _Act act, int frame) {
   final hit = _strike(act, frame);
-  final y = act == _Act.move ? const [0, -3, -5, -3][frame] : _sway(frame);
+  final y = act == _Act.move ? const [1, 0, -1, 0][frame] : _sway(frame);
   final tilt = act == _Act.idle ? _sway(frame) : const [-2, 2, -2, 2][frame];
   _feet(a, [15, 25], 36, Tones.red, act, frame);
   // Wings and tail.
@@ -226,7 +226,7 @@ void _glareMoth(Art a, _Act act, int frame) {
 /// A gloomy flame that always has more bad news.
 void _doomWisp(Art a, _Act act, int frame) {
   final s = _sway(frame);
-  final y = const [0, -2, -3, -1][frame];
+  final y = const [3, 1, 0, 2][frame];
   final hit = _strike(act, frame);
   final big = hit > 3 ? 3 : 0;
   a

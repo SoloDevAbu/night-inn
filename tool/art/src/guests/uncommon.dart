@@ -34,7 +34,7 @@ final Map<String, DrawDoll> uncommonGuests = {
       ..form(Tones.lime, (m) {
         m
           ..oval(5, 5, 14, 12, 1)
-          ..poly([(6, 9), (0, 6), (5, 14)], 1)
+          ..poly([(6, 9), (1, 6), (5, 14)], 1)
           ..poly([(18, 9), (23, 6), (18, 14)], 1);
       })
       ..box(5, 4, 14, 2, Tones.black)
@@ -307,8 +307,8 @@ final Map<String, DrawDoll> uncommonGuests = {
           ..oval(4, 2, 16, 6, 1)
           ..rect(5, 5, 2, 5, 1)
           ..rect(17, 5, 2, 4, 1)
-          ..oval(0, 12, 8, 5, 1)
-          ..oval(16, 12, 8, 5, 1);
+          ..oval(1, 12, 8, 5, 1)
+          ..oval(15, 12, 8, 5, 1);
       })
       ..dots([(8, 3), (14, 4)], Ink.rose[5])
       ..ball(10, 10, 5, 4, tone(Ink.gray, 4))
@@ -322,7 +322,7 @@ final Map<String, DrawDoll> uncommonGuests = {
     d.legs(7, 13, 26, Tones.iron, Tones.iron, width: 4);
     final up = d.sway;
     d.body
-      ..shape([(8, 16), (1, 8 - up), (0, 20), (7, 22)], tone(Ink.gray, 2))
+      ..shape([(8, 16), (1, 8 - up), (1, 20), (7, 22)], tone(Ink.gray, 2))
       ..shape([(16, 16), (22, 8 - up), (23, 20), (17, 22)], tone(Ink.gray, 2))
       ..ball(6, 14, 12, 14, Tones.stone, shade: 2)
       ..form(Tones.stone, (m) {
@@ -371,7 +371,7 @@ final Map<String, DrawDoll> uncommonGuests = {
         : (d.sway == 0 ? Tones.gold : tone(Ink.gold, 4));
     d.body
       ..box(6, 18, 3, 5, Tones.stone)
-      ..ball(0, 14, 8, 11, lit)
+      ..ball(1, 14, 7, 11, lit)
       ..path([(2, 20), (3, 17), (4, 20)], Ink.orange[1])
       ..ball(7, 13, 13, 15, Tones.leaf, shade: 2)
       ..line(12, 14, 12, 26, Ink.leaf[1])

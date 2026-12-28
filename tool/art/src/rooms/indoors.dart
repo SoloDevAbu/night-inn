@@ -193,13 +193,13 @@ Art lobbyFront(int level) {
   return a;
 }
 
-Art lobbyLights() {
+Art lobbyLights(int step) {
   final a = Art(roomWidth, roomHeight);
   for (final (x, y) in lobbyLamps) {
     paintGlow(a, x, y + 1, 21);
   }
   paintGlow(a, 25, 70, 30);
-  _paintFire(a, 18, 77, 0);
+  _paintFire(a, 18, 77, step);
   for (final (x, y) in lobbyLamps) {
     paintFlame(a, x, y);
   }
@@ -535,13 +535,19 @@ Art kitchenFront(int level) {
   return a;
 }
 
-Art kitchenLights() {
+Art kitchenLights(int step) {
   final a = Art(roomWidth, roomHeight);
   for (final (x, y) in kitchenLamps) {
     paintGlow(a, x, y + 1, 21);
   }
   paintGlow(a, 32, 67, 24);
-  _paintFire(a, 25, 73, 0);
+  // The bars of the grate stay dark in front of the fire.
+  final fire = Art(roomWidth, roomHeight);
+  _paintFire(fire, 25, 73, step);
+  for (var x = 22; x < 44; x += 4) {
+    fire.clear(x, 60, 1, 14);
+  }
+  a.draw(fire, 0, 0);
   for (final (x, y) in kitchenLamps) {
     paintFlame(a, x, y);
   }

@@ -217,7 +217,7 @@ final Map<String, DrawDoll> commonGuests = {
             ? 17 + i * 2 - (i > 2 ? 1 : 0)
             : 6 - i * 2 + (i > 2 ? 1 : 0);
         final foot = right
-            ? 14 + i * 3 - (i > 1 ? 1 : 0)
+            ? 13 + i * 3 - (i > 1 ? 1 : 0)
             : 9 - i * 3 + (i > 1 ? 1 : 0);
         d.feet
           ..line(near, 22, knee, 17 + i, Ink.night[4])

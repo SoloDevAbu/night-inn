@@ -493,13 +493,19 @@ Art basementFront(int level) {
   return a;
 }
 
-Art basementLights() {
+Art basementLights(int step) {
   final a = Art(roomWidth, roomHeight);
   for (final (x, y) in basementLamps) {
     paintGlow(a, x, y + 1, 21);
   }
   paintGlow(a, 21, 69, 24);
-  _paintSmallFire(a, 0);
+  // The bars of the grate stay dark in front of the fire.
+  final fire = Art(roomWidth, roomHeight);
+  _paintSmallFire(fire, step);
+  for (var x = 14; x < 30; x += 4) {
+    fire.clear(x, 62, 1, 13);
+  }
+  a.draw(fire, 0, 0);
   for (final (x, y) in basementLamps) {
     paintFlame(a, x, y);
   }

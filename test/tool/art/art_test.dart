@@ -11,8 +11,10 @@ import '../../../tool/art/src/art.dart';
 import '../../../tool/art/src/colors.dart';
 import '../../../tool/art/src/furniture.dart';
 import '../../../tool/art/src/guests/common.dart';
+import '../../../tool/art/src/guests/doll.dart';
 import '../../../tool/art/src/guests/grand.dart';
 import '../../../tool/art/src/guests/rare.dart';
+import '../../../tool/art/src/guests/staff.dart';
 import '../../../tool/art/src/guests/uncommon.dart';
 import '../../../tool/art/src/rooms/rooms.dart';
 import '../../../tool/art/src/sheet.dart';
@@ -72,7 +74,10 @@ void main() {
         '${area.name}_lights',
         '${area.name}_locked',
         for (final look in DamageLook.values)
-          if (look != DamageLook.none) '${area.name}_${look.name}',
+          if (look != DamageLook.none) ...[
+            '${area.name}_${look.name}_back',
+            '${area.name}_${look.name}_front',
+          ],
       ];
       for (final name in names) {
         final room = rooms[name];
@@ -140,17 +145,125 @@ void main() {
   });
 
   test('worse damage always looks worse', () {
-    int covered(AreaId area, DamageLook look) =>
-        rooms['${area.name}_${look.name}']!.frames.single.pixels
-            .where((color) => color != 0)
-            .length;
     for (final area in AreaId.values) {
-      final scuffed = covered(area, DamageLook.scuffed);
-      final broken = covered(area, DamageLook.broken);
-      expect(scuffed, greaterThan(50));
-      expect(broken, greaterThan(scuffed));
-      expect(covered(area, DamageLook.wrecked), greaterThan(broken));
+      for (final layer in ['back', 'front']) {
+        final covered = [
+          for (final look in DamageLook.values)
+            if (look != DamageLook.none)
+              rooms['${area.name}_${look.name}_$layer']!.frames.single.pixels
+                  .where((color) => color != 0)
+                  .length,
+        ];
+        expect(covered.first, greaterThan(20));
+        expect(covered[1], greaterThan(covered[0]));
+        expect(covered[2], greaterThan(covered[1]));
+      }
     }
+  });
+
+  test('rubble in front of guests never reaches their faces', () {
+    for (final area in AreaId.values) {
+      final wrecked = rooms['${area.name}_wrecked_front']!.frames.single;
+      expect(wrecked.top, greaterThanOrEqualTo(69), reason: area.name);
+    }
+  });
+
+  test('no damage hangs in an open window or in the sky', () {
+    for (final area in AreaId.values) {
+      for (final look in DamageLook.values.skip(1)) {
+        final damage = rooms['${area.name}_${look.name}_back']!.frames.single;
+        for (var level = 1; level <= Area.maxLevel; level++) {
+          final room = rooms['${area.name}_${level}_back']!.frames.first;
+          for (var i = 0; i < room.pixels.length; i++) {
+            if (room.pixels[i] == 0 && damage.pixels[i] != 0) {
+              fail('${area.name} $look covers the sky at level $level');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('fire flickers in step with its light', () {
+    for (final area in [AreaId.lobby, AreaId.kitchen, AreaId.basement]) {
+      final lights = rooms['${area.name}_lights']!;
+      for (var level = 1; level <= Area.maxLevel; level++) {
+        final back = rooms['${area.name}_${level}_back']!;
+        expect(lights.frames, hasLength(back.frames.length));
+        expect(lights.frameMs, back.frameMs);
+        // Drawing the opaque part of the light must leave a room as it was.
+        for (final (index, light) in lights.frames.indexed) {
+          final room = back.frames[index];
+          for (var y = 50; y < light.height; y++) {
+            for (var x = 0; x < light.width; x++) {
+              final color = light.get(x, y);
+              if (color >> 24 == 0xFF) {
+                expect(color, room.get(x, y), reason: '${area.name} $x $y');
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('no character is cut off at the edge of its frame', () {
+    final cut = <String>{};
+    for (final name in ['guests', 'staff', 'monsters']) {
+      final sheet = sheets[name]!;
+      final (width, height) = name == 'monsters' ? (48, 48) : (24, 32);
+      const rims = {0, Ink.outline};
+      for (final sprite in sheet.spriteNames) {
+        final strip = _strip(sheet, sprite);
+        final glow = _glows[sprite.substring(0, sprite.lastIndexOf('_'))];
+        for (var i = 0; i < strip.width * height; i++) {
+          final x = i % strip.width;
+          final y = i ~/ strip.width;
+          final column = x % width;
+          final edge =
+              column == 0 || column == width - 1 || y == 0 || y == height - 1;
+          final color = strip.get(x, y);
+          if (edge && !rims.contains(color) && color != glow) {
+            cut.add(
+              '$sprite ${column == 0
+                  ? 'left'
+                  : column == width - 1
+                  ? 'right'
+                  : y == 0
+                  ? 'top'
+                  : 'bottom'}',
+            );
+          }
+        }
+      }
+    }
+    expect(cut, isEmpty);
+
+    // A rim can have the same color as a guest, so look below it as well.
+    for (final guests in [
+      commonGuests,
+      uncommonGuests,
+      rareGuests,
+      grandGuests,
+      staff,
+    ]) {
+      for (final MapEntry(key: id, value: draw) in guests.entries) {
+        for (final action in DollAction.values) {
+          for (var frame = 0; frame < action.frames; frame++) {
+            final doll = Doll(action, frame);
+            draw(doll);
+            for (var y = 0; y < dollHeight; y++) {
+              for (final layer in [doll.body, doll.feet]) {
+                if (layer.filled(0, y) || layer.filled(dollWidth - 1, y)) {
+                  cut.add('$id ${action.name}');
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(cut, isEmpty);
   });
 
   test('every guest is one of a kind and has all actions', () async {
@@ -189,7 +302,7 @@ void main() {
   test('sleepers are lifted to the top of the frame', () {
     final sheet = sheets['guests']!;
     for (final name in sheet.spriteNames.where((n) => n.endsWith('_sleep'))) {
-      expect(_strip(sheet, name).top, 1, reason: name);
+      expect(_strip(sheet, name).top, lessThanOrEqualTo(1), reason: name);
     }
   });
 
@@ -280,6 +393,18 @@ void main() {
     ], everyElement(Ink.outline));
     expect(art.filled(0, 0), isFalse);
   });
+}
+
+/// The rim colors of the guests who shine.
+final Map<String, int> _glows = {
+  for (final MapEntry(key: id, value: draw) in grandGuests.entries)
+    id: ?_glowOf(draw),
+};
+
+int? _glowOf(DrawDoll draw) {
+  final doll = Doll(DollAction.idle, 0);
+  draw(doll);
+  return doll.glow;
 }
 
 int _argb(img.Pixel pixel) =>

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../art.dart';
 import '../colors.dart';
 import '../sheet.dart';
@@ -114,10 +116,11 @@ class Doll {
     }
   }
 
-  Art render() {
+  /// Puts the layers together, with the body moved down by [offset].
+  Art _render(int offset) {
     final a = Art(dollWidth, dollHeight)
       ..draw(feet, 0, 0)
-      ..draw(body, 0, _bob)
+      ..draw(body, 0, offset)
       ..outline(Ink.outline);
     if (glow case final glow?) a.outline(glow);
     return a;
@@ -126,29 +129,41 @@ class Doll {
 
 typedef DrawDoll = void Function(Doll doll);
 
-/// The row where a sleeper's head begins.
-const _sleepTop = 1;
-
 /// The idle, walk and sleep sprites of one character.
 List<Sprite> dollSprites(String id, DrawDoll draw) => [
   for (final action in DollAction.values)
-    Sprite('${id}_${action.name}', [
-      for (var frame = 0; frame < action.frames; frame++)
-        _finish(draw, action, frame),
-    ], frameMs: action.frameMs),
+    Sprite(
+      '${id}_${action.name}',
+      _frames(draw, action),
+      frameMs: action.frameMs,
+    ),
 ];
 
-Art _finish(DrawDoll draw, DollAction action, int frame) {
+Doll _drawn(DrawDoll draw, DollAction action, int frame) {
   final doll = Doll(action, frame);
   draw(doll);
-  final art = doll.render();
-  if (action != DollAction.sleep) return art;
-  // Lifted so that a small guest's face shows above the blanket. The first
-  // frame decides, or else the breathing would be lost.
-  final first = Doll(action, 0);
-  draw(first);
-  return Art(dollWidth, dollHeight)
-    ..draw(art, 0, _sleepTop - first.render().top);
+  return doll;
+}
+
+List<Art> _frames(DrawDoll draw, DollAction action) {
+  final dolls = [
+    for (var frame = 0; frame < action.frames; frame++)
+      _drawn(draw, action, frame),
+  ];
+  // Tall characters bounce lower, so that a hat is never cut off at the top.
+  final highest = dolls.map((doll) => doll.body.top + doll._bob).reduce(min);
+  final down = max(0, 1 - highest);
+  final frames = [
+    for (final doll in dolls)
+      doll._render(min(doll._bob + down, dollHeight - 2 - doll.body.bottom)),
+  ];
+  if (action != DollAction.sleep) return frames;
+  // Lifted so that even a small guest shows above the blanket. All frames move
+  // by the same amount, or else the breathing would be lost.
+  final lift = max(0, frames.map((art) => art.top).reduce(min) - 1);
+  return [
+    for (final art in frames) Art(dollWidth, dollHeight)..draw(art, 0, -lift),
+  ];
 }
 
 // Bodies that several guests share.

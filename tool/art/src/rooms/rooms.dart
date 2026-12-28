@@ -8,27 +8,23 @@ import 'indoors.dart';
 import 'outskirts.dart';
 import 'parts.dart';
 
+/// How fast fire flickers, in a room and in its light.
+const _fireMs = 320;
+
 /// Every layer of every area at every level.
 List<Sprite> roomSprites() => [
   for (final area in AreaId.values) ...[
     for (var level = 1; level <= Area.maxLevel; level++) ...[
-      Sprite('${area.name}_${level}_back', _back(area, level), frameMs: 320),
+      Sprite(
+        '${area.name}_${level}_back',
+        _back(area, level),
+        frameMs: _fireMs,
+      ),
       Sprite.still('${area.name}_${level}_front', _front(area, level)),
     ],
-    Sprite.still('${area.name}_lights', _lights(area)),
+    Sprite('${area.name}_lights', _lights(area), frameMs: _fireMs),
     Sprite.still('${area.name}_locked', _locked(area)),
-    Sprite.still(
-      '${area.name}_${DamageLook.scuffed.name}',
-      _damage(area).scuffed(),
-    ),
-    Sprite.still(
-      '${area.name}_${DamageLook.broken.name}',
-      _damage(area).broken(),
-    ),
-    Sprite.still(
-      '${area.name}_${DamageLook.wrecked.name}',
-      _damage(area).wrecked(),
-    ),
+    ..._damageSprites(area),
   ],
 ];
 
@@ -51,37 +47,71 @@ Art _front(AreaId area, int level) => switch (area) {
   AreaId.basement => basementFront(level),
 };
 
-Art _lights(AreaId area) => switch (area) {
-  AreaId.lobby => lobbyLights(),
-  AreaId.bedrooms => bedroomsLights(),
-  AreaId.kitchen => kitchenLights(),
-  AreaId.garden => gardenLights(),
-  AreaId.tower => towerLights(),
-  AreaId.basement => basementLights(),
+List<Art> _lights(AreaId area) => switch (area) {
+  AreaId.lobby => [lobbyLights(0), lobbyLights(1)],
+  AreaId.bedrooms => [bedroomsLights()],
+  AreaId.kitchen => [kitchenLights(0), kitchenLights(1)],
+  AreaId.garden => [gardenLights()],
+  AreaId.tower => [towerLights()],
+  AreaId.basement => [basementLights(0), basementLights(1)],
 };
+
+List<Sprite> _damageSprites(AreaId area) {
+  final backs = [
+    for (var level = 1; level <= Area.maxLevel; level++)
+      _back(area, level).first,
+  ];
+  return [
+    for (final look in DamageLook.values)
+      if (look != DamageLook.none) ...[
+        Sprite.still(
+          '${area.name}_${look.name}_back',
+          _keepSkyClear(_damage(area).back(look), backs),
+        ),
+        Sprite.still(
+          '${area.name}_${look.name}_front',
+          _damage(area).front(look),
+        ),
+      ],
+  ];
+}
+
+/// Nothing can hang in an open window, so damage stops at its frame.
+Art _keepSkyClear(Art damage, List<Art> backs) {
+  for (var y = 0; y < roomHeight; y++) {
+    for (var x = 0; x < roomWidth; x++) {
+      if (backs.any((back) => !back.filled(x, y))) damage.px(x, y, 0);
+    }
+  }
+  return damage;
+}
 
 DamagePainter _damage(AreaId area) => switch (area) {
   AreaId.lobby => DamagePainter(
     seed: 1,
     walls: [(60, 58), (112, 56), (92, 24)],
+    drips: [(106, 16), (96, 50)],
     hole: Tones.night,
     rubble: Tones.stone,
   ),
   AreaId.bedrooms => DamagePainter(
     seed: 2,
     walls: [(64, 26), (122, 24), (44, 26)],
+    drips: [(58, 18), (118, 44)],
     hole: Tones.navy,
     rubble: Tones.stone,
   ),
   AreaId.kitchen => DamagePainter(
     seed: 3,
     walls: [(62, 48), (124, 36), (90, 42)],
+    drips: [(104, 34), (48, 22)],
     hole: Tones.mint,
     rubble: Tones.cloth,
   ),
   AreaId.garden => DamagePainter(
     seed: 4,
     walls: [(24, 70), (112, 70), (60, 70)],
+    drips: [(74, 62), (102, 64)],
     outdoors: true,
     hole: Tones.darkLeaf,
     rubble: Tones.darkWood,
@@ -89,12 +119,14 @@ DamagePainter _damage(AreaId area) => switch (area) {
   AreaId.tower => DamagePainter(
     seed: 5,
     walls: [(68, 60), (124, 60), (10, 58)],
+    drips: [(4, 46), (118, 44)],
     hole: Tones.stone,
     rubble: Tones.stone,
   ),
   AreaId.basement => DamagePainter(
     seed: 6,
     walls: [(82, 34), (122, 54), (56, 52)],
+    drips: [(70, 44), (106, 48)],
     hole: Tones.iron,
     rubble: Tones.iron,
   ),
