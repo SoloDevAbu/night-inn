@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/settings/settings.dart';
@@ -23,6 +24,7 @@ import 'package:night_inn/features/telemetry/telemetry.dart';
 final List<RouteBase> featureRoutes = [
   // One on each line.
   blockingRoute,
+  guestsRoute,
   settingsRoute(settingsItems),
   soundsRoute,
   nightRoute,
@@ -37,6 +39,7 @@ final List<HomeAction> homeActions = [
   nightHomeAction,
   progressHomeAction,
   blockingHomeAction,
+  guestsHomeAction,
   soundsHomeAction,
   settingsHomeAction,
 ];
