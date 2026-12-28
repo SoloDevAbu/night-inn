@@ -117,6 +117,19 @@ void main() {
     );
   });
 
+  testWidgets('can be opened by a screen reader unless disabled', (
+    tester,
+  ) async {
+    final node = find.semantics.byLabel('Invite code');
+    await pumpDesign(tester, field(enabled: false));
+    expect(node, isSemantics(isEnabled: false, hasTapAction: false));
+
+    await pumpDesign(tester, field());
+    tester.semantics.tap(node);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('copies and pastes from the menu', (tester) async {
     final clipboard = useClipboard(tester, null);
     controller.text = 'GHOST7';

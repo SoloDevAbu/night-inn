@@ -124,6 +124,9 @@ class _PixelTextFieldState extends State<PixelTextField>
           enabled: widget.enabled,
           label: widget.label,
           hint: widget.hint,
+          onTap: widget.enabled
+              ? () => editableTextKey.currentState?.requestKeyboard()
+              : null,
           child: IgnorePointer(
             ignoring: !widget.enabled,
             child: _gestures.buildGestureDetector(
