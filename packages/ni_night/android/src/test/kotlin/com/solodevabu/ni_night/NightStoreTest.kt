@@ -1,10 +1,12 @@
 package com.solodevabu.ni_night
 
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -13,7 +15,17 @@ class NightStoreTest {
     private val root = Files.createTempDirectory("night").toFile()
     private val clips = File(root, "recordings")
     private val private = File(root, "ni_night")
-    private val store = NightStore(private, clips)
+    private var hasPermission = true
+    private val store = newStore()
+
+    /** As after a new start of the app. */
+    private fun newStore() = NightStore(private, clips) { hasPermission }
+
+    /** Makes every write of a report fail, as on a full phone. */
+    private fun blockReports() {
+        val night = private.walk().single { it.name == "report.json" }.parentFile
+        File(night, "report.json.new/x").mkdirs()
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -150,7 +162,7 @@ class NightStoreTest {
         begin(nowMs = 1_000)
         val ended = store.report("a")!!
             .copy(aliveMs = 5_000, endMs = 5_000, end = RecordingEnd.STOPPED, missedMs = 200)
-        store.save(ended)
+        store.finish(ended)
         begin(untilMs = 8_000_000, nowMs = 9_000)
         val report = store.report("a")!!
         assertEquals(1_000, report.startMs)
@@ -166,30 +178,100 @@ class NightStoreTest {
         store.save(store.report("broke")!!.copy(aliveMs = 70_000))
         begin("done", untilMs = 100_000)
         store.save(store.report("done")!!.copy(aliveMs = 60_000))
-        begin("closed")
-        store.save(store.report("closed")!!.copy(endMs = 5, end = RecordingEnd.STOPPED))
+        begin("stopped")
+        store.markStopped("stopped")
 
-        store.closeBroken(hasPermission = true)
+        val restarted = newStore()
+        restarted.closeBroken()
 
-        assertEquals(RecordingEnd.INTERRUPTED, store.report("broke")!!.end)
-        assertEquals(70_000, store.report("broke")!!.endMs)
-        assertEquals(RecordingEnd.FINISHED, store.report("done")!!.end)
-        assertEquals(100_000, store.report("done")!!.endMs)
-        assertEquals(RecordingEnd.STOPPED, store.report("closed")!!.end)
+        assertEquals(RecordingEnd.INTERRUPTED, restarted.report("broke")!!.end)
+        assertEquals(70_000, restarted.report("broke")!!.endMs)
+        assertEquals(RecordingEnd.FINISHED, restarted.report("done")!!.end)
+        assertEquals(100_000, restarted.report("done")!!.endMs)
+        assertEquals(RecordingEnd.STOPPED, restarted.report("stopped")!!.end)
+        // Saved, so taking the permission away later changes nothing.
+        hasPermission = false
+        assertEquals(RecordingEnd.INTERRUPTED, restarted.report("broke")!!.end)
+    }
+
+    @Test
+    fun `the night that is being recorded stays open`() {
+        begin()
+        store.closeBroken()
+        assertNull(store.report("a")!!.end)
     }
 
     @Test
     fun `a lost permission is told from a crash`() {
         begin()
-        store.closeBroken(hasPermission = false)
-        assertEquals(RecordingEnd.PERMISSION_LOST, store.report("a")!!.end)
+        hasPermission = false
+        assertEquals(RecordingEnd.PERMISSION_LOST, newStore().report("a")!!.end)
     }
+
+    @Test
+    fun `a full phone keeps nobody from reading and deleting`() {
+        begin()
+        val first = hear()
+        hear(startMs = 9_000)
+        blockReports()
+
+        val restarted = newStore()
+        restarted.closeBroken()
+        assertEquals(RecordingEnd.INTERRUPTED, restarted.report("a")!!.end)
+        restarted.deleteClip(first.id)
+        assertEquals(1, clips.list()!!.size)
+        restarted.deleteNight("a")
+        assertEquals(0, clips.list()!!.size)
+        assertNull(restarted.report("a"))
+    }
+
+    @Test
+    fun `a full phone does not forget that the user stopped a night`() {
+        val report = begin()
+        blockReports()
+        store.markStopped("a")
+        assertFailsWith<IOException> {
+            store.finish(report.copy(endMs = 50_000, end = RecordingEnd.STOPPED))
+        }
+        assertEquals(RecordingEnd.STOPPED, store.report("a")!!.end)
+        assertEquals(RecordingEnd.STOPPED, newStore().report("a")!!.end)
+    }
+
+    @Test
+    fun `a night that is started again is no longer stopped`() {
+        begin()
+        store.markStopped("a")
+        begin()
+        assertEquals(RecordingEnd.INTERRUPTED, newStore().report("a")!!.end)
+    }
+
+    @Test
+    fun `a failed write leaves no audio behind`() {
+        begin()
+        val night = private.walk().single { it.name == "report.json" }.parentFile
+        val sounds = File(night, "sounds.jsonl")
+        // The list of sounds cannot be written.
+        sounds.mkdirs()
+        assertFailsWith<IOException> { hearWithoutCheck() }
+        sounds.delete()
+        // The clip cannot be moved to its place.
+        clips.writeText("")
+        assertFailsWith<IOException> { hearWithoutCheck() }
+        assertEquals(emptyList(), root.walk().filter { it.extension == "wav" }.toList())
+    }
+
+    private fun hearWithoutCheck() = store.add(
+        "a",
+        FoundSound(SoundKind.SPEECH, 0, 1_000, 1f, ShortArray(1_000) { 5 }),
+        keepAudio = true,
+        maxClipBytes = 1_000_000,
+    )
 
     @Test
     fun `audio that was being written when the phone turned off is deleted`() {
         begin()
         val leftover = File(private, "unfinished.wav").apply { writeText("x") }
-        store.closeBroken(hasPermission = true)
+        store.closeBroken()
         assertTrue(!leftover.exists())
     }
 
@@ -203,7 +285,7 @@ class NightStoreTest {
 
         private.walk().single { it.name == "report.json" }.writeText("{")
         assertNull(store.report("a"))
-        store.closeBroken(hasPermission = true)
+        store.closeBroken()
         assertEquals(5, begin(nowMs = 5).startMs)
     }
 }

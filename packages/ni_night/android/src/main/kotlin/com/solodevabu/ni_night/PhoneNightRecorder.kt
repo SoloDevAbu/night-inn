@@ -17,6 +17,13 @@ internal class PhoneNightRecorder(
 
     override suspend fun requestMicrophone() = permissions.request()
 
+    override suspend fun canShowNotice() = NightRecordingService.canShowNotice(context)
+
+    override suspend fun requestNotice(): Boolean {
+        permissions.requestNotice()
+        return canShowNotice()
+    }
+
     override suspend fun openAppSettings() {
         context.startActivity(
             Intent(

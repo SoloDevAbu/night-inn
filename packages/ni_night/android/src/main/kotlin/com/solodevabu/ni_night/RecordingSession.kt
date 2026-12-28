@@ -46,6 +46,7 @@ internal class RecordingSession(
     /** Makes [run] return soon. */
     fun stop() {
         isStopped = true
+        store.markStopped(nightId)
     }
 
     /** Blocks until recording is over. Leaves the microphone open, for the next night. */
@@ -54,14 +55,14 @@ internal class RecordingSession(
             listen()
         } catch (_: IOException) {
             // Writing failed, and full storage is the only reason that private storage has.
-            RecordingEnd.STORAGE_FULL
+            if (isStopped) RecordingEnd.STOPPED else RecordingEnd.STORAGE_FULL
         }
         val endMs = if (end == RecordingEnd.FINISHED) plan.untilMs else nowMs()
         addPause(endMs)
         try {
-            store.save(report.copy(missedMs = missedMs, aliveMs = endMs, endMs = endMs, end = end))
+            store.finish(report.copy(missedMs = missedMs, aliveMs = endMs, endMs = endMs, end = end))
         } catch (_: IOException) {
-            // Then the report stays open, and the next start of the app ends it.
+            // Then the store works out how the night ended.
         }
     }
 

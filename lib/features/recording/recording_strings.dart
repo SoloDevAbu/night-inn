@@ -15,7 +15,7 @@ abstract final class RecordingStrings {
   static const about =
       'Night Inn listens while the inn is open and keeps short clips of '
       'snoring and sleep talk. They stay on this phone, and you can delete '
-      'them at any time.';
+      'them at any time. When they take up 100 MB, the oldest are deleted.';
 
   static String status(RecordingStatus status) => switch (status) {
     RecordingStatus.off => 'Off',
@@ -24,6 +24,7 @@ abstract final class RecordingStrings {
     RecordingStatus.paused => 'Waiting for another app to free the microphone',
     RecordingStatus.stopped => 'Stopped for tonight',
     RecordingStatus.needsMicrophone => 'Needs the microphone',
+    RecordingStatus.needsNotice => 'Needs to show a notice while listening',
     RecordingStatus.microphoneBusy => 'Another app is using the microphone',
     RecordingStatus.storageFull => 'Not enough space on this phone',
     RecordingStatus.unsupported => 'This phone cannot record at night',
@@ -31,6 +32,13 @@ abstract final class RecordingStrings {
 
   static const listenAgain = 'Listen again';
   static const allowMicrophone = 'Allow the microphone';
+
+  static const allowNotice = 'Allow the notice';
+  static const noticeHiddenTitle = 'The notice is blocked';
+  static const noticeHidden =
+      'Night Inn only listens while a notice shows it, so that you always '
+      'know and can stop it. Open the settings, then Notifications, and allow '
+      'them.';
 
   static const consentTitle = 'Listen while you sleep?';
   static const consent =
@@ -70,7 +78,7 @@ abstract final class RecordingStrings {
   static const deleteAllTitle = 'Delete all recordings?';
   static const deleteAllMessage =
       'Every clip, its text and the notes on when you snored or talked are '
-      'gone for good.';
+      'gone for good. If the inn is listening now, it goes on.';
   static const deleteAllYes = 'Delete all';
   static const deletedAll = 'All recordings are deleted.';
   static const deleteFailed = 'Some of it could not be deleted. Try again.';

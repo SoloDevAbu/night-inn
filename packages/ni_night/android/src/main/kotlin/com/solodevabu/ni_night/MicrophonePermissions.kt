@@ -36,20 +36,22 @@ internal class MicrophonePermissions(private val context: Context) :
         else -> MicrophonePermission.DENIED
     }
 
+    /** Asks to show notices, which only Android 13 and later do. */
+    suspend fun requestNotice() {
+        val activity = binding?.activity ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (context.checkSelfPermission(POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            return
+        }
+        ask(activity, arrayOf(POST_NOTIFICATIONS))
+    }
+
     suspend fun request(): MicrophonePermission {
         val activity = binding?.activity
         if (isGranted() || activity == null) return current()
-        question?.let {
-            it.await()
-            return current()
-        }
         val wasRefusedBefore = activity.shouldShowRequestPermissionRationale(RECORD_AUDIO)
         val askedMs = SystemClock.elapsedRealtime()
-        val asked = CompletableDeferred<Unit>()
-        question = asked
-        activity.requestPermissions(wanted(), REQUEST_CODE)
-        asked.await()
-        question = null
+        if (!ask(activity, wanted())) return current()
         if (!isGranted()) {
             val canAskAgain = activity.shouldShowRequestPermissionRationale(RECORD_AUDIO)
             // Closing the question without an answer looks the same as a final no, except that a
@@ -62,6 +64,20 @@ internal class MicrophonePermissions(private val context: Context) :
             saved.edit().remove(IS_FINAL).apply()
         }
         return current()
+    }
+
+    /** Returns false if it only waited for a question that was already on the screen. */
+    private suspend fun ask(activity: Activity, permissions: Array<String>): Boolean {
+        question?.let {
+            it.await()
+            return false
+        }
+        val asked = CompletableDeferred<Unit>()
+        question = asked
+        activity.requestPermissions(permissions, REQUEST_CODE)
+        asked.await()
+        question = null
+        return true
     }
 
     override fun onRequestPermissionsResult(

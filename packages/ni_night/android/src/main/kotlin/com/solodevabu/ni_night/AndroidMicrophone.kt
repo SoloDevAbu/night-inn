@@ -38,7 +38,7 @@ internal class AndroidMicrophone(private val context: Context) : Microphone {
     @SuppressLint("MissingPermission")
     override fun open(): Boolean {
         if (record != null) return true
-        if (!isAllowed()) return false
+        if (!isAllowed() || isInCall()) return false
         val smallest = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
         if (smallest <= 0) return false
         val opened = try {
@@ -69,6 +69,12 @@ internal class AndroidMicrophone(private val context: Context) : Microphone {
         isSilenced = false
         record = opened
         audioManager.registerAudioRecordingCallback(silenceWatcher, Handler(Looper.getMainLooper()))
+        // The watcher hears only of changes from now on.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            opened.activeRecordingConfiguration?.isClientSilenced == true
+        ) {
+            isSilenced = true
+        }
         return true
     }
 
@@ -87,6 +93,12 @@ internal class AndroidMicrophone(private val context: Context) : Microphone {
             // Not a blocking read, which could wait forever and keep the night from ending.
             val count =
                 record.read(buffer, filled, buffer.size - filled, AudioRecord.READ_NON_BLOCKING)
+            // Before Android 10, nothing else keeps a call out of the clips. It also frees the
+            // microphone for the call.
+            if (isInCall()) {
+                close()
+                return MicrophoneRead.TAKEN
+            }
             if (count > 0) {
                 filled += count
                 emptyReads = 0
@@ -105,6 +117,11 @@ internal class AndroidMicrophone(private val context: Context) : Microphone {
         this.record = null
         audioManager.unregisterAudioRecordingCallback(silenceWatcher)
         record.release()
+    }
+
+    private fun isInCall() = when (audioManager.mode) {
+        AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION -> true
+        else -> false
     }
 
     private fun isAllowed() =

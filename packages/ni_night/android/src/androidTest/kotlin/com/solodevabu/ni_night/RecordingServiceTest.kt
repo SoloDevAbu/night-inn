@@ -5,6 +5,7 @@ import android.Manifest.permission.RECORD_AUDIO
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
+import android.media.AudioManager
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 import androidx.test.platform.app.InstrumentationRegistry
@@ -107,6 +108,30 @@ class RecordingServiceTest {
         waitForNotice(isShown = true)
         onMain { engine.stop() }
         assertNull(onMain { engine.activeNight })
+    }
+
+    @Test
+    fun pausesDuringACall() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        assertEquals(RecordingStart.STARTED, onMain { engine.start(plan("call")) })
+        try {
+            audio.mode = AudioManager.MODE_IN_COMMUNICATION
+            onMain { engine.states.first { it == RecorderState.PAUSED } }
+        } finally {
+            audio.mode = AudioManager.MODE_NORMAL
+        }
+        onMain { engine.states.first { it == RecorderState.RECORDING } }
+        onMain { engine.stop() }
+        assertTrue(assertNotNull(onMain { engine.report("call") }).missedMs > 0)
+    }
+
+    @Test
+    fun doesNotStartInTheBackground() {
+        instrumentation.runOnMainSync { activity.moveTaskToBack(true) }
+        SystemClock.sleep(2_000)
+        assertEquals(RecordingStart.NOT_IN_FRONT, onMain { engine.start(plan("hidden")) })
+        assertNull(onMain { engine.activeNight })
+        assertNull(notice())
     }
 
     @Test

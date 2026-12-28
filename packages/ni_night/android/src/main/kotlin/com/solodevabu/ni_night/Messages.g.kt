@@ -424,15 +424,17 @@ enum class MicrophonePermission(val raw: Int) {
 enum class RecordingStart(val raw: Int) {
   STARTED(0),
   PERMISSION_MISSING(1),
+  /** Notices are switched off, so nothing would show that the microphone is on. */
+  NOTICE_HIDDEN(2),
   /** Another app is using the microphone. */
-  MICROPHONE_BUSY(2),
-  STORAGE_FULL(3),
+  MICROPHONE_BUSY(3),
+  STORAGE_FULL(4),
   /** The plan ends in the past. */
-  ALREADY_OVER(4),
+  ALREADY_OVER(5),
   /** Android only allows the microphone to an app that is on the screen. */
-  NOT_IN_FRONT(5),
+  NOT_IN_FRONT(6),
   /** This phone or build cannot record. */
-  UNSUPPORTED(6);
+  UNSUPPORTED(7);
 
   companion object {
     private val pigeonValues = values()
@@ -827,6 +829,8 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface NightHostApi {
   suspend fun microphonePermission(): MicrophonePermission
   suspend fun requestMicrophone(): MicrophonePermission
+  suspend fun canShowNotice(): Boolean
+  suspend fun requestNotice(): Boolean
   suspend fun openAppSettings()
   suspend fun start(plan: PlanMessage): RecordingStart
   suspend fun stop()
@@ -875,6 +879,40 @@ interface NightHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestMicrophone())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_night.NightHostApi.canShowNotice$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.canShowNotice())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_night.NightHostApi.requestNotice$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.requestNotice())
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

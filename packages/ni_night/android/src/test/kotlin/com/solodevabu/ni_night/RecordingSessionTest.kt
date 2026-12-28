@@ -190,8 +190,8 @@ class RecordingSessionTest {
                 QUIET
             }.record()
         }
-        store.closeBroken(hasPermission = true)
-        val report = store.report("a")!!
+        // The app starts again.
+        val report = NightStore(File(root, "ni_night"), clips).report("a")!!
         assertEquals(RecordingEnd.INTERRUPTED, report.end)
         val lost = BEDTIME + 300 * HOP_MS - assertNotNull(report.endMs)
         assertTrue(lost in 0..NightStore.ALIVE_EVERY_MS)
@@ -218,6 +218,17 @@ class RecordingSessionTest {
             if (hop < 10) TALK else QUIET
         }.record()
         assertEquals(RecordingEnd.STORAGE_FULL, report.end)
+    }
+
+    @Test
+    fun `a full phone does not turn a stop into something else`() {
+        lateinit var session: RecordingSession
+        session = session(nightMs = 60_000) { hop ->
+            if (hop == 1) clips.writeText("")
+            if (hop == 20) session.stop()
+            TALK
+        }
+        assertEquals(RecordingEnd.STOPPED, session.record().end)
     }
 
     private inline fun <reified T : Throwable> assertFails(block: () -> Unit) {

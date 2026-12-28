@@ -116,6 +116,41 @@ void main() {
     expect(phone.status, RecordingStatus.recording);
   });
 
+  test('deleting everything does not undo the stop', () async {
+    final phone = await Phone.create(isOn: true);
+    await phone.openInn();
+    await settle(phone);
+    phone
+      ..hear(native.SoundKind.speech)
+      ..now = bedtime.add(const Duration(hours: 1));
+    await phone.recorder.stop();
+    expect(await phone.recording.deleteAll(), isTrue);
+    await settle(phone);
+    expect(phone.status, RecordingStatus.stopped);
+    expect(await phone.recorder.activeNight(), isNull);
+    resume();
+    await settle(phone);
+    expect(phone.status, RecordingStatus.stopped);
+
+    // Going to bed a second time is a new decision.
+    await phone.closeInn();
+    phone.now = bedtime.add(const Duration(hours: 2));
+    await phone.openInn();
+    await settle(phone);
+    expect(phone.status, RecordingStatus.recording);
+  });
+
+  test('stops when notices are switched off during the night', () async {
+    final phone = await Phone.create(isOn: true);
+    await phone.openInn();
+    await settle(phone);
+    phone.recorder.noticeAllowed = false;
+    resume();
+    await settle(phone);
+    expect(phone.status, RecordingStatus.needsNotice);
+    expect(await phone.recorder.activeNight(), isNull);
+  });
+
   test('goes on after it broke off, once the app is in front', () async {
     final phone = await Phone.create(isOn: true);
     await phone.openInn();
@@ -143,6 +178,7 @@ void main() {
         native.RecordingStart.permissionMissing,
         RecordingStatus.needsMicrophone,
       ),
+      (native.RecordingStart.noticeHidden, RecordingStatus.needsNotice),
     ]) {
       await settle(phone);
       phone.recorder.startProblem = problem;
@@ -278,5 +314,27 @@ void main() {
         brokeOff: true,
       ),
     );
+  });
+
+  test('tells a night that was stopped early from a quiet one', () async {
+    final morning = wakeTime.subtract(const Duration(minutes: 1));
+    for (final (stoppedAt, brokeOff) in [
+      (bedtime.add(const Duration(hours: 1)), true),
+      (morning, false),
+    ]) {
+      final phone = await Phone.create(isOn: true);
+      final sounds = phone.container.listen(
+        nightSoundsProvider('night').future,
+        (_, _) {},
+      );
+      await phone.openInn();
+      await settle(phone);
+      phone.now = stoppedAt;
+      await phone.recorder.stop();
+      phone.now = morning;
+      await phone.closeInn();
+      await settle(phone);
+      expect((await sounds.read())?.brokeOff, brokeOff);
+    }
   });
 }

@@ -114,11 +114,19 @@ abstract interface class NightRecorder {
   Future<MicrophonePermission> microphonePermission();
 
   /// Asks the user, unless the answer is already final.
-  /// Also asks for notices once, because the running notice shows that the
-  /// microphone is on.
+  /// Also asks for notices, see [requestNotice].
   Future<MicrophonePermission> requestMicrophone();
 
-  /// Opens the phone's settings for this app, where a final no can be changed.
+  /// Whether the user would see the notice. It is the sign that the microphone
+  /// is on, so [start] refuses without it.
+  Future<bool> canShowNotice();
+
+  /// Asks to show the notice, if Android lets the app ask. Returns whether it
+  /// can be shown now. If not, only the settings can change that.
+  Future<bool> requestNotice();
+
+  /// Opens the phone's settings for this app, where every no can be
+  /// changed.
   Future<void> openAppSettings();
 
   /// Starts recording. A running plan is replaced only if this one starts.

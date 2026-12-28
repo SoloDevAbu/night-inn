@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,11 @@ final NotifierProvider<SettingNotifier<bool>, bool> recordingEnabledProvider =
 final NotifierProvider<SettingNotifier<List<String>>, List<String>>
 _pendingNightsProvider = settingProvider('recording.pending_nights', const []);
 
+/// The night that the user stopped recording for, and when its inn was opened
+/// last. Kept apart from the recorder's report, which can be deleted.
+final NotifierProvider<SettingNotifier<List<String>>, List<String>>
+_stoppedNightProvider = settingProvider('recording.stopped_night', const []);
+
 enum RecordingStatus {
   off,
 
@@ -35,6 +41,9 @@ enum RecordingStatus {
   /// The user stopped it for this night.
   stopped,
   needsMicrophone,
+
+  /// Notices are switched off, so nothing would show that it is recording.
+  needsNotice,
   microphoneBusy,
   storageFull,
   unsupported,
@@ -95,7 +104,10 @@ class NightRecording extends Notifier<RecordingStatus> {
       ref.read(recordingEnabledProvider.notifier).set(false);
 
   /// Records on, even if the user stopped it earlier this night.
-  Future<void> startAgain() => _enqueue(() => _update(evenIfStopped: true));
+  Future<void> startAgain() => _enqueue(() async {
+    await ref.read(_stoppedNightProvider.notifier).set(const []);
+    await _update(evenIfStopped: true);
+  });
 
   /// Deletes one clip. Returns false if the phone refused.
   Future<bool> delete(SoundClip clip) => _enqueue(() async {
@@ -111,6 +123,9 @@ class NightRecording extends Notifier<RecordingStatus> {
   /// Deletes every clip and all that is known about the sounds. A night that is
   /// being recorded starts afresh. Returns false if some clips are left.
   Future<bool> deleteAll() => _enqueue(() async {
+    // The report that is about to go says whether the user stopped this night.
+    final night = await ref.read(nightRepositoryProvider).loadOpen();
+    if (night != null) await _wasStoppedByUser(night);
     var allGone = true;
     try {
       await _recorder.deleteAll();
@@ -142,7 +157,7 @@ class NightRecording extends Notifier<RecordingStatus> {
     state = status;
   }
 
-  Future<RecordingStatus> _startOrStop({required bool evenIfStopped}) async {
+  Future<RecordingStatus> _startOrStop({bool evenIfStopped = false}) async {
     final now = ref.read(clockProvider)();
     final isOn = ref.read(recordingEnabledProvider);
     final open = await ref.read(nightRepositoryProvider).loadOpen();
@@ -159,9 +174,17 @@ class NightRecording extends Notifier<RecordingStatus> {
     if (!isOn) return RecordingStatus.off;
     if (night == null) {
       final permission = await _recorder.microphonePermission();
-      return permission == native.MicrophonePermission.granted
+      if (permission != native.MicrophonePermission.granted) {
+        return RecordingStatus.needsMicrophone;
+      }
+      return await _recorder.canShowNotice()
           ? RecordingStatus.ready
-          : RecordingStatus.needsMicrophone;
+          : RecordingStatus.needsNotice;
+    }
+    if (!await _recorder.canShowNotice()) {
+      // Also when notices are switched off during the night.
+      if (active == night.id) await _recorder.stop();
+      return RecordingStatus.needsNotice;
     }
     if (active == night.id) {
       final current = await _recorder.states().first;
@@ -195,6 +218,7 @@ class NightRecording extends Notifier<RecordingStatus> {
       native.RecordingStart.started => RecordingStatus.recording,
       native.RecordingStart.permissionMissing =>
         RecordingStatus.needsMicrophone,
+      native.RecordingStart.noticeHidden => RecordingStatus.needsNotice,
       native.RecordingStart.microphoneBusy => RecordingStatus.microphoneBusy,
       native.RecordingStart.storageFull => RecordingStatus.storageFull,
       native.RecordingStart.unsupported => RecordingStatus.unsupported,
@@ -207,11 +231,17 @@ class NightRecording extends Notifier<RecordingStatus> {
   /// Whether the button on the notice ended this night's recording. If the inn
   /// was closed and opened again since, it was only the app that stopped.
   Future<bool> _wasStoppedByUser(Night night) async {
+    final stretch = [night.id, night.stretches.last.from.toIso8601String()];
+    if (listEquals(ref.read(_stoppedNightProvider), stretch)) return true;
     final report = await _recorder.report(night.id);
     final endedAt = report?.endedAt;
-    return report?.end == native.RecordingEnd.stopped &&
-        endedAt != null &&
-        !endedAt.isBefore(night.stretches.last.from);
+    if (report?.end != native.RecordingEnd.stopped ||
+        endedAt == null ||
+        endedAt.isBefore(night.stretches.last.from)) {
+      return false;
+    }
+    await ref.read(_stoppedNightProvider.notifier).set(stretch);
+    return true;
   }
 
   /// Brings the database in line with the clips that are really there.

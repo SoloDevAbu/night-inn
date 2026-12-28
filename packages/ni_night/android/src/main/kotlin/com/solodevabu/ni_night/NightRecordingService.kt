@@ -61,6 +61,7 @@ class NightRecordingService : Service() {
     }
 
     private fun noticeOf(notice: RecordingNotice): Notification {
+        // Does nothing to a channel that exists, so what the user chose stays.
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
@@ -135,6 +136,14 @@ class NightRecordingService : Service() {
                 return false
             }
             return request.isReady.await()
+        }
+
+        /** Whether the user would see the notice. It shows that the microphone is on. */
+        internal fun canShowNotice(context: Context): Boolean {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val channel = manager.getNotificationChannel(CHANNEL_ID)
+            return manager.areNotificationsEnabled() &&
+                channel?.importance != NotificationManager.IMPORTANCE_NONE
         }
 
         internal fun stop(context: Context) {

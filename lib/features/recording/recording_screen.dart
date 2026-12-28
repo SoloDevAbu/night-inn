@@ -88,6 +88,18 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
     }
   }
 
+  Future<void> _allowNotice() async {
+    if (await _recorder.requestNotice()) return await _recording.startAgain();
+    if (!mounted) return;
+    final open = await showPixelConfirm(
+      context: context,
+      title: RecordingStrings.noticeHiddenTitle,
+      message: RecordingStrings.noticeHidden,
+      confirmLabel: RecordingStrings.openSettings,
+    );
+    if (open) await _recorder.openAppSettings();
+  }
+
   Future<void> _playOrStop(SoundClip clip) async {
     if (_playingId == clip.id) return await _recorder.stopClip();
     setState(() => _playingId = clip.id);
@@ -195,6 +207,10 @@ class _RecordingScreenState extends ConsumerState<RecordingScreen> {
       RecordingStatus.needsMicrophone => (
         RecordingStrings.allowMicrophone,
         _allowMicrophone,
+      ),
+      RecordingStatus.needsNotice => (
+        RecordingStrings.allowNotice,
+        _allowNotice,
       ),
       RecordingStatus.stopped ||
       RecordingStatus.microphoneBusy ||

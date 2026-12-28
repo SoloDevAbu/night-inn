@@ -13,7 +13,11 @@ import org.json.JSONObject
  * Clips are in [clipFolder], which the app empties when the user deletes everything, so nothing else
  * may be in there. [folder] holds the reports and the list of sounds, without any audio.
  */
-internal class NightStore(private val folder: File, private val clipFolder: File) {
+internal class NightStore(
+    private val folder: File,
+    private val clipFolder: File,
+    private val hasPermission: () -> Boolean = { true },
+) {
     /** How the recording of a night goes. [endMs] is null while it is under way. */
     data class Report(
         val nightId: String,
@@ -29,25 +33,47 @@ internal class NightStore(private val folder: File, private val clipFolder: File
     private val nights = File(folder, "nights")
     private val unfinishedClip = File(folder, "unfinished.wav")
 
+    /** The night that is being recorded. Any other report without an end broke off. */
+    private var activeNight: String? = null
+
     /**
-     * Ends reports that are still open although nothing records, because the phone was off or
-     * Android stopped the app.
+     * Saves how reports ended that are still open although nothing records. Without space for that,
+     * [report] goes on working it out each time.
      */
     @Synchronized
-    fun closeBroken(hasPermission: Boolean) {
-        delete(unfinishedClip)
+    fun closeBroken() {
+        unfinishedClip.delete()
         for (night in nights.listFiles().orEmpty()) {
             val report = readReport(night) ?: continue
-            if (report.end != null) continue
-            val end = when {
-                report.untilMs - report.aliveMs <= ALIVE_EVERY_MS -> RecordingEnd.FINISHED
-                // Android stops an app when the user takes a permission away.
-                !hasPermission -> RecordingEnd.PERMISSION_LOST
-                else -> RecordingEnd.INTERRUPTED
+            if (report.end != null || report.nightId == activeNight) continue
+            try {
+                save(broken(report))
+            } catch (_: IOException) {
+                return
             }
-            val endMs = if (end == RecordingEnd.FINISHED) report.untilMs else report.aliveMs
-            save(report.copy(endMs = endMs, end = end))
         }
+    }
+
+    /** The phone was off, Android stopped the app, or there was no space to save the end. */
+    private fun broken(report: Report): Report {
+        val end = when {
+            !wantedMark(report.nightId).exists() -> RecordingEnd.STOPPED
+            report.untilMs - report.aliveMs <= ALIVE_EVERY_MS -> RecordingEnd.FINISHED
+            // Android stops an app when the user takes a permission away.
+            !hasPermission() -> RecordingEnd.PERMISSION_LOST
+            else -> RecordingEnd.INTERRUPTED
+        }
+        val endMs = if (end == RecordingEnd.FINISHED) report.untilMs else report.aliveMs
+        return report.copy(endMs = endMs, end = end)
+    }
+
+    /**
+     * Remembers that a night was stopped on purpose, even if the phone is too full to save its end.
+     * Deleting a file always works, so the file means that recording is wanted.
+     */
+    @Synchronized
+    fun markStopped(nightId: String) {
+        wantedMark(nightId).delete()
     }
 
     /** Opens the report of a night, or continues it after a break. */
@@ -67,7 +93,16 @@ internal class NightStore(private val folder: File, private val clipFolder: File
             )
         }
         save(report)
+        write(wantedMark(nightId), ByteArray(0))
+        activeNight = nightId
         return report
+    }
+
+    /** Ends the night that is being recorded. */
+    @Synchronized
+    fun finish(report: Report) {
+        activeNight = null
+        save(report)
     }
 
     @Synchronized
@@ -88,7 +123,10 @@ internal class NightStore(private val folder: File, private val clipFolder: File
     }
 
     @Synchronized
-    fun report(nightId: String): Report? = readReport(folderOf(nightId))
+    fun report(nightId: String): Report? {
+        val report = readReport(folderOf(nightId)) ?: return null
+        return if (report.end == null && nightId != activeNight) broken(report) else report
+    }
 
     /**
      * Adds a sound. Its audio is kept if [keepAudio] is set and it fits into [maxClipBytes], for
@@ -96,6 +134,21 @@ internal class NightStore(private val folder: File, private val clipFolder: File
      */
     @Synchronized
     fun add(nightId: String, sound: FoundSound, keepAudio: Boolean, maxClipBytes: Long) {
+        try {
+            write(nightId, sound, keepAudio, maxClipBytes)
+        } catch (error: IOException) {
+            // Nobody could see or delete audio that is left in there.
+            unfinishedClip.delete()
+            throw error
+        }
+    }
+
+    private fun write(
+        nightId: String,
+        sound: FoundSound,
+        keepAudio: Boolean,
+        maxClipBytes: Long,
+    ) {
         val id = UUID.randomUUID().toString()
         val wav = if (keepAudio && sound.audio.isNotEmpty()) WavFile.encode(sound.audio) else null
         val hasClip = wav != null && makeRoom(maxClipBytes - wav.size)
@@ -215,6 +268,8 @@ internal class NightStore(private val folder: File, private val clipFolder: File
     /** The app chooses the ids of nights, so they are not used as file names. */
     private fun folderOf(nightId: String) =
         File(nights, UUID.nameUUIDFromBytes(nightId.toByteArray()).toString())
+
+    private fun wantedMark(nightId: String) = File(folderOf(nightId), "wanted")
 
     private fun clipFile(id: String) = File(clipFolder, "$id.wav")
 

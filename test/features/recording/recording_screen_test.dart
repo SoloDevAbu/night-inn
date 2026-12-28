@@ -131,6 +131,23 @@ void main() {
     expect(phone.status, RecordingStatus.ready);
   });
 
+  testWidgets('does not listen without its notice', (tester) async {
+    final phone = await open(tester, isOn: true);
+    phone.recorder
+      ..noticeAllowed = false
+      ..noticeAnswer = false;
+    unawaited(phone.recording.startAgain());
+    await settle(tester);
+    expect(phone.status, RecordingStatus.needsNotice);
+    await tap(tester, find.text('Allow the notice'));
+    await tap(tester, find.text('Open settings'));
+    expect(phone.recorder.settingsOpened, isTrue);
+
+    phone.recorder.noticeAnswer = true;
+    await tap(tester, find.text('Allow the notice'));
+    expect(phone.status, RecordingStatus.ready);
+  });
+
   testWidgets('shows the clips of a night', (tester) async {
     await open(tester, isOn: true, withClips: true);
     // 19:12 UTC is after midnight in India, but still Monday's night.

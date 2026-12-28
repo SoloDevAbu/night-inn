@@ -22,6 +22,9 @@ enum RecordingStart {
   started,
   permissionMissing,
 
+  /// Notices are switched off, so nothing would show that the microphone is on.
+  noticeHidden,
+
   /// Another app is using the microphone.
   microphoneBusy,
   storageFull,
@@ -135,6 +138,12 @@ abstract class NightHostApi {
 
   @async
   MicrophonePermission requestMicrophone();
+
+  @async
+  bool canShowNotice();
+
+  @async
+  bool requestNotice();
 
   @async
   void openAppSettings();

@@ -15,6 +15,11 @@ class FakeNightRecorder implements NightRecorder {
   /// What the user answers when asked for the microphone.
   MicrophonePermission answer = MicrophonePermission.granted;
 
+  bool noticeAllowed = true;
+
+  /// What the user answers when asked for notices.
+  bool noticeAnswer = true;
+
   /// Set to refuse every start for this reason.
   RecordingStart? startProblem;
 
@@ -152,6 +157,12 @@ class FakeNightRecorder implements NightRecorder {
   }
 
   @override
+  Future<bool> canShowNotice() async => noticeAllowed;
+
+  @override
+  Future<bool> requestNotice() async => noticeAllowed = noticeAnswer;
+
+  @override
   Future<void> openAppSettings() async => settingsOpened = true;
 
   @override
@@ -161,6 +172,7 @@ class FakeNightRecorder implements NightRecorder {
     if (permission != MicrophonePermission.granted) {
       return RecordingStart.permissionMissing;
     }
+    if (!noticeAllowed) return RecordingStart.noticeHidden;
     if (!now().isBefore(plan.until)) return RecordingStart.alreadyOver;
     if (_plan?.nightId != plan.nightId) _finish(RecordingEnd.stopped, now());
     if (_reports[plan.nightId] case final report?) {

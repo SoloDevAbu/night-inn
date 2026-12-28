@@ -2,6 +2,7 @@ package com.solodevabu.ni_night
 
 import android.Manifest.permission.RECORD_AUDIO
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.SystemClock
@@ -36,6 +37,7 @@ internal class RecordingEngine private constructor(private val context: Context)
         folder = File(context.noBackupFilesDir, "ni_night"),
         // The app knows this folder by the same name and empties it to delete everything.
         clipFolder = File(context.filesDir, "recordings"),
+        hasPermission = ::hasPermission,
     )
 
     /** The model file inside the APK. */
@@ -64,11 +66,14 @@ internal class RecordingEngine private constructor(private val context: Context)
         // Before the permission, so that the user is not asked for one that is of no use.
         val classifier = loadClassifier() ?: return RecordingStart.UNSUPPORTED
         if (!hasPermission()) return RecordingStart.PERMISSION_MISSING
+        if (!NightRecordingService.canShowNotice(context)) return RecordingStart.NOTICE_HIDDEN
         val forMs = plan.untilMs - System.currentTimeMillis()
         if (forMs <= 0) return RecordingStart.ALREADY_OVER
         if (context.filesDir.usableSpace < NEEDED_BYTES) return RecordingStart.STORAGE_FULL
 
-        if (!NightRecordingService.start(context, plan.notice, forMs + SPARE_MS)) {
+        if (!isInFront() ||
+            !NightRecordingService.start(context, plan.notice, forMs + SPARE_MS)
+        ) {
             if (running == null) NightRecordingService.stop(context)
             return RecordingStart.NOT_IN_FRONT
         }
@@ -147,6 +152,17 @@ internal class RecordingEngine private constructor(private val context: Context)
     fun hasPermission() =
         context.checkSelfPermission(RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Android does not always refuse a start from the background. It may also start a service that
+     * then hears nothing.
+     */
+    private fun isInFront(): Boolean {
+        val process = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(process)
+        // A process with only a foreground service has a lower importance.
+        return process.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
+
     private suspend fun <T> read(action: () -> T): T {
         lock.withLock { prepareStore() }
         return withContext(Dispatchers.IO) { action() }
@@ -174,7 +190,7 @@ internal class RecordingEngine private constructor(private val context: Context)
     /** Nothing records when the process starts, so a report that is open then broke off. */
     private suspend fun prepareStore() {
         if (hasClosedBroken) return
-        withContext(Dispatchers.IO) { store.closeBroken(hasPermission()) }
+        withContext(Dispatchers.IO) { store.closeBroken() }
         hasClosedBroken = true
     }
 
