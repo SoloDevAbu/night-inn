@@ -56,6 +56,17 @@ final class Streak extends Value {
   Streak excuse(PlannedNight night) =>
       includes(night) ? this : asOf(night)._copy(lastNight: night);
 
+  /// Goes on from [settled], a night from the history, if it is later than
+  /// [lastNight].
+  ///
+  /// A night that was settled while the phone's clock was behind moves
+  /// [lastNight] back. Without this, every night in between would then count as
+  /// missed, although they are all in the history.
+  Streak resumedFrom(PlannedNight settled) =>
+      lastNight != null && settled.wakeTime.isAfter(lastNight!.wakeTime)
+      ? _copy(lastNight: settled)
+      : this;
+
   /// What is left of the streak when [upcoming] is the next night: the nights
   /// between it and [lastNight] were missed.
   Streak asOf(PlannedNight upcoming) {
