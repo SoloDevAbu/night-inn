@@ -13,12 +13,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
+const bool _hasServer = _url != '' && _key != '';
+
 /// Never in a release, where an account that is not real would be a lie.
 const bool _useFake = !kReleaseMode && bool.fromEnvironment('FAKE_BACKEND');
 
 /// Null in a build without the keys.
 final supabaseClientProvider = FutureProvider<SupabaseClient?>((ref) async {
-  if (_url.isEmpty || _key.isEmpty) return null;
+  if (!_hasServer) return null;
   final supabase = await Supabase.initialize(
     url: _url,
     publishableKey: _key,
@@ -34,10 +36,13 @@ final supabaseClientProvider = FutureProvider<SupabaseClient?>((ref) async {
   return supabase.client;
 });
 
-final backendProvider = FutureProvider<Backend?>((ref) async {
+final backendProvider = FutureProvider<Backend?>((ref) {
+  // Answered at once, so that nothing has to load again right after the start.
   if (_useFake) return FakeBackend();
-  final client = await ref.watch(supabaseClientProvider.future);
-  return client == null ? null : SupabaseBackend(client);
+  if (!_hasServer) return null;
+  return ref
+      .watch(supabaseClientProvider.future)
+      .then((client) => client == null ? null : SupabaseBackend(client));
 });
 
 final savedGameRepositoryProvider = Provider<SavedGameRepository>(
