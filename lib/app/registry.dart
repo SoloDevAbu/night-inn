@@ -14,6 +14,7 @@ import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/progress/progress.dart';
@@ -33,6 +34,7 @@ final List<RouteBase> featureRoutes = [
   bedtimesRoute,
   morningRoute,
   accountRoute,
+  buildRoute,
   progressRoute,
 ];
 
@@ -40,6 +42,7 @@ final List<RouteBase> featureRoutes = [
 final List<HomeAction> homeActions = [
   // One on each line.
   nightHomeAction,
+  buildHomeAction,
   progressHomeAction,
   blockingHomeAction,
   guestsHomeAction,
