@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Prints which CI jobs a change needs, as GitHub Actions outputs:
 #   app=true   anything but docs changed: analyze, test and build
-#   full=true  native code, dependencies or CI changed, or this is main:
+#   full=true  native code, dependencies or CI changed:
 #              also build the release APK and AAB and run the emulator tests
 #   supabase=true  the backend changed: run the Supabase checks
+# Main and manual runs always get everything. A run on main can stand in for
+# earlier commits that were skipped, so its own change doesn't say enough.
 # Usage: tool/ci_changes.sh <event name>
 set -euo pipefail
 
 event="$1"
-if [[ "$event" == "workflow_dispatch" ]]; then
+if [[ "$event" == "push" || "$event" == "workflow_dispatch" ]]; then
   printf 'app=true\nfull=true\nsupabase=true\n'
   exit
 fi
@@ -37,7 +39,4 @@ while IFS= read -r -d '' file; do
   esac
 done < "$files"
 
-if [[ "$event" == "push" && "$app" == true ]]; then
-  full=true
-fi
 printf 'app=%s\nfull=%s\nsupabase=%s\n' "$app" "$full" "$supabase"
