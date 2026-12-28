@@ -22,9 +22,10 @@ final class SeededRandom {
 
   int _state;
 
-  /// A whole number from 0 up to, but not including, [max].
+  /// A whole number from 0 up to, but not including, [max], which is at most
+  /// 2^31. A larger one would overflow.
   int nextInt(int max) {
-    RangeError.checkValueInInterval(max, 1, _mask, 'max');
+    RangeError.checkValueInInterval(max, 1, 1 << 31, 'max');
     return (_next() * max) >> 32;
   }
 

@@ -154,6 +154,19 @@ void main() {
       expect(spring.length, const Duration(hours: 7));
       final fall = schedule.nightOf(LocalDate(2026, 10, 31), TestZone.fallBack);
       expect(fall.length, const Duration(hours: 9));
+      expect(fall.bedtimeOffset, const Duration(hours: -4));
+      expect(fall.wakeOffset, const Duration(hours: -5));
+      for (final night in [spring, fall]) {
+        expect(night.localBedtime, WallTime(23, 0));
+        expect(night.localWakeTime, WallTime(7, 0));
+      }
+    });
+
+    test('a night remembers its local times wherever it is shown', () {
+      final night = schedule.nightOf(monday, const TestZone(5.5));
+      expect(night.bedtime, DateTime.utc(2026, 6, 1, 17, 30));
+      expect(night.localBedtime, WallTime(23, 0));
+      expect(night.localWakeTime, WallTime(7, 0));
     });
 
     test('finds the night under way, or else the next one', () {

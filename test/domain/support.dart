@@ -58,10 +58,10 @@ Night finishedNight({
 }) {
   final planned = plan ?? plannedNight();
   final openedAt = planned.bedtime.add(late);
-  var night = Night(
+  var night = Night.open(
     id: 'night-${planned.date}',
     plan: planned,
-    openedAt: openedAt,
+    at: openedAt,
   );
   for (var i = 0; i < slips; i++) {
     night = night.withEvent(

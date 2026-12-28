@@ -42,6 +42,8 @@ final class PlannedNight extends Value {
     required this.date,
     required DateTime bedtime,
     required DateTime wakeTime,
+    required this.bedtimeOffset,
+    required this.wakeOffset,
   }) : bedtime = requireUtc(bedtime, 'bedtime'),
        wakeTime = requireUtc(wakeTime, 'wakeTime') {
     if (!wakeTime.isAfter(bedtime)) {
@@ -55,6 +57,20 @@ final class PlannedNight extends Value {
   final DateTime bedtime;
   final DateTime wakeTime;
 
+  /// How far local time was ahead of UTC. Kept because a later flight or a
+  /// change of zone would make the night's local times impossible to find. The
+  /// two differ on a night when the clocks change.
+  final Duration bedtimeOffset;
+  final Duration wakeOffset;
+
+  WallTime get localBedtime => _wallTime(bedtime, bedtimeOffset);
+  WallTime get localWakeTime => _wallTime(wakeTime, wakeOffset);
+
+  static WallTime _wallTime(DateTime utc, Duration offset) {
+    final local = utc.add(offset);
+    return WallTime(local.hour, local.minute);
+  }
+
   Duration get length => wakeTime.difference(bedtime);
 
   /// Whether this night, which is over, lies so far after [now] that the
@@ -64,7 +80,13 @@ final class PlannedNight extends Value {
       wakeTime.difference(now) > const Duration(days: 2);
 
   @override
-  List<Object?> get props => [date, bedtime, wakeTime];
+  List<Object?> get props => [
+    date,
+    bedtime,
+    wakeTime,
+    bedtimeOffset,
+    wakeOffset,
+  ];
 }
 
 /// Bedtime and wake time for each day of the week.
@@ -94,13 +116,17 @@ final class SleepSchedule extends Value {
     final bedDate = plan.bedtime.hour < 12 ? date.addDays(1) : date;
     final crossesMidnight =
         plan.wakeTime.minutesSinceMidnight <= plan.bedtime.minutesSinceMidnight;
+    final bedtime = zone.instantOf(bedDate, plan.bedtime);
+    final wakeTime = zone.instantOf(
+      crossesMidnight ? bedDate.addDays(1) : bedDate,
+      plan.wakeTime,
+    );
     return PlannedNight(
       date: date,
-      bedtime: zone.instantOf(bedDate, plan.bedtime),
-      wakeTime: zone.instantOf(
-        crossesMidnight ? bedDate.addDays(1) : bedDate,
-        plan.wakeTime,
-      ),
+      bedtime: bedtime,
+      wakeTime: wakeTime,
+      bedtimeOffset: zone.offsetAt(bedtime),
+      wakeOffset: zone.offsetAt(wakeTime),
     );
   }
 

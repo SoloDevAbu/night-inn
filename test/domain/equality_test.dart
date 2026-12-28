@@ -7,9 +7,11 @@ import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/quest/quest.dart';
 import 'package:night_inn/domain/recording/sound_clip.dart';
 import 'package:night_inn/domain/time/local_date.dart';
+import 'package:night_inn/domain/time/sleep_schedule.dart';
 
 import 'support.dart';
 
@@ -82,21 +84,14 @@ void main() {
   Night night({
     String id = 'a',
     int day = 0,
-    int late = 0,
-    bool closed = false,
-    Duration awake = Duration.zero,
+    List<OpenStretch>? stretches,
     List<NightEvent> events = const [],
-  }) {
-    final plan = plannedNight(day);
-    return Night(
-      id: id,
-      plan: plan,
-      openedAt: plannedNight().bedtime.add(Duration(minutes: late)),
-      closedAt: closed ? plan.wakeTime : null,
-      awake: awake,
-      events: events,
-    );
-  }
+  }) => Night(
+    id: id,
+    plan: plannedNight(day),
+    stretches: stretches ?? [OpenStretch(t1)],
+    events: events,
+  );
 
   final families = <String, List<Value> Function()>{
     'CoinEntry': () => [
@@ -154,12 +149,44 @@ void main() {
       night(),
       night(id: 'b'),
       night(day: 1),
-      night(late: 1),
-      night(closed: true),
-      night(awake: const Duration(minutes: 1)),
+      night(stretches: [OpenStretch(t2)]),
+      night(stretches: [OpenStretch(t1, t2)]),
+      night(stretches: [OpenStretch(t1, t2), OpenStretch(t2)]),
       night(events: [BlockedAppOpened(t1)]),
       night(events: [BlockedAppOpened(t2)]),
       night(events: [EmergencyUnlocked(t1)]),
+    ],
+    'PlannedNight': () => [
+      for (final (date, bed, wake, bedOffset, wakeOffset) in [
+        (day, 1, 9, 0, 0),
+        (day.addDays(1), 1, 9, 0, 0),
+        (day, 2, 9, 0, 0),
+        (day, 1, 8, 0, 0),
+        (day, 1, 9, 1, 0),
+        (day, 1, 9, 0, 1),
+      ])
+        PlannedNight(
+          date: date,
+          bedtime: DateTime.utc(2026, 1, 2, bed),
+          wakeTime: DateTime.utc(2026, 1, 2, wake),
+          bedtimeOffset: Duration(hours: bedOffset),
+          wakeOffset: Duration(hours: wakeOffset),
+        ),
+    ],
+    'NightScore': () => [
+      for (final (punctuality, sleep, calm, slips) in [
+        (1, 1, 1, 1),
+        (2, 1, 1, 1),
+        (1, 2, 1, 1),
+        (1, 1, 2, 1),
+        (1, 1, 1, 2),
+      ])
+        NightScore(
+          punctuality: punctuality,
+          sleep: sleep,
+          calm: calm,
+          slips: slips,
+        ),
     ],
     'Guest': () => [
       for (final (id, name, story, rarity, area, event) in [

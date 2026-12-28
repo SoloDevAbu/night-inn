@@ -61,17 +61,11 @@ abstract final class AttackRules {
       final monster =
           MonsterKind.values[random.nextInt(MonsterKind.values.length)];
       final area =
-          random.pickWeighted(
-            current.areas.values,
-            (area) => Area.maxDamage - area.damage,
-          ) ??
+          random.pickWeighted(current.areas.values, (area) => area.headroom) ??
           current.areas[AreaId.lobby]!;
       final strength =
           Balance.firstAttackDamage + index * Balance.extraDamagePerAttack;
-      final damage = min(
-        min(strength, Area.maxDamage - area.damage),
-        max(budget, 0),
-      );
+      final damage = min(min(strength, area.headroom), max(budget, 0));
       attacks.add(
         MonsterAttack(
           nightId: night.id,

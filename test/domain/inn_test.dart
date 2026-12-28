@@ -14,9 +14,27 @@ void main() {
   group('Inn', () {
     test('damage stops before an area is gone, and mending at none', () {
       final hurt = newInn().hurt(AreaId.lobby, 500);
-      expect(hurt.areas[AreaId.lobby]!.damage, Area.maxDamage);
-      expect(Area.maxDamage, lessThan(100));
+      expect(hurt.areas[AreaId.lobby]!.damage, Balance.maxAreaDamage);
+      expect(Balance.maxAreaDamage, lessThan(Area.maxDamage));
       expect(hurt.mend(AreaId.lobby, 500), newInn());
+    });
+
+    test('loads damage saved under a higher limit', () {
+      const damage = Balance.maxAreaDamage + 10;
+      final inn = Inn(
+        id: 'a',
+        name: 'b',
+        seed: 1,
+        areas: [Area(AreaId.lobby, damage: damage)],
+      );
+      expect(inn.hurt(AreaId.lobby, 5), inn);
+      expect(inn.mend(AreaId.lobby, 5).areas[AreaId.lobby]!.damage, damage - 5);
+      final attacks = AttackRules.pending(
+        inn: inn,
+        night: finishedNight(slips: 2),
+        earlier: [],
+      );
+      expect(attacks.map((attack) => attack.damage), [0, 0]);
     });
 
     test('unlocking again keeps the level', () {
@@ -75,7 +93,7 @@ void main() {
 
     test('an emergency unlock causes no attack', () {
       final plan = plannedNight();
-      final night = Night(id: 'n', plan: plan, openedAt: plan.bedtime)
+      final night = Night.open(id: 'n', plan: plan, at: plan.bedtime)
           .withEvent(EmergencyUnlocked(plan.bedtime))
           .withEvent(BlockedAppOpened(plan.wakeTime));
       expect(pending(newInn(), night), isEmpty);

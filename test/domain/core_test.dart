@@ -40,6 +40,16 @@ void main() {
       expect(counts, everyElement(inInclusiveRange(9500, 10500)));
     });
 
+    test('reaches its largest range without overflowing', () {
+      final random = SeededRandom(1);
+      const max = 1 << 31;
+      for (var i = 0; i < 1000; i++) {
+        expect(random.nextInt(max), inInclusiveRange(0, max - 1));
+      }
+      expect(() => random.nextInt(max + 1), throwsRangeError);
+      expect(() => random.nextInt(0), throwsRangeError);
+    });
+
     test('picks by weight and skips weightless items', () {
       final random = SeededRandom(1);
       final counts = {'a': 0, 'b': 0, 'c': 0};

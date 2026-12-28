@@ -14,7 +14,7 @@ import 'package:night_inn/domain/time/sleep_schedule.dart';
 final class Streak extends Value {
   new({this.current = 0, this.best = 0, this.candles = 0, this.lastNight}) {
     RangeError.checkValueInInterval(current, 0, best, 'current');
-    RangeError.checkValueInInterval(candles, 0, Balance.maxCandles, 'candles');
+    RangeError.checkNotNegative(candles, 'candles');
   }
 
   final int current;
@@ -48,6 +48,11 @@ final class Streak extends Value {
     return after._copy(lastNight: night);
   }
 
+  /// Skips a night that went wrong through no fault of the user, such as one
+  /// lost to a wrong clock. It counts neither way.
+  Streak excuse(PlannedNight night) =>
+      includes(night) ? this : asOf(night)._copy(lastNight: night);
+
   /// What is left of the streak when [upcoming] is the next night: the nights
   /// between it and [lastNight] were missed.
   Streak asOf(PlannedNight upcoming) {
@@ -60,21 +65,20 @@ final class Streak extends Value {
       upcoming.bedtime.difference(last.wakeTime).inDays,
     );
     var streak = this;
-    for (var i = 0; i < missed; i++) {
-      final next = streak._miss();
-      if (next == streak) break;
-      streak = next;
+    for (var i = 0; i < min(missed, Balance.maxMissedNights); i++) {
+      streak = streak._miss();
     }
     return streak;
   }
 
   Streak _extend() {
     final next = current + 1;
-    final earnsCandle = next % Balance.nightsPerCandle == 0;
+    final earnsCandle =
+        next % Balance.nightsPerCandle == 0 && candles < Balance.maxCandles;
     return _copy(
       current: next,
       best: max(best, next),
-      candles: min(candles + (earnsCandle ? 1 : 0), Balance.maxCandles),
+      candles: candles + (earnsCandle ? 1 : 0),
     );
   }
 

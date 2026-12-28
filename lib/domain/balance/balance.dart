@@ -1,4 +1,7 @@
 /// Every number that decides how generous or harsh the game is.
+///
+/// Models must not refuse a saved value because of a number in here. Otherwise
+/// changing it would lock users out of their game.
 abstract final class Balance {
   // Scoring a night, out of 100.
   static const punctualityPoints = 35;
@@ -11,6 +14,10 @@ abstract final class Balance {
   static const sleepShareForNone = 40;
   static const sleepShareForAll = 95;
   static const calmPointsPerOpening = 7;
+
+  /// A night with this many slips can be rough at best, or haunted.
+  static const slipsForRough = 4;
+  static const slipsForHaunted = 8;
   static const wonderfulScore = 85;
   static const goodScore = 65;
   static const roughScore = 40;
@@ -44,4 +51,8 @@ abstract final class Balance {
   // Streaks.
   static const nightsPerCandle = 7;
   static const maxCandles = 2;
+
+  /// The most nights that one gap can count as missed. Keeps something for a
+  /// user who comes back after a long break or whose clock was wrong.
+  static const maxMissedNights = 3;
 }

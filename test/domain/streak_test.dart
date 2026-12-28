@@ -41,7 +41,9 @@ void main() {
     expect(streak.asOf(plannedNight(7)).current, 7);
     expect(streak.asOf(plannedNight(8)).candles, 0);
     expect(streak.asOf(plannedNight(9)).current, 3);
-    expect(streak.asOf(plannedNight(5000)).current, 1);
+    // A gap counts as at most three nights, so returning users keep some.
+    expect(streak.asOf(plannedNight(10)).current, 1);
+    expect(streak.asOf(plannedNight(5000)), streak.asOf(plannedNight(10)));
     expect(streak.record(plannedNight(9), good).current, 4);
   });
 
@@ -91,8 +93,33 @@ void main() {
     expect(streak.record(plannedNight(7), good).current, kept + 1);
   });
 
+  test('a clock that was years behind costs little', () {
+    var streak = Streak(
+      current: 30,
+      best: 30,
+      candles: 2,
+      lastNight: plannedNight(),
+    );
+    streak = streak.record(plannedNight(-2000), good);
+    expect((streak.current, streak.candles), (30, 2));
+    streak = streak.record(plannedNight(1), good);
+    expect((streak.current, streak.best), (16, 30));
+  });
+
+  test('an excused night counts neither way', () {
+    final streak = goodNights(3).excuse(plannedNight(3));
+    expect((streak.current, streak.candles), (3, 0));
+    expect(streak.record(plannedNight(4), good).current, 4);
+    expect(streak.excuse(plannedNight(3)), streak);
+  });
+
+  test('loads candles saved under a higher limit', () {
+    final streak = Streak(current: 6, best: 6, candles: 9);
+    expect(streak.record(plannedNight(), good).candles, 9);
+  });
+
   test('refuses impossible values', () {
     expect(() => Streak(current: 2, best: 1), throwsRangeError);
-    expect(() => Streak(candles: 3), throwsRangeError);
+    expect(() => Streak(candles: -1), throwsRangeError);
   });
 }

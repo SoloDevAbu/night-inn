@@ -5,7 +5,10 @@ import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/attack_rules.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/inn/repair_rules.dart';
 import 'package:night_inn/domain/morning/morning_rules.dart';
+import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/streak/streak.dart';
 
 import 'support.dart';
@@ -22,12 +25,48 @@ void main() {
   int damage(Inn inn) =>
       inn.areas.values.fold(0, (total, area) => total + area.damage);
 
+  /// A night in which anything may happen: opening late, slips, an emergency
+  /// unlock, getting up and coming back, or forgetting to close.
+  Night randomNight(SeededRandom random, int day, int carelessness) {
+    final plan = plannedNight(day);
+    final careless = random.chance(carelessness);
+    var now = plan.bedtime.add(
+      Duration(minutes: careless ? random.nextInt(300) : -random.nextInt(60)),
+    );
+    void wait(int most) =>
+        now = now.add(Duration(minutes: random.nextInt(most)));
+    var night = Night.open(id: 'night-$day', plan: plan, at: now);
+    for (var i = careless ? random.nextInt(20) : 0; i > 0; i--) {
+      wait(30);
+      if (random.chance(20)) {
+        night = night.close(now);
+        wait(120);
+        night = night.reopen(now);
+      } else if (random.chance(5)) {
+        night = night.withEvent(EmergencyUnlocked(now));
+      } else {
+        night = night.withEvent(BlockedAppOpened(now));
+      }
+    }
+    if (random.chance(20)) {
+      return night.closeIfOverdue(plan.wakeTime.add(Night.lateWake))!;
+    }
+    wait(480);
+    return night.close(careless ? now : plan.wakeTime);
+  }
+
   test('hold for 300 random players over 90 nights', () {
     for (var seed = 0; seed < 300; seed++) {
       final random = SeededRandom(seed);
       // From someone who never slips to someone who nearly always does.
       final carelessness = random.nextInt(101);
       var state = start(seed);
+      GameState withInn(Inn inn, {Wallet? wallet}) => GameState(
+        inn: inn,
+        wallet: wallet ?? state.wallet,
+        streak: state.streak,
+        book: state.book,
+      );
 
       for (var day = 0; day < 90; day++) {
         final reason = 'player $seed, night $day';
@@ -35,32 +74,35 @@ void main() {
         if (random.chance(carelessness ~/ 3)) continue; // Did not play.
         if (random.chance(10)) {
           final area = AreaId.values[random.nextInt(AreaId.values.length)];
-          state = GameState(
-            inn: state.inn.unlock(area),
-            wallet: state.wallet,
-            streak: state.streak,
-            book: state.book,
-          );
+          state = withInn(state.inn.unlock(area));
         }
 
-        final careless = random.chance(carelessness);
-        final night = finishedNight(
-          plan: plannedNight(day),
-          late: Duration(minutes: careless ? random.nextInt(300) : 0),
-          asleep: Duration(minutes: careless ? random.nextInt(480) : 480),
-          slips: careless ? random.nextInt(12) : 0,
-        );
+        // Spend what was saved, now and then.
+        if (random.chance(30)) {
+          final area = AreaId.values[random.nextInt(AreaId.values.length)];
+          final result = RepairRules.repair(
+            inn: state.inn,
+            wallet: state.wallet,
+            areaId: area,
+          );
+          if (result case Repaired(:final inn, :final wallet)) {
+            expect(damage(inn), lessThan(damage(state.inn)), reason: reason);
+            state = withInn(inn, wallet: wallet);
+          }
+        }
+        for (final area in state.inn.areas.values.toList()) {
+          if (area.level < Area.maxLevel && random.chance(5)) {
+            state = withInn(state.inn.levelUp(area.id));
+          }
+        }
+
+        final night = randomNight(random, day, carelessness);
         final attacks = AttackRules.pending(
           inn: state.inn,
           night: night,
           earlier: [],
         );
-        final attacked = GameState(
-          inn: AttackRules.apply(state.inn, attacks),
-          wallet: state.wallet,
-          streak: state.streak,
-          book: state.book,
-        );
+        final attacked = withInn(AttackRules.apply(state.inn, attacks));
         expect(
           damage(attacked.inn) - damage(state.inn),
           lessThanOrEqualTo(Balance.maxNightDamage),
@@ -84,10 +126,18 @@ void main() {
           expect(now, isNotNull, reason: reason);
           expect(now!.visits, greaterThanOrEqualTo(entry.visits));
         }
+        // Scrolling all night never helps the streak.
+        if (night.slips >= Balance.slipsForRough) {
+          expect(
+            state.streak.current,
+            lessThanOrEqualTo(before.streak.current),
+            reason: reason,
+          );
+        }
         // Progress never drops to zero.
         expect(
           state.wallet.coins,
-          greaterThan(before.wallet.coins),
+          greaterThan(attacked.wallet.coins),
           reason: reason,
         );
         expect(state.streak.best, greaterThanOrEqualTo(before.streak.best));
@@ -100,6 +150,37 @@ void main() {
           expect(now.damage, lessThan(100), reason: reason);
         }
       }
+    }
+  });
+
+  test('getting up never scores better than staying in bed', () {
+    final random = SeededRandom(9);
+    for (var i = 0; i < 3000; i++) {
+      final plan = plannedNight();
+      final minutes = [for (var j = 0; j < 4; j++) random.nextInt(600)]..sort();
+      final [open, close, reopen, end] = [
+        for (final minute in minutes)
+          plan.bedtime.add(Duration(minutes: minute)),
+      ];
+      final stayed = Night.open(id: 'n', plan: plan, at: open);
+      final gotUp = stayed.close(close).reopen(reopen).close(end);
+      final score = NightScore.of(gotUp).total;
+      expect(
+        score,
+        lessThanOrEqualTo(NightScore.of(stayed.close(end)).total),
+        reason: '$minutes',
+      );
+
+      // Showing up for a moment at bedtime does not rescue a late night.
+      final late = plan.bedtime.add(
+        Balance.latestUsefulBedtime +
+            Duration(minutes: 5 + random.nextInt(300)),
+      );
+      final trick = Night.open(id: 'n', plan: plan, at: plan.bedtime)
+          .close(plan.bedtime.add(const Duration(minutes: 5)))
+          .reopen(late)
+          .close(late.add(const Duration(hours: 10)));
+      expect(NightScore.of(trick).punctuality, 0);
     }
   });
 

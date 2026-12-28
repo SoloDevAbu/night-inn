@@ -7,7 +7,7 @@ import 'support.dart';
 void main() {
   final plan = plannedNight();
   Night open([Duration late = Duration.zero]) =>
-      Night(id: 'n', plan: plan, openedAt: plan.bedtime.add(late));
+      Night.open(id: 'n', plan: plan, at: plan.bedtime.add(late));
   DateTime after(int minutes) => plan.bedtime.add(Duration(minutes: minutes));
 
   group('Night', () {
@@ -17,7 +17,7 @@ void main() {
           .reopen(after(150))
           .close(plan.wakeTime);
       expect(night.timeAsleep, const Duration(hours: 7, minutes: 30));
-      expect(night.awake, const Duration(minutes: 30));
+      expect(night.lateness, const Duration(minutes: 30));
     });
 
     test('does not count an evening on the sofa as sleep', () {
@@ -29,7 +29,40 @@ void main() {
       final night = open().close(after(-60));
       expect(night.timeAsleep, Duration.zero);
       final reopened = night.reopen(after(-90));
-      expect(reopened.awake, Duration.zero);
+      expect(reopened.lateness, Duration.zero);
+    });
+
+    test('time up before the evening does not shorten the night', () {
+      final night = open(const Duration(hours: -5))
+          .close(after(-295))
+          .reopen(after(0))
+          .close(plan.wakeTime);
+      expect(night.timeAsleep, const Duration(hours: 8));
+      expect(night.lateness, Duration.zero);
+      expect(NightScore.of(night).total, 100);
+    });
+
+    test('refuses stretches that overlap or are missing', () {
+      Night build(List<OpenStretch> stretches) =>
+          Night(id: 'n', plan: plan, stretches: stretches);
+      expect(() => build([]), throwsArgumentError);
+      expect(
+        () => build([OpenStretch(after(0)), OpenStretch(after(5))]),
+        throwsArgumentError,
+      );
+      expect(
+        () => build([OpenStretch(after(0), after(9)), OpenStretch(after(5))]),
+        throwsArgumentError,
+      );
+      expect(() => OpenStretch(after(5), after(0)), throwsArgumentError);
+    });
+
+    test('knows when it was opened by a clock that was ahead', () {
+      final night = open();
+      expect(night.isFromWrongClock(after(-60 * 24 * 1000)), isTrue);
+      expect(night.close(after(1)).isFromWrongClock(after(-120)), isTrue);
+      expect(night.isFromWrongClock(after(-5)), isFalse);
+      expect(night.isFromWrongClock(plan.wakeTime), isFalse);
     });
 
     test('can only be changed while it is open', () {
@@ -141,6 +174,29 @@ void main() {
 
     test('opening the inn and leaving again is not a good night', () {
       expect(score(asleep: 1).grade.isGood, isFalse);
+    });
+
+    test('leaving after an on-time opening makes it a late night', () {
+      final score = NightScore.of(
+        open().close(after(1)).reopen(after(180)).close(plan.wakeTime),
+      );
+      expect(score.punctuality, 0);
+      expect(score.grade.isGood, isFalse);
+    });
+
+    test('a short trip out of bed is free', () {
+      final score = NightScore.of(
+        open().close(after(200)).reopen(after(210)).close(plan.wakeTime),
+      );
+      expect(score.total, 100);
+    });
+
+    test('scrolling all night is never a good night', () {
+      expect(score(slips: 3).grade, NightGrade.good);
+      expect(score(slips: 4).grade, NightGrade.rough);
+      expect(score(slips: 7).grade, NightGrade.rough);
+      expect(score(slips: 8).grade, NightGrade.haunted);
+      expect(score(slips: 90).grade, NightGrade.haunted);
     });
 
     test('grades change exactly at their limits', () {

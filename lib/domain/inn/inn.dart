@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:night_inn/domain/balance/balance.dart';
 import 'package:night_inn/domain/core/value.dart';
 
@@ -28,14 +30,18 @@ final class Area extends Value {
 
   static const maxLevel = 5;
 
-  /// Below 100, so some of every area always stays standing.
-  static const int maxDamage = Balance.maxAreaDamage;
+  /// The end of the scale. Monsters stop at [Balance.maxAreaDamage], so some of
+  /// every area always stays standing.
+  static const maxDamage = 100;
 
   final AreaId id;
 
   /// Only goes up. Damage never lowers it.
   final int level;
   final int damage;
+
+  /// How much more damage monsters can do here.
+  int get headroom => max(0, Balance.maxAreaDamage - damage);
 
   DamageLook get look => DamageLook.of(damage);
 
@@ -100,22 +106,23 @@ final class Inn extends Value {
     return _with(Area(area, level: current.level + 1, damage: current.damage));
   }
 
-  /// Adds damage, up to [Area.maxDamage].
-  Inn hurt(AreaId area, int points) => _addDamage(area, _positive(points));
-
-  /// Takes damage away, down to none.
-  Inn mend(AreaId area, int points) => _addDamage(area, -_positive(points));
-
-  Inn _addDamage(AreaId id, int points) {
+  /// Adds damage, as far as the area's [Area.headroom] goes.
+  Inn hurt(AreaId id, int points) {
     final area = _open(id);
-    return _with(
-      Area(
-        id,
-        level: area.level,
-        damage: (area.damage + points).clamp(0, Area.maxDamage),
-      ),
+    return _withDamage(
+      area,
+      area.damage + min(_positive(points), area.headroom),
     );
   }
+
+  /// Takes damage away, down to none.
+  Inn mend(AreaId id, int points) {
+    final area = _open(id);
+    return _withDamage(area, max(0, area.damage - _positive(points)));
+  }
+
+  Inn _withDamage(Area area, int damage) =>
+      _with(Area(area.id, level: area.level, damage: damage));
 
   Area _open(AreaId area) =>
       areas[area] ?? (throw StateError('${area.name} is still locked'));

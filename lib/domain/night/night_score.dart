@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:night_inn/domain/balance/balance.dart';
 import 'package:night_inn/domain/core/value.dart';
 import 'package:night_inn/domain/night/night.dart';
@@ -25,30 +27,38 @@ final class NightScore extends Value {
     required this.punctuality,
     required this.sleep,
     required this.calm,
+    required this.slips,
   });
 
   /// Scores a night after the inn has closed.
   factory of(Night night) {
     if (night.isOpen) throw StateError('The night is not over');
     return NightScore(
-      punctuality: _punctuality(night.openedAt.difference(night.plan.bedtime)),
+      punctuality: _punctuality(night.lateness),
       sleep: _sleep(night.timeAsleep, night.plan.length),
       calm: _atLeastZero(
         Balance.calmPoints - night.slips * Balance.calmPointsPerOpening,
       ),
+      slips: night.slips,
     );
   }
 
   final int punctuality;
   final int sleep;
   final int calm;
+  final int slips;
 
-  /// From 0 to 100.
-  int get total => punctuality + sleep + calm;
+  /// From 0 to 100. Scrolling through the night cannot be made up for by
+  /// opening the inn on time.
+  int get total => min(punctuality + sleep + calm, switch (slips) {
+    >= Balance.slipsForHaunted => Balance.roughScore - 1,
+    >= Balance.slipsForRough => Balance.goodScore - 1,
+    _ => 100,
+  });
   NightGrade get grade => NightGrade.of(total);
 
   @override
-  List<Object?> get props => [punctuality, sleep, calm];
+  List<Object?> get props => [punctuality, sleep, calm, slips];
 }
 
 int _punctuality(Duration late) {
