@@ -44,8 +44,9 @@ final class AnalyticsEvent extends Value {
        });
 
   /// The night is over and the app shows the morning. Closing the inn too early
-  /// for that does not finish the night, even if the user never goes back to
-  /// sleep. So a start without a finish is a night that was given up.
+  /// for that sends nothing, because the user may go back to sleep. So a start
+  /// without a finish is not an abandoned night: the user may just have got up
+  /// early.
   new nightFinished(NightEnd end)
     : name = 'night_finished',
       fields = Map.unmodifiable({'end': end.name});

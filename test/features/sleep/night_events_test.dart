@@ -92,7 +92,7 @@ void main() {
     await expectSent([usualStart, AnalyticsEvent.nightFinished(NightEnd.user)]);
   });
 
-  test('a night that was given up has a start and no finish', () async {
+  test('getting up long before the alarm sends no finish', () async {
     final container = await sharing();
     final keeper = await start(container);
     clock.now = june(1, 23);
