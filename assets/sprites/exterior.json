@@ -1,0 +1,24 @@
+{
+  "image": "exterior.png",
+  "sprites": {
+    "bush": {"x":228,"y":142,"width":32,"height":18},
+    "chimney": {"x":368,"y":96,"width":20,"height":34},
+    "cloud": {"x":260,"y":142,"width":48,"height":18},
+    "cloud_day": {"x":308,"y":142,"width":48,"height":18},
+    "cloud_small": {"x":356,"y":142,"width":28,"height":11},
+    "cloud_small_day": {"x":384,"y":142,"width":28,"height":11},
+    "gravestone": {"x":208,"y":142,"width":20,"height":22},
+    "ground": {"x":388,"y":96,"width":64,"height":32},
+    "moon": {"x":452,"y":96,"width":32,"height":32},
+    "pine": {"x":440,"y":0,"width":40,"height":80},
+    "roof_bedrooms": {"x":0,"y":96,"width":184,"height":46},
+    "roof_bedrooms_lights": {"x":184,"y":96,"width":184,"height":46},
+    "roof_kitchen": {"x":32,"y":142,"width":176,"height":26},
+    "roof_tower": {"x":16,"y":0,"width":184,"height":92},
+    "roof_tower_lights": {"x":200,"y":0,"width":184,"height":92},
+    "sign": {"x":0,"y":142,"width":32,"height":32},
+    "tree": {"x":384,"y":0,"width":56,"height":88},
+    "wall_left": {"x":0,"y":0,"width":8,"height":96},
+    "wall_right": {"x":8,"y":0,"width":8,"height":96}
+  }
+}
