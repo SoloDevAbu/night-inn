@@ -28,6 +28,7 @@ at night and monsters wreck it. Android first, offline first.
 | `lib/data/db/` | 1B creates all tables. A later schema change is its own small pull request with a migration and a migration test |
 | `android/app/` | 1E makes the host app changes that Phases 2 and 3 need, starting with the `INTERNET` permission, and 5F owns release signing. All other permissions and services go in each plugin's manifest. A later host change is its own small pull request |
 | `.github/`, `tool/ci_changes.sh` | 0 and 5A. 2D-1 adds `supabase.yml` as a reusable workflow, calls it from `ci.yml` when the `supabase` output is true, and adds it to the `needs` of `ci-ok`, so its failures block merging |
+| `supabase/tests/`, `supabase/config.jsonc`, `supabase/README.md`, `.github/workflows/supabase.yml` | 2D-1 creates them. A task that adds migrations or Edge Functions adds its own test files, its functions to the list in `access.test.sql`, and the config that its functions need. 2D-3 adds the step that runs the tests of all functions |
 | `lib/domain/` | 1A creates it. A later task may add new files, but changes existing ones in a separate small pull request |
 | `docs/NEEDS_FROM_OWNER.md`, `docs/DEVICE_TESTS.md`, `docs/ASSET_LICENSES.md` | Add your own rows only |
 

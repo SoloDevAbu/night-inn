@@ -18,14 +18,37 @@ grant usage on schema private to authenticated;
 -- A name that other people can see. The app allows 24 characters as a person
 -- counts them. One emoji can be many code points, so this limit is wider.
 create domain private.display_name as text
-  check (char_length(value) <= 200 and btrim(value) <> '');
+  constraint display_name_length check (char_length(value) <= 200)
+  -- Something other than spaces, joiners and characters that look empty.
+  constraint display_name_visible check (
+    value ~ '[^\s\u00a0\u1680\u2000-\u200d\u202f\u205f\u2800\u3000\u3164\ufe00-\ufe0f]'
+  )
+  -- Control characters, and invisible ones that can garble the text around
+  -- them. The joiners U+200C and U+200D stay, since emoji and some scripts need
+  -- them.
+  constraint display_name_clean check (
+    value !~ '[\u0001-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]'
+  );
 
--- An id from the app's content files, such as a guest or a decoration.
-create domain private.content_id as text
-  check (char_length(value) between 1 and 64);
+-- An id from the app's content files, such as a guest or a decoration. Other
+-- people receive these, so the form leaves no room for a message.
+create function private.is_content_id(value text) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select value ~ '^[a-z0-9][a-z0-9_-]{0,63}$';
+$$;
 
-create domain private.area_id as text
-  check (value in ('lobby', 'bedrooms', 'kitchen', 'garden', 'tower', 'basement'));
+create function private.is_area_id(value text) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select value in ('lobby', 'bedrooms', 'kitchen', 'garden', 'tower', 'basement');
+$$;
+
+grant execute on function private.is_content_id(text), private.is_area_id(text)
+  to authenticated, service_role;
+
+create domain private.content_id as text check (private.is_content_id(value));
+create domain private.area_id as text check (private.is_area_id(value));
 
 create function private.set_updated_at() returns trigger
 language plpgsql set search_path = ''

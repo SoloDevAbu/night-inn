@@ -7,12 +7,14 @@ create function pg_temp.monday() returns date language sql stable
 as $$ select date_trunc('week', now() at time zone 'utc')::date $$;
 grant execute on function pg_temp.monday to public;
 
-select pg_temp.sign_up('ann', 'ben', 'eve');
+select pg_temp.sign_up('ann', 'ben', 'cat', 'eve');
 insert into public.challenge_groups (id, name) values
   (pg_temp.id('group'), 'Owls'), (pg_temp.id('other'), 'Bats');
 insert into public.challenge_group_members (group_id, user_id, seat) values
   (pg_temp.id('group'), pg_temp.id('ann'), 1),
   (pg_temp.id('group'), pg_temp.id('ben'), 2),
+  -- Has not sent any progress yet.
+  (pg_temp.id('group'), pg_temp.id('cat'), 3),
   (pg_temp.id('other'), pg_temp.id('eve'), 1);
 insert into public.challenges (group_id, week, kind, target)
 select pg_temp.id(name), pg_temp.monday() + days, 'good_nights', 10
@@ -28,6 +30,18 @@ select throws_ok(
   'new row for relation "challenges" violates check constraint "challenges_week_check"',
   'A week starts on a Monday'
 );
+select throws_ok(
+  $$ insert into public.challenge_group_members (group_id, user_id, seat)
+     values (pg_temp.id('group'), pg_temp.id('eve'), 2) $$, '23505',
+  'duplicate key value violates unique constraint "challenge_group_members_group_id_seat_key"',
+  'Two members cannot have the same seat'
+);
+select throws_ok(
+  $$ insert into public.challenge_group_members (group_id, user_id, seat)
+     values (pg_temp.id('group'), pg_temp.id('eve'), 9) $$, '23514',
+  'new row for relation "challenge_group_members" violates check constraint "challenge_group_members_seat_check"',
+  'A group has eight seats'
+);
 
 select pg_temp.sign_in('ann');
 select set_eq(
@@ -36,7 +50,7 @@ select set_eq(
 );
 select set_eq(
   'select user_id from public.challenge_group_members',
-  array[pg_temp.id('ann'), pg_temp.id('ben')], 'Members see each other'
+  array[pg_temp.id('ann'), pg_temp.id('ben'), pg_temp.id('cat')], 'Members see each other'
 );
 select set_eq(
   'select group_id from public.challenges', array[pg_temp.id('group')],
@@ -77,6 +91,12 @@ select throws_ok(
      where user_id = auth.uid() and week = pg_temp.monday() $$, '42501',
   'new row violates row-level security policy for table "challenge_progress"',
   'Members cannot pass their progress on to others'
+);
+select throws_ok(
+  $$ insert into public.challenge_progress (group_id, week, user_id, nights)
+     values (pg_temp.id('group'), pg_temp.monday(), pg_temp.id('cat'), 7) $$, '42501',
+  'new row violates row-level security policy for table "challenge_progress"',
+  'Members cannot add progress for another member'
 );
 select throws_ok(
   $$ insert into public.challenge_progress (group_id, week, user_id, nights)
@@ -134,6 +154,8 @@ select set_eq(
   'select user_id from public.challenge_progress', array[pg_temp.id('ben')],
   'The progress of whoever left is gone'
 );
+delete from public.challenge_group_members where user_id = auth.uid();
+select pg_temp.sign_in('cat');
 delete from public.challenge_group_members where user_id = auth.uid();
 select pg_temp.sign_out();
 select set_eq(

@@ -15,25 +15,27 @@ fi
 
 # Without rename detection, a moved file lists its old path as well as its new
 # one. Otherwise moving code into docs/ would skip every check.
-files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+# -z keeps Git from putting unusual names in quotes, which would hide the folder.
+files="$(mktemp)"
+trap 'rm -f "$files"' EXIT
+git diff -z --name-only --no-renames HEAD^1 HEAD > "$files"
 echo "Changed files:" >&2
-echo "$files" >&2
+tr '\0' '\n' < "$files" >&2
 
 app=false
 full=false
 supabase=false
-while IFS= read -r file; do
+while IFS= read -r -d '' file; do
   case "$file" in
-    "") ;;
     # Listed as safe to skip, so an unknown new path always gets full checks.
     docs/*.md | README.md | CLAUDE.md | .github/PULL_REQUEST_TEMPLATE.md) ;;
     supabase/* | .github/workflows/supabase.yml) supabase=true ;;
-    # Calls every other job, so a change here runs all of them.
-    .github/workflows/ci.yml) app=true full=true supabase=true ;;
+    # These decide which jobs run, so a change here runs all of them.
+    .github/workflows/ci.yml | tool/ci_changes.sh) app=true full=true supabase=true ;;
     lib/* | test/* | assets/*) app=true ;;
     *) app=true full=true ;;
   esac
-done <<< "$files"
+done < "$files"
 
 if [[ "$event" == "push" && "$app" == true ]]; then
   full=true

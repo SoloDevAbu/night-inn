@@ -41,7 +41,18 @@ language sql as $$
   );
 $$;
 
+-- The error of a statement, to try many values in one test.
+create function pg_temp.error_of(statement text) returns text
+language plpgsql as $$
+begin
+  execute statement;
+  return null;
+exception when others then
+  return sqlstate || ' ' || sqlerrm;
+end;
+$$;
+
 -- New functions are closed by default, see the first migration.
 grant execute on function
-  pg_temp.id, pg_temp.sign_in, pg_temp.sign_out, pg_temp.befriend
+  pg_temp.id, pg_temp.sign_in, pg_temp.sign_out, pg_temp.befriend, pg_temp.error_of
   to public;

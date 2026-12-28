@@ -23,6 +23,12 @@ select throws_ok(
 );
 select throws_ok(
   $$ insert into public.shared_inn_members (inn_id, user_id, seat)
+     values (pg_temp.id('inn'), pg_temp.id('cat'), 3) $$, '23514',
+  'new row for relation "shared_inn_members" violates check constraint "shared_inn_members_seat_check"',
+  'A shared inn has no third seat'
+);
+select throws_ok(
+  $$ insert into public.shared_inn_members (inn_id, user_id, seat)
      values (pg_temp.id('other'), pg_temp.id('ann'), 2) $$, '23505',
   'duplicate key value violates unique constraint "shared_inn_members_pkey"',
   'A user can be in one shared inn only'

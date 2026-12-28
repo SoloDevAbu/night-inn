@@ -42,14 +42,32 @@ select throws_ok(
   'permission denied for table profiles',
   'Users cannot delete profiles'
 );
-select throws_ok(
-  $$ update public.profiles set display_name = '  ' $$, '23514',
-  'value for domain private.display_name violates check constraint "display_name_check"',
-  'A name cannot be blank'
+select is_empty(
+  $$ select name from unnest(array[
+       '', '  ', e'\u00a0', e'\u200d', e'\u3164', e' \ufe0f'
+     ]) as name
+     where pg_temp.error_of(format('update public.profiles set display_name = %L', name))
+       is distinct from '23514 value for domain private.display_name violates check constraint "display_name_visible"' $$,
+  'A name cannot be blank or look blank'
+);
+select is_empty(
+  $$ select name from unnest(array[
+       e'a\nb', e'a\tb', e'a\u200bb', e'a\u202eb', e'a\u2066b', e'a\ufeffb'
+     ]) as name
+     where pg_temp.error_of(format('update public.profiles set display_name = %L', name))
+       is distinct from '23514 value for domain private.display_name violates check constraint "display_name_clean"' $$,
+  'A name cannot hold control or invisible characters'
+);
+select is_empty(
+  $$ select name from unnest(array[
+       'Ann', 'आन्या', '阿安', 'آن', e'\U0001F469\u200d\U0001F680', e'\u2764\ufe0f'
+     ]) as name
+     where pg_temp.error_of(format('update public.profiles set display_name = %L', name)) is not null $$,
+  'A name can be in any language and hold emoji'
 );
 select throws_ok(
   $$ update public.profiles set display_name = repeat('a', 201) $$, '23514',
-  'value for domain private.display_name violates check constraint "display_name_check"',
+  'value for domain private.display_name violates check constraint "display_name_length"',
   'A name cannot be endless'
 );
 

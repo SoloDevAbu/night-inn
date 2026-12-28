@@ -43,5 +43,18 @@ supabase start      # Everything, including sign-in and the API
 | `entitlements`, `owned_packs` | The service role only |
 
 `delete_account()` removes the signed-in user and all of their data.
-`count_function_use()` lets an Edge Function limit how often each user calls it
-per day.
+`count_function_use()` limits how often an Edge Function runs per day, for each
+user and for all users together. Always set both: anyone can get a new user for
+free. When it returns false, fall back to something that costs nothing.
+
+## What the app must take care of
+
+- `saves.payload` is not checked. Build it from named fields, and test that no
+  recording, transcript, sleep log or app name can end up in it.
+- The lists in `inns` have a fixed format, described above the functions that
+  check it in the solo inn migration.
+- A name is refused (error `23514`) if it looks blank or holds control or
+  invisible formatting characters. Clean it before sending.
+- `delete_account()` can fail with `deadlock detected` (error `40P01`) when
+  several members of the same groups delete their accounts at once. Nothing is
+  deleted then, so try again.

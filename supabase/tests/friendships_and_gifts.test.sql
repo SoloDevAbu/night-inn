@@ -13,6 +13,13 @@ select throws_ok(
   'The same pair cannot be stored the other way round'
 );
 
+select throws_ok(
+  $$ insert into public.gifts (sender_id, recipient_id, kind, content_id)
+     values (pg_temp.id('ann'), pg_temp.id('ann'), 'present', 'lamp') $$, '23514',
+  'new row for relation "gifts" violates check constraint "gifts_check"',
+  'Nobody can be their own friend and send themselves gifts'
+);
+
 -- Friendships
 select pg_temp.sign_in('ben');
 select results_eq(
@@ -77,6 +84,16 @@ select throws_ok(
      values (pg_temp.id('ann'), pg_temp.id('cat'), 'curse', 'imp') $$, '23514',
   'new row for relation "gifts" violates check constraint "gifts_kind_check"',
   'Only known kinds can be sent'
+);
+select is_empty(
+  $$ select text from unnest(array[
+       'call me on +91 99999 99999', 'Loser', 'a b', '', '-a', repeat('a', 65), e'a\n'
+     ]) as text
+     where pg_temp.error_of(format(
+       'insert into public.gifts (sender_id, recipient_id, kind, content_id)
+        values (pg_temp.id(''ann''), pg_temp.id(''cat''), ''present'', %L)', text))
+       is distinct from '23514 value for domain private.content_id violates check constraint "content_id_check"' $$,
+  'A gift cannot carry a message'
 );
 select is_empty(
   'update public.gifts set opened_at = now() returning 1',
