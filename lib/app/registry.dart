@@ -14,6 +14,7 @@ import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
+import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
@@ -37,7 +38,7 @@ final List<RouteBase> featureRoutes = [
   soundsRoute,
   nightRoute,
   bedtimesRoute,
-  morningRoute,
+  morningRoute(morningParts),
   accountRoute,
   buildRoute,
   progressRoute,
@@ -70,6 +71,12 @@ final List<SettingsItem> settingsItems = [
   recordingItem,
 ];
 
+/// What features tell about a night on the morning screen, in order.
+final List<MorningPart> morningParts = [
+  // One on each line.
+  arrivalsMorningPart,
+];
+
 /// What must run from the start, even if no screen uses it, such as ending the
 /// night when the alarm is stopped.
 final List<ProviderListenable<Object?>> startupProviders = [
@@ -82,5 +89,6 @@ final List<ProviderListenable<Object?>> startupProviders = [
   ringingPresenterProvider,
   nightBlockingProvider,
   nightKeeperProvider,
+  nightSettlerProvider,
   accountKeeperProvider,
 ];

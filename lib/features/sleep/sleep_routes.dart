@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:night_inn/data/night/night_result.dart';
 import 'package:night_inn/features/sleep/bedtimes_screen.dart';
 import 'package:night_inn/features/sleep/morning_screen.dart';
 import 'package:night_inn/features/sleep/night_screen.dart';
@@ -29,9 +31,14 @@ final bedtimesRoute = GoRoute(
   ],
 );
 
-final morningRoute = GoRoute(
+/// Something that another feature tells about a night that is over. It may not
+/// be settled yet.
+typedef MorningPart = Widget Function(NightRecord record);
+
+GoRoute morningRoute(List<MorningPart> parts) => GoRoute(
   path: 'morning/:night',
-  builder: (_, state) => MorningScreen(nightId: state.pathParameters['night']!),
+  builder: (_, state) =>
+      MorningScreen(nightId: state.pathParameters['night']!, parts: parts),
 );
 
 int? _weekday(GoRouterState state) =>

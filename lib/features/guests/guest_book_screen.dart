@@ -7,6 +7,7 @@ import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/features/guests/guest_catalog.dart';
 import 'package:night_inn/features/guests/guest_loader.dart';
 import 'package:night_inn/features/guests/guest_portrait.dart';
+import 'package:night_inn/features/guests/guests_routes.dart';
 import 'package:night_inn/features/guests/guests_strings.dart';
 
 /// The collection: every guest by rarity, with those still to come as outlines.
@@ -182,7 +183,7 @@ class _GuestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PixelTappable(
-    onPressed: () => context.push('/guests/${guest.id}'),
+    onPressed: () => context.push(guestLocation(guest.id)),
     semanticLabel: met ? guest.name : GuestsStrings.unknownTile(guest.rarity),
     builder: (context, state) => CustomPaint(
       painter: PixelFramePainter(
