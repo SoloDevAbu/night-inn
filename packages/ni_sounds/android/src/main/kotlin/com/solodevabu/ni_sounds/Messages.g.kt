@@ -423,7 +423,9 @@ enum class AmbientStart(val raw: Int) {
   /** Something else holds the speaker, such as a phone call. */
   AUDIO_BUSY(1),
   /** This phone or build cannot play the sounds. */
-  UNSUPPORTED(2);
+  UNSUPPORTED(2),
+  /** Android lets sounds start only while the app is on screen. */
+  APP_HIDDEN(3);
 
   companion object {
     private val pigeonValues = values()

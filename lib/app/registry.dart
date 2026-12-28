@@ -12,16 +12,19 @@ import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
+import 'package:night_inn/features/sounds/sounds.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
 final List<RouteBase> featureRoutes = [
   // One on each line.
   settingsRoute(settingsItems),
+  soundsRoute,
 ];
 
 /// The buttons on the home screen, in order.
 final List<HomeAction> homeActions = [
   // One on each line.
+  soundsHomeAction,
   settingsHomeAction,
 ];
 
