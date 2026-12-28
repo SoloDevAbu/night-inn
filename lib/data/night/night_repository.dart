@@ -23,7 +23,7 @@ final class NightRepository {
   ///   even if the schedule has changed since.
   ///
   /// Either is discarded instead if it is from a wrong clock. Throws if the
-  /// same night is settled. `SleepSchedule.currentOrNext` never offers that one.
+  /// same night is settled, which `SleepSchedule.currentOrNext` never offers.
   Future<Night> open(Night night) => _db.transaction(() async {
     final streak = await StreakRepository(_db).load();
     if (streak.lastNight case final last?

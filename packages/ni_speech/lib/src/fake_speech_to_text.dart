@@ -1,0 +1,58 @@
+import 'dart:async';
+
+import 'package:ni_speech/src/messages.g.dart';
+import 'package:ni_speech/src/speech_to_text.dart';
+
+/// Knows only the words in [texts].
+class FakeSpeechToText implements SpeechToText {
+  /// What is said in each clip, by path. An empty text means no words.
+  final Map<String, String> texts = {};
+
+  /// Set to make every request fail for this reason.
+  SpeechProblem? problem;
+
+  /// Set to true to keep requests waiting until [finish] or [cancelAll].
+  bool isSlow = false;
+
+  final List<(String, Completer<Transcription>)> _waiting = [];
+
+  /// Answers every waiting request.
+  void finish() {
+    for (final (clipPath, completer) in _takeWaiting()) {
+      completer.complete(_answer(clipPath));
+    }
+  }
+
+  List<(String, Completer<Transcription>)> _takeWaiting() {
+    final waiting = [..._waiting];
+    _waiting.clear();
+    return waiting;
+  }
+
+  Transcription _answer(String clipPath) {
+    if (problem case final problem?) return TranscriptionFailed(problem);
+    return switch (texts[clipPath]) {
+      null => const TranscriptionFailed(SpeechProblem.clipMissing),
+      '' => const TranscriptionFailed(SpeechProblem.noSpeech),
+      final text => Transcript(text),
+    };
+  }
+
+  @override
+  Future<Transcription> transcribe(
+    String clipPath, {
+    String? languageCode,
+  }) async {
+    if (!isSlow) return _answer(clipPath);
+    final completer = Completer<Transcription>();
+    _waiting.add((clipPath, completer));
+    return await completer.future;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    for (final (_, completer) in _takeWaiting()) {
+      completer.complete(const TranscriptionFailed(SpeechProblem.cancelled));
+    }
+  }
+}

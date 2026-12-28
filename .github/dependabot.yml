@@ -12,3 +12,10 @@ updates:
     directory: /android
     schedule: { interval: monthly }
     groups: { gradle: { patterns: ["*"], update-types: [minor, patch] } }
+    # Each Flutter version supports certain versions of these, so they move
+    # together with a Flutter upgrade.
+    ignore:
+      - dependency-name: com.android.application
+      - dependency-name: com.android.library
+      - dependency-name: org.jetbrains.kotlin.android
+      - dependency-name: gradle-wrapper

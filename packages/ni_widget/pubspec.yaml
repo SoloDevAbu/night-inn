@@ -1,0 +1,24 @@
+name: ni_widget
+description: Shows the inn on the home screen.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pigeon: ^31.1.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.solodevabu.ni_widget
+        pluginClass: WidgetPlugin
