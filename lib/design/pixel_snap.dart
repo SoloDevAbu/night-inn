@@ -57,7 +57,7 @@ class _RenderTextSnap extends RenderPixelSnap {
   /// Shifts are rounded to this part of a device pixel. The engine places
   /// letters in quarter pixels, so what is left over does not show, and the
   /// text is painted a handful of times at most.
-  static const _stepsPerPixel = 8;
+  static const _stepsPerPixel = 16;
 
   static final _word = RegExp(r'\S+');
 
@@ -112,22 +112,28 @@ class _RenderTextSnap extends RenderPixelSnap {
       }
     }
 
-    // Leaves room for letters that touch the edge.
-    const margin = 2.0;
     final areas = <int, Path>{};
     for (final boxes in lines.values) {
       boxes.sort((a, b) => a.left.compareTo(b.left));
       for (final (index, box) in boxes.indexed) {
-        final steps =
-            ((snap(box.left) - box.left) * pixelRatio * _stepsPerPixel).round();
+        // The true width is a whole number of pixels. Sharing the drift between
+        // both ends of the word keeps it too small to see.
+        final width = box.right - box.left;
+        final start = box.left - (snap(width) - width) / 2;
+        final steps = ((snap(start) - start) * pixelRatio * _stepsPerPixel)
+            .round();
+        // Cut between words, where there is no ink: some renderers soften the
+        // edge of a clip. The outer edges leave room for tall accents and for
+        // letters that reach past their box.
+        final height = box.bottom - box.top;
         (areas[steps] ??= Path()).addRect(
           Rect.fromLTRB(
-            index == 0 ? -margin : box.left,
-            box.top,
+            index == 0 ? -height : (boxes[index - 1].right + box.left) / 2,
+            box.top == lines.keys.first ? box.top - height : box.top,
             index == boxes.length - 1
-                ? size.width + margin
-                : boxes[index + 1].left,
-            box.bottom,
+                ? size.width + height
+                : (box.right + boxes[index + 1].left) / 2,
+            box.top == lines.keys.last ? box.bottom + height : box.bottom,
           ),
         );
       }

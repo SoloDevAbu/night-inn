@@ -79,6 +79,7 @@ void main() {
                   children: [
                     PixelText('Open', style: style),
                     PixelText('Set alarm', style: style),
+                    PixelText('Congratulations', style: style),
                     SizedBox(
                       width: width,
                       child: PixelText(
