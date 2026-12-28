@@ -57,7 +57,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2D-1 Schema and row level security | next | |
 | 2D-2 Sign-in and sync | | |
 | 2D-3 Morning story function | | |
-| 2D-4 Analytics and crash reports | next | |
+| 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | | |
 | 3B-2 Speech bubbles and morning story | | |
