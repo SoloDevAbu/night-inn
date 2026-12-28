@@ -60,9 +60,16 @@ class InnSprites {
   static String locked(AreaId area) => '${area.name}_locked';
   static String lights(AreaId area) => '${area.name}_lights';
 
-  /// Null for an area without damage.
-  static String? damage(Area area) =>
-      area.look == DamageLook.none ? null : '${area.id.name}_${area.look.name}';
+  /// Damage to the walls. Null for an area without damage.
+  static String? damageBack(Area area) => _damage(area, 'back');
+
+  /// Rubble in front of everyone. Null for an area without damage.
+  static String? damageFront(Area area) => _damage(area, 'front');
+
+  static String? _damage(Area area, String side) => switch (area.look) {
+    DamageLook.none => null,
+    final look => '${area.id.name}_${look.name}_$side',
+  };
 
   /// A friend's inn or a newer version of the app may know guests that this one
   /// has no art for. The scene leaves them out.

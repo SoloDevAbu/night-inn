@@ -27,19 +27,27 @@ abstract class _RoomLayer extends Component with HasGameReference<InnGame> {
   }
 }
 
+/// The room itself, with holes in its walls.
 class RoomBackLayer extends _RoomLayer {
   new() : super(priority: InnLayer.roomBack);
 
   @override
-  void renderRoom(Canvas canvas, AreaId area, Area? open, int x, int y) =>
+  void renderRoom(Canvas canvas, AreaId area, Area? open, int x, int y) {
+    final names = [
+      if (open == null) InnSprites.locked(area) else InnSprites.back(open),
+      if (open != null) ?InnSprites.damageBack(open),
+    ];
+    for (final name in names) {
       game.sprites.rooms.draw(
         canvas,
-        open == null ? InnSprites.locked(area) : InnSprites.back(open),
+        name,
         x,
         y,
         game.shaded,
         elapsed: game.elapsed,
       );
+    }
+  }
 }
 
 /// What stands in front of the guests, such as the desk.
@@ -70,12 +78,13 @@ class BedLayer extends RoomFrontLayer {
   bool hasFront(AreaId area) => area == AreaId.bedrooms;
 }
 
+/// Rubble on the floor.
 class DamageLayer extends _RoomLayer {
   new() : super(priority: InnLayer.damage);
 
   @override
   void renderRoom(Canvas canvas, AreaId area, Area? open, int x, int y) {
-    final damage = open == null ? null : InnSprites.damage(open);
+    final damage = open == null ? null : InnSprites.damageFront(open);
     if (damage == null) return;
     game.sprites.rooms.draw(
       canvas,
