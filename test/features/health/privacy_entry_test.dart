@@ -4,10 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/health/health_strings.dart';
+import 'package:night_inn/main.dart' as app;
 
 void main() {
   testWidgets('the page works without the rest of the app', (tester) async {
-    healthPrivacyMain();
+    await app.main([healthPrivacyArgument]);
     await tester.pump();
     for (final (title, text) in HealthStrings.privacyParts) {
       await tester.scrollUntilVisible(find.text(text), 100);
@@ -22,7 +23,7 @@ void main() {
       ..devicePixelRatio = 1
       ..physicalSize = Size.zero;
     addTearDown(tester.view.reset);
-    healthPrivacyMain();
+    startHealthPrivacy();
     await tester.pump();
     expect(tester.takeException(), isNull);
 
@@ -31,22 +32,17 @@ void main() {
     expect(find.text(HealthStrings.privacy), findsOneWidget);
   });
 
-  test('the Android activity names code that exists', () {
+  test('the Android activity passes what main expects', () {
     final activity = File(
       'packages/ni_health/android/src/main/kotlin/com/solodevabu/ni_health/'
       'PrivacyActivity.kt',
     ).readAsStringSync();
-    String valueOf(String getter) =>
-        RegExp('$getter\\(\\) =\\s+"([^"]+)"').firstMatch(activity)!.group(1)!;
-
-    final file = File(
-      valueOf('getDartEntrypointLibraryUri')
-          .replaceFirst('package:night_inn/', 'lib/'),
-    );
-    final function = valueOf('getDartEntrypointFunctionName');
     expect(
-      file.readAsStringSync(),
-      contains("@pragma('vm:entry-point')\nvoid $function() "),
+      activity,
+      contains(
+        'getDartEntrypointArgs(): List<String> = '
+        'listOf("$healthPrivacyArgument")',
+      ),
     );
   });
 }

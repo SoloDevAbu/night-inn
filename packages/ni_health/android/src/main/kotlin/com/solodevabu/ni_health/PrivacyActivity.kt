@@ -9,12 +9,8 @@ import io.flutter.embedding.engine.FlutterEngine
  * user stays open.
  */
 class PrivacyActivity : FlutterActivity() {
-    // Not in the manifest, because Android 14 opens this activity by its alias, and
-    // Flutter would look for them there. Without them it starts the whole app.
-    override fun getDartEntrypointFunctionName() = "healthPrivacyMain"
-
-    override fun getDartEntrypointLibraryUri() =
-        "package:night_inn/features/health/privacy_entry.dart"
+    /** Tells `main` in lib/main.dart to show only this page. */
+    override fun getDartEntrypointArgs(): List<String> = listOf("health-privacy")
 
     /** Registers no plugins, because the page only shows text. */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) = Unit
