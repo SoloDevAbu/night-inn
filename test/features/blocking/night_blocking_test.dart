@@ -23,7 +23,8 @@ void main() {
   Future<NightBlocking> settled(ProviderContainer container) async {
     await pumpEventQueue();
     await container.read(nightBlockingProvider.notifier).sync();
-    return container.read(nightBlockingProvider);
+    final status = container.read(nightBlockingProvider);
+    return status;
   }
 
   test('blocks by itself from opening to closing the inn', () async {
