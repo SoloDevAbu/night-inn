@@ -25,8 +25,9 @@ final class PickedWeek extends Notifier<LocalDate?> {
   @override
   LocalDate? build() => null;
 
-  void go({required LocalDate from, required int weeks}) =>
-      state = from.addDays(7 * weeks);
+  /// Showing the [newest] week again means following it from then on.
+  void show(LocalDate monday, {required LocalDate newest}) =>
+      state = monday < newest ? monday : null;
 }
 
 /// The week on the screen and the ones before it.
@@ -35,7 +36,7 @@ final class Progress extends Value {
     required this.weeks,
     required this.thisWeek,
     required this.hasOlder,
-    required this.hasNewer,
+    required this.newest,
   });
 
   /// [shownWeeks] weeks, oldest first. The last one is on the screen.
@@ -44,8 +45,11 @@ final class Progress extends Value {
   /// The Monday of the week that it is now.
   final LocalDate thisWeek;
 
+  /// The Monday of the last week that there is to see.
+  final LocalDate newest;
+
   final bool hasOlder;
-  final bool hasNewer;
+  bool get hasNewer => week.monday < newest;
 
   WeekProgress get week => weeks.last;
   WeekProgress get weekBefore => weeks[weeks.length - 2];
@@ -55,7 +59,7 @@ final class Progress extends Value {
       !hasOlder && !hasNewer && weeks.every((week) => week.nights.isEmpty);
 
   @override
-  List<Object?> get props => [weeks, thisWeek, hasOlder, hasNewer];
+  List<Object?> get props => [weeks, thisWeek, newest, hasOlder];
 }
 
 final StreamProvider<Progress> progressProvider =
@@ -63,7 +67,9 @@ final StreamProvider<Progress> progressProvider =
       final nights = ref.watch(nightRepositoryProvider);
       final picked = ref.watch(pickedWeekProvider);
       final now = ref.watch(progressTimeProvider);
-      final today = ref.watch(timeZoneProvider).dateAt(now);
+      final zone = ref.watch(timeZoneProvider);
+      final schedule = ref.watch(sleepScheduleProvider.future);
+      final today = zone.dateAt(now);
       final thisWeek = weekOf(today);
       final from = (picked ?? thisWeek.addDays(-7)).addDays(
         -7 * (shownWeeks - 1),
@@ -77,13 +83,13 @@ final StreamProvider<Progress> progressProvider =
         records,
       ) async {
         final ended = summaries(records);
-        // On a Monday no evening of the new week is over yet, so the week that
-        // has just ended is the interesting one.
-        final newest =
-            today.weekday == DateTime.monday &&
-                !ended.any((night) => night.date >= thisWeek)
-            ? thisWeek.addDays(-7)
-            : thisWeek;
+        // Until the night of Monday is over, the week that has just ended is
+        // the interesting one.
+        final plan = (await schedule)?.nightOf(thisWeek, zone);
+        final hasBegun =
+            ended.any((night) => night.date >= thisWeek) ||
+            (plan == null ? today > thisWeek : !now.isBefore(plan.wakeTime));
+        final newest = hasBegun ? thisWeek : thisWeek.addDays(-7);
         final shown = picked != null && picked < newest ? picked : newest;
         final hasOlder =
             ended.any((night) => night.date < shown) ||
@@ -98,7 +104,7 @@ final StreamProvider<Progress> progressProvider =
           ],
           thisWeek: thisWeek,
           hasOlder: hasOlder,
-          hasNewer: shown < newest,
+          newest: newest,
         );
       });
     });

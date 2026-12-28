@@ -66,7 +66,8 @@ abstract final class ProgressStrings {
       '$duration more per night than the week before.';
   static String less(String duration) =>
       '$duration less per night than the week before.';
-  static const emptyWeek = 'The inn stayed closed this week.';
+  static const emptyWeek = 'The inn stayed closed that week.';
+  static const noNightYet = 'No night of this week is over yet.';
   static const nothingYet =
       'Open the inn tonight. Every night you finish shows up here.';
   static String night(LocalDate date) =>

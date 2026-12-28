@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/features/progress/progress.dart';
 
@@ -60,6 +61,16 @@ void main() {
 
   Future<void> tapLabel(WidgetTester tester, String label) async {
     await tester.tap(find.bySemanticsLabel(label));
+    await settleScreen(tester);
+  }
+
+  Future<void> comeBack(WidgetTester tester) async {
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
     await settleScreen(tester);
   }
 
@@ -133,7 +144,9 @@ void main() {
     await show(tester, TestClock(DateTime.utc(2026, 12, 2, 12)), [
       slept(1, 480),
     ]);
-    expect(find.text('The inn stayed closed this week.'), findsOneWidget);
+    expect(find.text('No night of this week is over yet.'), findsOneWidget);
+    await tapLabel(tester, 'Earlier week');
+    expect(find.text('The inn stayed closed that week.'), findsOneWidget);
     for (var i = 0; i < 40; i++) {
       await tapLabel(tester, 'Earlier week');
     }
@@ -147,13 +160,42 @@ void main() {
 
     // The next day, when the app comes back.
     clock.now = june(9, 8);
-    [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await comeBack(tester);
+    expect(find.text('This week'), findsOneWidget);
+  });
+
+  testWidgets('keeps the last week until the night of Monday is over', (
+    tester,
+  ) async {
+    final clock = TestClock(DateTime.utc(2026, 6, 9, 0, 30));
+    final container = await show(tester, clock, [slept(6, 480)]);
+    final monday = plannedNight(7);
+    await container
+        .read(nightRepositoryProvider)
+        .open(Night.open(id: 'open', plan: monday, at: monday.bedtime));
     await settleScreen(tester);
+    expect(find.text('Last week'), findsOneWidget);
+    expect(find.text('Sunday 7 Jun'), findsOneWidget);
+
+    // Still in bed after the wake time.
+    clock.now = june(9, 8);
+    await comeBack(tester);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('No night of this week is over yet.'), findsOneWidget);
+  });
+
+  testWidgets('moves on to a new week after going back and forth', (
+    tester,
+  ) async {
+    final clock = TestClock(june(5, 12));
+    await show(tester, clock, [slept(-5, 480), slept(1, 480)]);
+    await tapLabel(tester, 'Earlier week');
+    expect(find.text('Last week'), findsOneWidget);
+    await tapLabel(tester, 'Later week');
+    expect(find.text('This week'), findsOneWidget);
+
+    clock.now = june(12, 12);
+    await comeBack(tester);
     expect(find.text('This week'), findsOneWidget);
   });
 

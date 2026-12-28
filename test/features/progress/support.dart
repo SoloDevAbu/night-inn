@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:night_inn/data/game/game_repository.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
@@ -61,13 +62,12 @@ extension ProgressContainer on ProviderContainer {
 
   Future<void> settle(Night night) async {
     await addNight(night);
-    await read(gameRepositoryProvider).settle(
-      night.id,
-      now: night.plan.wakeTime,
-      catalog: catalog,
-      activeEventIds: const {},
-    );
+    await settleSaved(night.id, now: night.plan.wakeTime);
   }
+
+  Future<SettleOutcome> settleSaved(String id, {required DateTime now}) =>
+      read(gameRepositoryProvider)
+          .settle(id, now: now, catalog: catalog, activeEventIds: const {});
 }
 
 /// Lets queries answer and shows what follows from them.

@@ -94,8 +94,9 @@ class _WeekPicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final monday = progress.week.monday;
-    void go(int weeks) =>
-        ref.read(pickedWeekProvider.notifier).go(from: monday, weeks: weeks);
+    void go(int weeks) => ref
+        .read(pickedWeekProvider.notifier)
+        .show(monday.addDays(7 * weeks), newest: progress.newest);
     return Row(
       children: [
         PixelButton.icon(
@@ -141,7 +142,13 @@ class _WeekPanel extends StatelessWidget {
     final week = progress.week;
     final average = week.averageSleep;
     if (average == null) {
-      return const PixelPanel(child: PixelText(ProgressStrings.emptyWeek));
+      return PixelPanel(
+        child: PixelText(
+          week.monday < progress.thisWeek
+              ? ProgressStrings.emptyWeek
+              : ProgressStrings.noNightYet,
+        ),
+      );
     }
     return PixelPanel(
       title: ProgressStrings.timeAsleep,

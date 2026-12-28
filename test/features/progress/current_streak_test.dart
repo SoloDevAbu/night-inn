@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_inn/data/game/game_repository.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/streak/streak.dart';
@@ -104,6 +107,82 @@ void main() {
     final streak = await container.read(currentStreakProvider.future);
     expect((streak.current, streak.candles), (10, 1));
   });
+
+  test('a clock that was behind does not harm unsettled nights', () async {
+    final container = await progressContainer(TestClock(june(12, 12)));
+    for (var i = 0; i < 10; i++) {
+      await container.settle(finishedNight(plan: plannedNight(i)));
+    }
+    await container.settle(finishedNight(plan: plannedNight(-30)));
+    await container.addNight(finishedNight(plan: plannedNight(10)));
+    final listening = container.listen(currentStreakProvider, (_, _) {});
+    addTearDown(listening.close);
+    final streak = await container.read(currentStreakProvider.future);
+    expect((streak.current, streak.candles), (11, 1));
+  });
+
+  test('follows a night that ends while the screen is open', () async {
+    final container = await progressContainer(TestClock(june(6, 9)));
+    for (var i = 0; i < 4; i++) {
+      await container.settle(finishedNight(plan: plannedNight(i)));
+    }
+    final nights = container.read(nightRepositoryProvider);
+    await nights.open(openNight(4));
+    final listening = container.listen(currentStreakProvider, (_, _) {});
+    addTearDown(listening.close);
+    expect((await container.read(currentStreakProvider.future)).current, 4);
+
+    await nights.change('open', (night) => night.close(june(6, 7)));
+    await pumpEventQueue();
+    expect((await container.read(currentStreakProvider.future)).current, 5);
+  });
+
+  // The provider repeats the steps of GameRepository.settle, so settling must
+  // never change what it shows.
+  for (var seed = 0; seed < 20; seed++) {
+    test('agrees with really settling the nights, history $seed', () async {
+      final random = Random(seed);
+      const days = 20;
+      final container = await progressContainer(
+        TestClock(plannedNight(days).wakeTime.add(const Duration(hours: 5))),
+      );
+      final unsettledFrom = days - random.nextInt(6);
+      final unsettled = <Night>[];
+      for (var day = 0; day <= days; day++) {
+        if (random.nextInt(6) == 0) continue;
+        final night = finishedNight(
+          plan: plannedNight(day),
+          slips: random.nextInt(4) == 0 ? 9 : 0,
+        );
+        if (day < unsettledFrom) {
+          await container.settle(night);
+        } else {
+          unsettled.add(night);
+        }
+        if (day < unsettledFrom && random.nextInt(8) == 0) {
+          await container.settle(finishedNight(plan: plannedNight(day - 40)));
+        }
+      }
+      for (final night in unsettled) {
+        await container.addNight(night);
+      }
+      final listening = container.listen(currentStreakProvider, (_, _) {});
+      addTearDown(listening.close);
+      final shown = await container.read(currentStreakProvider.future);
+
+      for (final night in unsettled) {
+        expect(
+          await container.settleSaved(
+            night.id,
+            now: container.read(clockProvider)(),
+          ),
+          isA<NightSettled>(),
+        );
+      }
+      container.invalidate(currentStreakProvider);
+      expect(await container.read(currentStreakProvider.future), shown);
+    });
+  }
 
   test('a night opened under a wrong clock does not count', () async {
     final streak = await streakAt(
