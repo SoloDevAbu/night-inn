@@ -36,7 +36,7 @@ at night and monsters wreck it. Android first, offline first.
 | --- | --- | --- |
 | 0 Foundation | done | [#1](https://github.com/SoloDevAbu/night-inn/pull/1) |
 | 1A Models and game rules | done | [#4](https://github.com/SoloDevAbu/night-inn/pull/4) |
-| 1B Database | next | |
+| 1B Database | done | [#7](https://github.com/SoloDevAbu/night-inn/pull/7) |
 | 1C Pixel design system | next | |
 | 1D Native interfaces and fakes | next | |
 | 1E App shell and dependencies | | |

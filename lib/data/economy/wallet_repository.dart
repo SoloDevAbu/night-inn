@@ -1,0 +1,70 @@
+import 'package:drift/drift.dart';
+import 'package:night_inn/data/db/app_database.dart';
+import 'package:night_inn/domain/economy/wallet.dart';
+
+enum PaymentResult { saved, alreadySaved, notEnoughCoins }
+
+final class WalletRepository {
+  const new(this._db);
+
+  final AppDatabase _db;
+
+  Future<Wallet> load() async {
+    final total = _db.coinEntries.amount.sum();
+    final query = _db.selectOnly(_db.coinEntries)..addColumns([total]);
+    return Wallet((await query.getSingle()).read(total) ?? 0);
+  }
+
+  Stream<Wallet> watch() => _db.watchTables([_db.coinEntries], load);
+
+  /// Saves money earned or spent, once for each [CoinEntry.id].
+  ///
+  /// [deliver] saves what was paid for. It runs only if the payment went
+  /// through, and in the same transaction, so the user can never pay without
+  /// getting anything or the other way round.
+  Future<PaymentResult> pay(
+    CoinEntry entry, {
+    Future<void> Function()? deliver,
+  }) => _db.transaction(() async {
+    final known = await (_db.select(
+      _db.coinEntries,
+    )..where((row) => row.id.equals(entry.id))).getSingleOrNull();
+    if (known != null) return PaymentResult.alreadySaved;
+    if (entry.amount < 0 && (await load()).spend(-entry.amount) == null) {
+      return PaymentResult.notEnoughCoins;
+    }
+    await _db
+        .into(_db.coinEntries)
+        .insert(
+          CoinEntriesCompanion.insert(
+            id: entry.id,
+            amount: entry.amount,
+            reason: entry.reason,
+            at: entry.at,
+          ),
+        );
+    await deliver?.call();
+    return PaymentResult.saved;
+  });
+
+  /// The latest lines of the coin history, newest first.
+  Future<List<CoinEntry>> loadHistory({int limit = 50}) async {
+    final rows =
+        await (_db.select(_db.coinEntries)
+              ..orderBy([
+                (row) => OrderingTerm.desc(row.at),
+                (row) => OrderingTerm.desc(row.rowId),
+              ])
+              ..limit(limit))
+            .get();
+    return [
+      for (final row in rows)
+        CoinEntry(
+          id: row.id,
+          amount: row.amount,
+          reason: row.reason,
+          at: row.at,
+        ),
+    ];
+  }
+}
