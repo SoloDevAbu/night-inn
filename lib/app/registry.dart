@@ -17,6 +17,7 @@ import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/progress/progress.dart';
+import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
@@ -28,6 +29,7 @@ final List<RouteBase> featureRoutes = [
   blockingRoute,
   guestsRoute,
   settingsRoute(settingsItems),
+  recordingRoute,
   alarmRoute,
   ringingRoute,
   soundsRoute,
@@ -61,6 +63,7 @@ final List<SettingsItem> settingsItems = [
   lessMotionItem,
   versionItem,
   licensesItem,
+  recordingItem,
 ];
 
 /// What must run from the start, even if no screen uses it, such as ending the
@@ -69,6 +72,8 @@ final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   telemetryProvider, // First, to see the errors of the others.
   firstInnProvider,
+  nightRecordingProvider,
+  recordingLicensesProvider,
   alarmKeeperProvider,
   ringingPresenterProvider,
   nightBlockingProvider,

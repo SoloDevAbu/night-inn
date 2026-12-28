@@ -61,6 +61,23 @@ void _contract(NightRecorder Function(FakeNightRecorder phone) create) {
     );
   });
 
+  test('records nothing if the notice would be hidden', () async {
+    phone
+      ..noticeAllowed = false
+      ..noticeAnswer = false;
+    expect(await recorder.canShowNotice(), isFalse);
+    expect(await recorder.start(plan()), RecordingStart.noticeHidden);
+    expect(await recorder.requestNotice(), isFalse);
+    phone.noticeAnswer = true;
+    expect(await recorder.requestNotice(), isTrue);
+    expect(await recorder.start(plan()), RecordingStart.started);
+  });
+
+  test('can open the settings of the app', () async {
+    await recorder.openAppSettings();
+    expect(phone.settingsOpened, isTrue);
+  });
+
   test('keeps every detail of a sound', () async {
     await recorder.start(plan());
     now = DateTime.utc(2026, 12, 28, 20, 0, 0, 250);
@@ -293,6 +310,15 @@ class _Host extends NightHostApi {
   @override
   Future<MicrophonePermission> requestMicrophone() =>
       _phone.requestMicrophone();
+
+  @override
+  Future<bool> canShowNotice() => _phone.canShowNotice();
+
+  @override
+  Future<bool> requestNotice() => _phone.requestNotice();
+
+  @override
+  Future<void> openAppSettings() => _phone.openAppSettings();
 
   @override
   Future<RecordingStart> start(PlanMessage plan) => _phone.start(
