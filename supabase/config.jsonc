@@ -1,0 +1,33 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Only what differs from the defaults is set here. For everything else see
+  // https://supabase.com/docs/guides/local-development/cli/config
+  "project_id": "night-inn",
+
+  "api": {
+    // GraphQL is not used, so it is not exposed.
+    "schemas": ["public"],
+    // Every table and function needs an explicit grant.
+    "auto_expose_new_tables": false
+  },
+
+  "db": {
+    "major_version": 17,
+    "seed": { "enabled": false }
+  },
+
+  "auth": {
+    // Opens the app after a sign-in in the browser or from an email.
+    "site_url": "com.solodevabu.nightinn://signed-in",
+    "additional_redirect_urls": ["com.solodevabu.nightinn://signed-in"],
+    // Everyone starts without an account and can add an email or Google later.
+    "enable_anonymous_sign_ins": true,
+    "enable_manual_linking": true,
+    "minimum_password_length": 8,
+    "email": {
+      "enable_confirmations": true,
+      "secure_password_change": true,
+      "max_frequency": "1m"
+    }
+  }
+}

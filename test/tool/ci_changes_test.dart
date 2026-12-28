@@ -81,6 +81,23 @@ void main() {
     expect(changes(), outputs(app: false, full: false, supabase: true));
   });
 
+  test('the backend checks themselves', () {
+    write('.github/workflows/supabase.yml');
+    expect(changes(), outputs(app: false, full: false, supabase: true));
+  });
+
+  test('a name that Git would put in quotes', () {
+    write('supabase/migrations/1_é "x".sql');
+    expect(changes(), outputs(app: false, full: false, supabase: true));
+  });
+
+  for (final path in ['.github/workflows/ci.yml', 'tool/ci_changes.sh']) {
+    test('$path decides which checks run, so all of them do', () {
+      write(path);
+      expect(changes(), outputs(app: true, full: true, supabase: true));
+    });
+  }
+
   test('backend and Dart', () {
     write('supabase/migrations/1.sql');
     write('lib/b.dart');

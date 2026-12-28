@@ -28,6 +28,7 @@ at night and monsters wreck it. Android first, offline first.
 | `lib/data/db/` | 1B creates all tables. A later schema change is its own small pull request with a migration and a migration test |
 | `android/app/` | 1E makes the host app changes that Phases 2 and 3 need, starting with the `INTERNET` permission, and 5F owns release signing. All other permissions and services go in each plugin's manifest. A later host change is its own small pull request |
 | `.github/`, `tool/ci_changes.sh` | 0 and 5A. 2D-1 adds `supabase.yml` as a reusable workflow, calls it from `ci.yml` when the `supabase` output is true, and adds it to the `needs` of `ci-ok`, so its failures block merging |
+| `supabase/tests/`, `supabase/config.jsonc`, `supabase/README.md`, `.github/workflows/supabase.yml` | 2D-1 creates them. A task that adds migrations or Edge Functions adds its own test files, its functions to the list in `access.test.sql`, and the config that its functions need. 2D-3 adds the step that runs the tests of all functions |
 | `lib/domain/` | 1A creates it. A later task may add new files, but changes existing ones in a separate small pull request |
 | `docs/NEEDS_FROM_OWNER.md`, `docs/DEVICE_TESTS.md`, `docs/ASSET_LICENSES.md` | Add your own rows only |
 
@@ -54,9 +55,9 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-3 Guests and stories | next | |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | next | |
 | 2C-5 Good nights pay off | | |
-| 2D-1 Schema and row level security | next | |
-| 2D-2 Sign-in and sync | | |
-| 2D-3 Morning story function | | |
+| 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
+| 2D-2 Sign-in and sync | next | |
+| 2D-3 Morning story function | next | |
 | 2D-4 Analytics and crash reports | next | |
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | | |
@@ -150,7 +151,7 @@ All four tracks run at the same time once Phase 1 is done.
 
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
-| 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.toml`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
+| 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.jsonc`, `supabase/README.md`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
 | 2D-2 | 2D-1 | `lib/data/remote/`, `lib/features/account/` | Anonymous start, account upgrade, sign out, account deletion, and outbox sync. The phone wins for the solo inn and the server wins for shared data |
 | 2D-3 | 2D-1 | `supabase/functions/morning_story/` | Accepts sleep stats only, through a strict schema. Rate limit, timeout and a prewritten story when the AI is unavailable |
 | 2D-4 | 1E | `lib/data/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
