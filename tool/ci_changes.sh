@@ -27,7 +27,9 @@ while IFS= read -r file; do
     "") ;;
     # Listed as safe to skip, so an unknown new path always gets full checks.
     docs/*.md | README.md | CLAUDE.md | .github/PULL_REQUEST_TEMPLATE.md) ;;
-    supabase/*) supabase=true ;;
+    supabase/* | .github/workflows/supabase.yml) supabase=true ;;
+    # Calls every other job, so a change here runs all of them.
+    .github/workflows/ci.yml) app=true full=true supabase=true ;;
     lib/* | test/* | assets/*) app=true ;;
     *) app=true full=true ;;
   esac

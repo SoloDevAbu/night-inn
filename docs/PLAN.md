@@ -54,9 +54,9 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-3 Guests and stories | next | |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | | |
 | 2C-5 Good nights pay off | | |
-| 2D-1 Schema and row level security | next | |
-| 2D-2 Sign-in and sync | | |
-| 2D-3 Morning story function | | |
+| 2D-1 Schema and row level security | done | PRLINK |
+| 2D-2 Sign-in and sync | next | |
+| 2D-3 Morning story function | next | |
 | 2D-4 Analytics and crash reports | next | |
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | | |
@@ -150,7 +150,7 @@ All four tracks run at the same time once Phase 1 is done.
 
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
-| 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.toml`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
+| 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.jsonc`, `supabase/README.md`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
 | 2D-2 | 2D-1 | `lib/data/remote/`, `lib/features/account/` | Anonymous start, account upgrade, sign out, account deletion, and outbox sync. The phone wins for the solo inn and the server wins for shared data |
 | 2D-3 | 2D-1 | `supabase/functions/morning_story/` | Accepts sleep stats only, through a strict schema. Rate limit, timeout and a prewritten story when the AI is unavailable |
 | 2D-4 | 1E | `lib/data/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
