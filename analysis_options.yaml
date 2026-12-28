@@ -5,6 +5,7 @@ analyzer:
     - build/**
     - android/**
     - "**/*.g.dart"
+    - test/data/db/app/generated/**
 
 linter:
   rules:

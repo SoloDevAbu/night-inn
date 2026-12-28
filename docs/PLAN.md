@@ -36,10 +36,10 @@ at night and monsters wreck it. Android first, offline first.
 | --- | --- | --- |
 | 0 Foundation | done | [#1](https://github.com/SoloDevAbu/night-inn/pull/1) |
 | 1A Models and game rules | done | [#4](https://github.com/SoloDevAbu/night-inn/pull/4) |
-| 1B Database | next | |
+| 1B Database | done | [#7](https://github.com/SoloDevAbu/night-inn/pull/7) |
 | 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3), [#6](https://github.com/SoloDevAbu/night-inn/pull/6) |
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
-| 1E App shell and dependencies | | |
+| 1E App shell and dependencies | next | |
 | 2A-1 Blocking engine | | |
 | 2A-2 App picker, block screen, emergency unlock | | |
 | 2B-1 Sleep session and Open the Inn | | |
