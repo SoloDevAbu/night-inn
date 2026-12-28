@@ -14,7 +14,9 @@ import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
@@ -24,19 +26,23 @@ import 'package:night_inn/features/telemetry/telemetry.dart';
 final List<RouteBase> featureRoutes = [
   // One on each line.
   blockingRoute,
+  guestsRoute,
   settingsRoute(settingsItems),
   soundsRoute,
   nightRoute,
   bedtimesRoute,
   morningRoute,
   accountRoute,
+  progressRoute,
 ];
 
 /// The buttons on the home screen, in order.
 final List<HomeAction> homeActions = [
   // One on each line.
   nightHomeAction,
+  progressHomeAction,
   blockingHomeAction,
+  guestsHomeAction,
   soundsHomeAction,
   settingsHomeAction,
 ];
