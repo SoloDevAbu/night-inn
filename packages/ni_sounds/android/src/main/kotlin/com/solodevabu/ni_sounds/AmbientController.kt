@@ -88,12 +88,19 @@ internal class AmbientController(
 
     override suspend fun play(volumes: Map<AmbientSound, Double>, notice: AmbientNotice): AmbientStart {
         calls.withLock {
+            val playing = session
             val mix = mutableMapOf<AmbientLoop, Float>()
             for ((sound, volume) in volumes) {
                 if (volume <= 0) continue
                 val loop = loops.load(sound) ?: return AmbientStart.UNSUPPORTED.also { forgetIfStopped() }
                 // Ears hear loudness on a curve, so half the slider sounds half as loud.
                 mix[loop] = (volume * volume).toFloat()
+            }
+            if (playing != null && session !== playing) {
+                // The timer, a lost speaker or the notice's button ended the sounds
+                // while this loaded. A changed mix must not bring them back.
+                forgetIfStopped()
+                return AmbientStart.PLAYING
             }
             // The words come first, because the service reads them when it starts.
             this.notice.value = notice
@@ -128,12 +135,16 @@ internal class AmbientController(
     override suspend fun setSleepTimer(stopAfterMs: Long?) {
         calls.withLock {
             val session = session ?: return
-            session.timer?.cancel()
             session.output.cancelFade()
             session.stopsAt = stopAfterMs?.let { StopTime(clock.elapsedMs() + it, clock.wallMs() + it) }
-            session.timer = session.stopsAt?.let { scope.launch { runTimer(session, it) } }
+            startTimer(session)
             report()
         }
+    }
+
+    private fun startTimer(session: Session) {
+        session.timer?.cancel()
+        session.timer = session.stopsAt?.let { scope.launch { runTimer(session, it) } }
     }
 
     private suspend fun runTimer(session: Session, stopsAt: StopTime) {
@@ -173,12 +184,13 @@ internal class AmbientController(
     }
 
     private fun resume(session: Session) {
-        // The phone may sleep while nothing plays, and then the timer runs late.
-        val left = session.stopsAt?.let { it.elapsedMs - clock.elapsedMs() }
-        if (left != null && left <= 0) return end()
+        val stopsAt = session.stopsAt
+        if (stopsAt != null && stopsAt.elapsedMs <= clock.elapsedMs()) return end()
         session.paused = false
-        if (left != null && left < FADE_MS) session.output.fadeOut(left)
         session.output.resume()
+        // The phone may have slept while nothing played. Waiting stands still
+        // then, but the time to stop does not, so the wait starts again.
+        startTimer(session)
         report()
     }
 

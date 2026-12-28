@@ -24,15 +24,18 @@ class AmbientControllerTest {
     private val notice = AmbientNotice("Sleep sounds", "Rain", "Stop")
     private val minute = 60_000L
 
+    /** How long the phone slept, during which coroutines do not count time. */
+    private var sleptMs = 0L
+
     private fun TestScope.controller() =
         AmbientController(
             backgroundScope,
             library,
             phone,
             object : AmbientClock {
-                override fun elapsedMs() = testScheduler.currentTime
+                override fun elapsedMs() = testScheduler.currentTime + sleptMs
 
-                override fun wallMs() = 1_000_000 + testScheduler.currentTime
+                override fun wallMs() = 1_000_000 + elapsedMs()
             },
         )
 
@@ -160,7 +163,31 @@ class AmbientControllerTest {
         phone.speaker(SpeakerChange.LOST_FOR_A_MOMENT)
         advanceTimeBy(minute - 10_000)
         phone.speaker(SpeakerChange.BACK)
+        runCurrent()
         assertEquals(10_000, phone.output.fade)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(AmbientState.STOPPED, controller.state)
+    }
+
+    @Test
+    fun `the timer ends on time after the phone slept during a call`() = runTest {
+        val controller = controller()
+        controller.play(mapOf(RAIN to 1.0), notice)
+        controller.setSleepTimer(45 * minute)
+        advanceTimeBy(10 * minute)
+        phone.speaker(SpeakerChange.LOST_FOR_A_MOMENT)
+        sleptMs = 20 * minute
+        phone.speaker(SpeakerChange.BACK)
+
+        advanceTimeBy(15 * minute - AmbientController.FADE_MS)
+        assertNull(phone.output.fade)
+        runCurrent()
+        assertEquals(AmbientController.FADE_MS, phone.output.fade)
+        advanceTimeBy(AmbientController.FADE_MS)
+        assertEquals(AmbientState.PLAYING, controller.state)
+        runCurrent()
+        assertEquals(AmbientState.STOPPED, controller.state)
     }
 
     @Test
@@ -220,6 +247,39 @@ class AmbientControllerTest {
         start.await()
         runCurrent()
         assertEquals(AmbientState.STOPPED, controller.state)
+        assertEverythingFreed()
+    }
+
+    @Test
+    fun `sounds that lose the speaker while another one loads stay off`() = runTest {
+        val controller = controller()
+        controller.play(mapOf(RAIN to 1.0), notice)
+        library.loadMs = 800
+        val change = async { controller.play(mapOf(RAIN to 1.0, FIREPLACE to 0.5), notice) }
+        advanceTimeBy(400)
+        phone.speaker(SpeakerChange.LOST)
+        change.await()
+
+        assertEquals(AmbientState.STOPPED, controller.state)
+        assertEquals(1, phone.outputs.size)
+        assertEverythingFreed()
+
+        // The user can still start them again.
+        controller.play(mapOf(RAIN to 1.0), notice)
+        assertEquals(AmbientState.PLAYING, controller.state)
+    }
+
+    @Test
+    fun `sounds whose timer ends while another one loads stay off`() = runTest {
+        val controller = controller()
+        controller.play(mapOf(RAIN to 1.0), notice)
+        controller.setSleepTimer(minute)
+        advanceTimeBy(minute - 400)
+        library.loadMs = 800
+        controller.play(mapOf(RAIN to 1.0, FIREPLACE to 0.5), notice)
+
+        assertEquals(AmbientState.STOPPED, controller.state)
+        assertEquals(1, phone.outputs.size)
         assertEverythingFreed()
     }
 
