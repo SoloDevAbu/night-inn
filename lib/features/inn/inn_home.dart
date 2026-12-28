@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flame/components.dart' show Component;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/data/providers.dart';
@@ -14,11 +15,17 @@ import 'package:night_inn/game/inn/inn_view.dart';
 
 /// The user's own inn, live.
 class InnHome extends ConsumerStatefulWidget {
-  const new({required this.loading, super.key});
+  const new({required this.loading, this.layers, this.onRoomTap, super.key});
 
   /// Shown until the inn is loaded, and if it cannot be. The app reports
   /// every provider that fails.
   final Widget loading;
+
+  /// See [InnView.layers].
+  final List<Component> Function()? layers;
+
+  /// See [InnView.onRoomTap].
+  final InnRoomTap? onRoomTap;
 
   @override
   ConsumerState<InnHome> createState() => _InnHomeState();
@@ -83,6 +90,8 @@ class _InnHomeState extends ConsumerState<InnHome> {
         guestIds: guests,
       ),
       phase: _phase,
+      layers: widget.layers,
+      onRoomTap: widget.onRoomTap,
       semanticLabel: InnStrings.describe(inn, _phase, guests.length),
     );
   }

@@ -28,6 +28,9 @@ class InnWalker {
   int _restSteps = 0;
   int _stairSteps = 0;
 
+  /// How long they still wait outside for those who arrived before them.
+  int _doorSteps = 0;
+
   /// The middle of their feet, as a world position.
   int get x => _x;
   int get y => _floor * InnLayout.roomHeight + InnLayout.floorY;
@@ -39,10 +42,11 @@ class InnWalker {
   /// How many steps the pose has lasted, for its animation.
   int get poseSteps => _poseSteps;
 
-  /// False while they are on the stairs between two floors.
-  bool get isVisible => _stairSteps == 0;
+  /// False while they are on the stairs between two floors, or still outside.
+  bool get isVisible => _stairSteps == 0 && _doorSteps == 0;
 
   static const _stepsPerFloor = 14;
+  static const _stepsPerArrival = 30;
 
   void _place(InnCrowd crowd) {
     final bedX = _bedX;
@@ -61,10 +65,37 @@ class InnWalker {
     _poseSteps = _random.nextInt(60);
   }
 
-  void _enter() {
+  /// Comes in through the front door after [before] others.
+  void _enter(InnCrowd crowd, int before) {
     _floor = 0;
     _x = InnLayout.wallGap;
-    _rest();
+    _doorSteps = before * _stepsPerArrival;
+    final bedX = _bedX;
+    _goTo(
+      bedX == null
+          ? _pickSpot(crowd)
+          : (InnLayout.floorOf(AreaId.bedrooms), bedX),
+    );
+  }
+
+  /// Puts them where they are going right away.
+  void _settle(InnCrowd crowd) {
+    final bedX = _bedX;
+    if (bedX == null && _target == null && _restSteps > 1) return;
+    final (floor, x) = bedX == null
+        ? _target ?? _pickSpot(crowd)
+        : (InnLayout.floorOf(AreaId.bedrooms), bedX);
+    _floor = floor;
+    _x = x;
+    _target = null;
+    _stairSteps = 0;
+    _doorSteps = 0;
+    if (bedX == null) {
+      _rest();
+    } else {
+      _facesLeft = false;
+      _setPose(WalkerPose.sleep);
+    }
   }
 
   void _plan(Set<AreaId> areas, int? bedX) {
@@ -89,6 +120,10 @@ class InnWalker {
   }
 
   void _step(InnCrowd crowd) {
+    if (_doorSteps > 0) {
+      _doorSteps--;
+      return;
+    }
     _poseSteps++;
     final target = _target;
     if (target == null) {
@@ -195,6 +230,7 @@ class InnCrowd {
     final known = {for (final walker in _walkers) walker.id: walker};
     final isFirst = known.isEmpty;
 
+    var arrivals = 0;
     final next = <InnWalker>[];
     void add(String id, Set<AreaId> areas, int? bedX) {
       final walker = known[id];
@@ -208,14 +244,11 @@ class InnCrowd {
       if (isFirst) {
         guest._place(this);
       } else {
-        // They have just arrived, so they come in through the front door.
-        guest
-          .._enter()
-          .._plan(areas, bedX);
+        guest._enter(this, arrivals++);
       }
       next.add(guest);
       // The next one looks for a free spot, so they must see this one.
-      if (isFirst) _walkers = [...next];
+      _walkers = [..._walkers, guest];
     }
 
     // Somebody has to mind the desk, even in a wrecked lobby.
@@ -224,6 +257,13 @@ class InnCrowd {
       add(id, areas, index < beds.length ? beds[index] : null);
     }
     _walkers = List.unmodifiable(next);
+  }
+
+  /// Puts everyone where they are going right away, for when nothing moves.
+  void settle() {
+    for (final walker in _walkers) {
+      walker._settle(this);
+    }
   }
 
   void step() {

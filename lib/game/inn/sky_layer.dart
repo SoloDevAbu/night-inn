@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flame/components.dart';
@@ -13,28 +15,42 @@ import 'package:night_inn/game/inn/inn_sprites.dart';
 class SkyLayer extends Component with HasGameReference<InnGame> {
   new() : super(priority: InnLayer.sky);
 
-  /// The part of the sky that has stars. Even a wide tablet shows no more.
-  static const _starryLeft = -400;
-  static const _starryWidth = 1300;
-  static const _starryHeight = 900;
+  /// Stars are scattered square by square, for as much sky as is in view.
+  static const _starSquare = 64;
+  static const _starsPerSquare = 4;
   static const _starGroups = 4;
 
-  static final List<List<Offset>> _stars = _scatterStars();
+  (int, int, int, int)? _starryView;
 
-  static List<List<Offset>> _scatterStars() {
-    // A fixed seed keeps every star in its place.
-    final random = SeededRandom(7);
-    return [
-      for (var group = 0; group < _starGroups; group++)
-        [
-          for (var i = 0; i < _starryWidth * _starryHeight ~/ 1000; i++)
+  /// By group, as x and y in turn.
+  List<Float32List> _stars = const [];
+
+  void _scatterStars(Rect view) {
+    final squares = (
+      (view.left / _starSquare).floor(),
+      (view.top / _starSquare).floor(),
+      (view.right / _starSquare).ceil(),
+      (math.min(view.bottom, InnLayout.groundY) / _starSquare).ceil(),
+    );
+    if (squares == _starryView) return;
+    _starryView = squares;
+    final (left, top, right, bottom) = squares;
+    final points = List.generate(_starGroups, (_) => <double>[]);
+    for (var column = left; column < right; column++) {
+      for (var row = top; row < bottom; row++) {
+        // A square always has the same stars, so they stay in their place.
+        final random = SeededRandom.from([7, column, row]);
+        for (final group in points) {
+          for (var i = 0; i < _starsPerSquare; i++) {
             // Points are drawn around their center.
-            Offset(
-              _starryLeft + random.nextInt(_starryWidth) + 0.5,
-              InnLayout.groundY - random.nextInt(_starryHeight) - 0.5,
-            ),
-        ],
-    ];
+            group
+              ..add(column * _starSquare + random.nextInt(_starSquare) + 0.5)
+              ..add(row * _starSquare + random.nextInt(_starSquare) + 0.5);
+          }
+        }
+      }
+    }
+    _stars = [for (final group in points) Float32List.fromList(group)];
   }
 
   final Paint _fill = Paint()..isAntiAlias = false;
@@ -92,6 +108,7 @@ class SkyLayer extends Component with HasGameReference<InnGame> {
   }
 
   void _drawStars(Canvas canvas, Rect view, int top) {
+    _scatterStars(view);
     canvas
       ..save()
       ..clipRect(
@@ -106,7 +123,7 @@ class SkyLayer extends Component with HasGameReference<InnGame> {
       );
     final twinkling = game.elapsed.inMilliseconds ~/ 700 % _stars.length;
     for (final (group, stars) in _stars.indexed) {
-      canvas.drawPoints(
+      canvas.drawRawPoints(
         PointMode.points,
         stars,
         _star
@@ -128,17 +145,24 @@ class SkyLayer extends Component with HasGameReference<InnGame> {
   }
 
   void _drawClouds(Canvas canvas, int top) {
-    const range = 700;
-    final drift = game.elapsed.inMilliseconds ~/ 1000;
-    for (final (name, start, height) in const [
-      ('cloud', 20, 58),
-      ('cloud_small', 290, 30),
-      ('cloud', 520, 74),
-    ]) {
+    // A row of clouds without an end, so none ever pops up or vanishes.
+    const gap = 260;
+    const kinds = [
+      ('cloud', 0, 58),
+      ('cloud_small', 10, 30),
+      ('cloud', -40, 74),
+    ];
+    final drift = 20 + game.elapsed.inMilliseconds ~/ 1000;
+    final view = game.camera.visibleWorldRect;
+    // The shifts move a cloud by less than a gap.
+    final first = (view.left - drift) ~/ gap - 2;
+    final last = (view.right - drift) ~/ gap + 2;
+    for (var i = first; i <= last; i++) {
+      final (name, shift, height) = kinds[i % kinds.length];
       game.sprites.exterior.draw(
         canvas,
         game.phase == DayPhase.day ? '${name}_day' : name,
-        (start + drift) % range - 150,
+        i * gap + shift + drift,
         top - height,
         game.shaded,
       );

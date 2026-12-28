@@ -1,9 +1,13 @@
+import 'dart:ui' show PictureRecorder;
+
+import 'package:flame/components.dart' show Component;
 import 'package:flame/game.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/game/inn/day_phase.dart';
+import 'package:night_inn/game/inn/inn_crowd.dart';
 import 'package:night_inn/game/inn/inn_game.dart';
 import 'package:night_inn/game/inn/inn_layout.dart';
 import 'package:night_inn/game/inn/inn_scene_state.dart';
@@ -11,6 +15,14 @@ import 'package:night_inn/game/inn/inn_sprites.dart';
 import 'package:night_inn/game/inn/inn_view.dart';
 
 import 'support.dart';
+
+/// Counts the time that a component in the world gets.
+class _Clock extends Component {
+  double seconds = 0;
+
+  @override
+  void update(double dt) => seconds += dt;
+}
 
 void main() {
   late InnSprites sprites;
@@ -24,10 +36,13 @@ void main() {
     bool lessMotion = false,
     bool onScreen = true,
     Size size = const Size(360, 640),
+    double ratio = 2,
+    List<Component> Function()? layers,
+    InnRoomTap? onRoomTap,
   }) async {
     tester.view
-      ..devicePixelRatio = 2
-      ..physicalSize = size * 2;
+      ..devicePixelRatio = ratio
+      ..physicalSize = size * ratio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       Directionality(
@@ -35,7 +50,7 @@ void main() {
         child: MediaQuery(
           data: MediaQueryData(
             size: size,
-            devicePixelRatio: 2,
+            devicePixelRatio: ratio,
             disableAnimations: lessMotion,
           ),
           child: TickerMode(
@@ -45,6 +60,8 @@ void main() {
               state: state,
               phase: phase,
               semanticLabel: 'The inn',
+              layers: layers,
+              onRoomTap: onRoomTap,
             ),
           ),
         ),
@@ -266,6 +283,153 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(cameraOf(tester), home);
     expect(gameOf(tester).camera.viewfinder.zoom, zoom);
+  });
+
+  testWidgets('zoomed out on a common phone it is still an inn', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      withGuests(fullInn),
+      phase: DayPhase.night,
+      size: const Size(1080 / 2.625, 2000 / 2.625),
+      ratio: 2.625,
+    );
+    final a = await tester.startGesture(const Offset(60, 300), pointer: 1);
+    final b = await tester.startGesture(const Offset(340, 300), pointer: 2);
+    for (var i = 0; i < 6; i++) {
+      await a.moveBy(const Offset(22, 0));
+      await b.moveBy(const Offset(-22, 0));
+    }
+    await a.up();
+    await b.up();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(
+      gameOf(tester).camera.viewfinder.zoom * 2.625,
+      moreOrLessEquals(3, epsilon: 0.01),
+    );
+    await matches('zoomed_out');
+  });
+
+  testWidgets('with less motion everyone is in place after a change', (
+    tester,
+  ) async {
+    Iterable<WalkerPose> poses() =>
+        gameOf(tester).crowd.walkers.map((walker) => walker.pose);
+
+    await show(tester, sceneOf(innWith({})), lessMotion: true);
+    final night = withGuests(fullInn);
+    await show(tester, night, phase: DayPhase.night, lessMotion: true);
+    expect(poses(), isNot(contains(WalkerPose.walk)));
+    expect(poses().where((pose) => pose == WalkerPose.sleep), hasLength(3));
+
+    // Turned on while guests are on their way to bed.
+    await show(tester, night);
+    await show(tester, night, phase: DayPhase.night);
+    expect(poses(), contains(WalkerPose.walk));
+    await show(tester, night, phase: DayPhase.night, lessMotion: true);
+    expect(poses(), isNot(contains(WalkerPose.walk)));
+  });
+
+  testWidgets('with less motion the lamps of broken rooms are lit', (
+    tester,
+  ) async {
+    final inn = innWith({for (final area in AreaId.values) area: 40});
+    await show(tester, sceneOf(inn), phase: DayPhase.night, lessMotion: true);
+    for (final area in inn.areas.values) {
+      expect(gameOf(tester).isLampLit(area), isTrue, reason: area.id.name);
+    }
+  });
+
+  testWidgets('keyboard focus skips the inn', (tester) async {
+    final before = FocusNode();
+    final after = FocusNode();
+    addTearDown(before.dispose);
+    addTearDown(after.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (_, _) => FocusScope(
+          child: Column(
+            children: [
+              Focus(focusNode: before, child: const SizedBox(height: 9)),
+              Expanded(
+                child: InnView(
+                  sprites: sprites,
+                  state: sceneOf(innWith({})),
+                  phase: DayPhase.day,
+                  semanticLabel: 'The inn',
+                ),
+              ),
+              Focus(focusNode: after, child: const SizedBox(height: 9)),
+            ],
+          ),
+        ),
+      ),
+    );
+    before.requestFocus();
+    await tester.pump();
+    before.nextFocus();
+    await tester.pump();
+    expect(after.hasPrimaryFocus, isTrue);
+    after.nextFocus();
+    await tester.pump();
+    expect(before.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('takes more layers and tells which tile was tapped', (
+    tester,
+  ) async {
+    final layer = _Clock();
+    final taps = <(AreaId, int, int)>[];
+    await show(
+      tester,
+      sceneOf(fullInn),
+      layers: () => [layer],
+      onRoomTap: (area, x, y) {
+        taps.add((area, x, y));
+        return true;
+      },
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(layer.seconds, greaterThan(0));
+
+    final game = gameOf(tester);
+    final view = game.camera.visibleWorldRect;
+    final tile =
+        InnLayout.rectOf(AreaId.bedrooms).topLeft + const Offset(40, 24);
+    final before = cameraOf(tester);
+    await tester.tapAt((tile - view.topLeft) * game.camera.viewfinder.zoom);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(taps, [(AreaId.bedrooms, 2, 1)]);
+    expect(cameraOf(tester), before, reason: 'the tap was used up');
+  });
+
+  test('ticks and draws without a widget', () async {
+    final game = InnGame(
+      sprites: sprites,
+      state: sceneOf(innWith({})),
+      phase: DayPhase.night,
+    )..onGameResize(Vector2(180, 320));
+    final layer = _Clock();
+    // The widget calls this too, and nothing public does the same.
+    // ignore: invalid_use_of_internal_member
+    await game.load();
+    game
+      ..mount()
+      ..update(0);
+    await game.world.add(layer);
+    game.update(0);
+    for (var i = 0; i < 10; i++) {
+      game.tick();
+    }
+    expect(layer.seconds, moreOrLessEquals(0.66));
+
+    final recorder = PictureRecorder();
+    game.render(Canvas(recorder));
+    recorder.endRecording().dispose();
   });
 
   testWidgets('every art pixel covers whole device pixels', (tester) async {

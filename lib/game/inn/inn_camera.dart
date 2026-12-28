@@ -34,7 +34,11 @@ class InnCamera {
 
   Rect get _bounds => InnLayout.boundsOf(_inn);
 
-  double get _minZoom => _fit(_bounds.size);
+  /// Shows the whole inn if it fits, but on a narrow phone it would be a speck.
+  double get _minZoom =>
+      math.max(_fit(_bounds.size), (_homeZoom / 2).ceilToDouble());
+
+  double get _homeZoom => _fit(const Size(InnLayout.roomWidth + 32.0, 224));
 
   double get _maxZoom => math.max(_minZoom, 2 * _fit(const Size(160, 96)));
 
@@ -47,9 +51,7 @@ class InnCamera {
 
   /// The lobby and what is above it.
   InnShot get home {
-    const sides = 32;
-    const column = Size(InnLayout.roomWidth + sides + 0.0, 224);
-    final zoom = _fit(column);
+    final zoom = _homeZoom;
     final halfHeight = _viewport.height / zoom / 2;
     final ground = InnLayout.rectOf(AreaId.lobby).bottom + 24;
     return _keepInside((
@@ -111,19 +113,23 @@ class InnCamera {
     final zoom = shot.zoom.clamp(_minZoom, _maxZoom);
     final half = _viewport / zoom.roundToDouble() / 2;
     final bounds = _bounds;
-    double keep(double value, double low, double high) =>
-        low > high ? (low + high) / 2 : value.clamp(low, high);
+    // [share] of the space that is left over goes to the far end: a view that
+    // is taller than the inn shows more sky than earth.
+    double keep(double value, double low, double high, double share) =>
+        low > high ? high + (low - high) * share : value.clamp(low, high);
     return (
       center: Offset(
         keep(
           shot.center.dx,
           bounds.left + half.width,
           bounds.right - half.width,
+          0.5,
         ),
         keep(
           shot.center.dy,
           bounds.top + half.height,
           bounds.bottom - half.height,
+          0.25,
         ),
       ),
       zoom: zoom,

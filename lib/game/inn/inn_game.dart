@@ -22,6 +22,7 @@ class InnGame extends FlameGame {
     required this.sprites,
     required InnSceneState state,
     required this._phase,
+    this._isStill = false,
   }) : _state = state,
        crowd = InnCrowd(seed: state.inn.seed) {
     paused = true;
@@ -40,6 +41,9 @@ class InnGame extends FlameGame {
 
   DayPhase _phase;
   DayPhase get phase => _phase;
+
+  /// Whether the user asked for less motion, so that no ticks come.
+  bool _isStill;
 
   int _ticks = 0;
 
@@ -86,8 +90,9 @@ class InnGame extends FlameGame {
   @override
   Color backgroundColor() => _phase.sky.first;
 
-  void show(InnSceneState state, DayPhase phase) {
-    if (state == _state && phase == _phase) return;
+  void show(InnSceneState state, DayPhase phase, {required bool isStill}) {
+    if (state == _state && phase == _phase && isStill == _isStill) return;
+    _isStill = isStill;
     _state = state;
     _phase = phase;
     _apply();
@@ -97,6 +102,7 @@ class InnGame extends FlameGame {
   void _apply() {
     _shaded.colorFilter = ColorFilter.mode(_phase.shade, BlendMode.modulate);
     crowd.update(_state, isNight: _phase == DayPhase.night);
+    if (_isStill) crowd.settle();
   }
 
   /// Points the camera. The caller redraws.
@@ -112,20 +118,23 @@ class InnGame extends FlameGame {
   void tick() {
     _ticks++;
     crowd.step();
-    stepEngine(
-      stepTime: tickTime.inMicroseconds / Duration.microsecondsPerSecond,
-    );
+    _advance(tickTime.inMicroseconds / Duration.microsecondsPerSecond);
   }
 
-  void redraw() => stepEngine(stepTime: 0);
+  void redraw() => _advance(0);
+
+  /// Without a widget, such as for a video, there is no engine to step.
+  void _advance(double seconds) =>
+      isAttached ? stepEngine(stepTime: seconds) : update(seconds);
 
   /// Whether the lamps of [area] shine right now. They flicker in a broken room
   /// and are out in a wrecked one.
   bool isLampLit(Area area) => switch (area.look) {
     _ when !_phase.isDark => false,
     DamageLook.none || DamageLook.scuffed => true,
-    // Off for a moment every few seconds, far too slow to be a strobe.
-    DamageLook.broken => (_ticks + area.id.index * 17) % 60 >= 5,
+    // Off for a moment every few seconds, far too slow to be a strobe. All of
+    // them start lit, because with less motion they stay as they start.
+    DamageLook.broken => (_ticks + 20 + area.id.index * 17) % 60 >= 5,
     DamageLook.wrecked => false,
   };
 }

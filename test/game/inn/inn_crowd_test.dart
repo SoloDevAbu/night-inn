@@ -158,6 +158,80 @@ void main() {
     expect(crowd.walkers.last.x, InnLayout.wallGap);
   });
 
+  test('guests who arrive together come in one after the other', () {
+    final crowd = crowdIn(innWith({}), guests: 0)
+      ..update(sceneOf(innWith({}), 4), isNight: false);
+    final arrivals = crowd.walkers.skip(1).toList();
+    expect(arrivals.where((walker) => walker.isVisible), hasLength(1));
+    run(crowd, 600, () {
+      final spots = [
+        for (final walker in arrivals)
+          if (walker.isVisible && walker.pose == WalkerPose.idle)
+            (walker.x, walker.y),
+      ];
+      expect(spots.toSet(), hasLength(spots.length));
+    });
+    expect(arrivals.every((walker) => walker.isVisible), isTrue);
+  });
+
+  group('without motion', () {
+    InnCrowd change(Inn inn, {int guests = 6, bool isNight = false}) =>
+        crowdIn(fullInn, guests: 2)
+          ..update(sceneOf(inn, guests), isNight: isNight)
+          ..settle();
+
+    void expectSettled(InnCrowd crowd) {
+      expect(crowd.walkers.every((walker) => walker.isVisible), isTrue);
+      expect(
+        crowd.walkers.map((walker) => walker.pose),
+        isNot(contains(WalkerPose.walk)),
+      );
+      expect({
+        for (final walker in crowd.walkers) (walker.x, walker.y),
+      }, hasLength(crowd.walkers.length));
+    }
+
+    test('arrivals stand in free spots at once', () {
+      expectSettled(change(fullInn, guests: 8));
+    });
+
+    test('guests are in bed at night and up in the morning', () {
+      final crowd = change(fullInn, isNight: true);
+      expectSettled(crowd);
+      Iterable<InnWalker> asleep() =>
+          crowd.walkers.where((walker) => walker.pose == WalkerPose.sleep);
+      expect(asleep().map((walker) => walker.x), InnLayout.bedXs);
+
+      crowd
+        ..update(sceneOf(fullInn, 6), isNight: false)
+        ..settle();
+      expect(asleep(), isEmpty);
+      expectSettled(crowd);
+    });
+
+    test('guests are out of rooms that get wrecked', () {
+      final crowd = change(
+        innWith({
+          for (final area in AreaId.values) area: area == AreaId.lobby ? 0 : 80,
+        }),
+        guests: 2,
+      );
+      expectSettled(crowd);
+      for (final walker in crowd.walkers) {
+        expect(walker.area, AreaId.lobby);
+      }
+    });
+
+    test('guests who are settled stay where they are', () {
+      final crowd = change(fullInn);
+      final before = snapshot(crowd);
+      crowd
+        ..update(sceneOf(fullInn, 6), isNight: false)
+        ..settle();
+      expect(snapshot(crowd), before);
+    });
+  });
+
   test('changes at any moment never leave anyone stuck or out of place', () {
     final states = [
       fullInn,

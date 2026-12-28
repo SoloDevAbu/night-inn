@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flame/components.dart' show Component;
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -10,6 +13,10 @@ import 'package:night_inn/game/inn/inn_layout.dart';
 import 'package:night_inn/game/inn/inn_scene_state.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
+/// Told which room was tapped, and which `Placement` tile in it. Returns
+/// whether that was all; otherwise the camera moves as usual.
+typedef InnRoomTap = bool Function(AreaId area, int tileX, int tileY);
+
 /// Shows an inn. Drag and pinch to look around, tap a room for a close-up, and
 /// tap it again, or beside the inn, to go back.
 ///
@@ -20,6 +27,8 @@ class InnView extends StatelessWidget {
     required this.state,
     required this.phase,
     required this.semanticLabel,
+    this.layers,
+    this.onRoomTap,
     super.key,
   });
 
@@ -29,6 +38,13 @@ class InnView extends StatelessWidget {
 
   /// Says what the picture shows.
   final String semanticLabel;
+
+  /// Makes more components for the game's world, such as monsters or speech
+  /// bubbles. They find the guests and the inn through `HasGameReference`.
+  /// Called once for each [InnGame].
+  final List<Component> Function()? layers;
+
+  final InnRoomTap? onRoomTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -45,6 +61,9 @@ class InnView extends StatelessWidget {
           state: state,
           phase: phase,
           frame: frame,
+          isStill: MediaQuery.disableAnimationsOf(context),
+          layers: layers,
+          onRoomTap: onRoomTap,
         ),
       ),
     ),
@@ -57,6 +76,9 @@ class _InnStage extends StatefulWidget {
     required this.state,
     required this.phase,
     required this.frame,
+    required this.isStill,
+    required this.layers,
+    required this.onRoomTap,
     super.key,
   });
 
@@ -64,6 +86,9 @@ class _InnStage extends StatefulWidget {
   final InnSceneState state;
   final DayPhase phase;
   final ValueListenable<int> frame;
+  final bool isStill;
+  final List<Component> Function()? layers;
+  final InnRoomTap? onRoomTap;
 
   @override
   State<_InnStage> createState() => _InnStageState();
@@ -92,7 +117,10 @@ class _InnStageState extends State<_InnStage>
       sprites: widget.sprites,
       state: widget.state,
       phase: widget.phase,
+      isStill: widget.isStill,
     );
+    final layers = widget.layers;
+    if (layers != null) unawaited(_game.world.addAll(layers()));
     _camera = InnCamera(widget.state.inn);
     _flight = AnimationController(
       vsync: this,
@@ -111,7 +139,7 @@ class _InnStageState extends State<_InnStage>
     _camera.follow(widget.state.inn);
     _game
       ..look(_camera, _pixelRatio)
-      ..show(widget.state, widget.phase);
+      ..show(widget.state, widget.phase, isStill: widget.isStill);
   }
 
   @override
@@ -148,10 +176,17 @@ class _InnStageState extends State<_InnStage>
   }
 
   void _tap(TapUpDetails details) {
-    final area = InnLayout.areaAt(
-      widget.state.inn,
-      _camera.toArt(details.localPosition * _pixelRatio),
-    );
+    final point = _camera.toArt(details.localPosition * _pixelRatio);
+    final area = InnLayout.areaAt(widget.state.inn, point);
+    if (area != null) {
+      final inRoom = point - InnLayout.rectOf(area).topLeft;
+      final isDone = widget.onRoomTap?.call(
+        area,
+        inRoom.dx ~/ InnLayout.tile,
+        inRoom.dy ~/ InnLayout.tile,
+      );
+      if (isDone ?? false) return;
+    }
     _closeUp = area == _closeUp ? null : area;
     final closeUp = _closeUp;
     _flyTo(closeUp == null ? _camera.home : _camera.closeUpOf(closeUp));
@@ -196,7 +231,12 @@ class _InnStageState extends State<_InnStage>
           onScaleStart: _startMove,
           onScaleUpdate: _move,
           onScaleEnd: _endMove,
-          child: ClipRect(child: GameWidget(game: _game, autofocus: false)),
+          child: ClipRect(
+            // The game takes no keys, and its focus scope would be a trap.
+            child: ExcludeFocus(
+              child: GameWidget(game: _game, autofocus: false),
+            ),
+          ),
         );
       },
     );

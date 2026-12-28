@@ -54,10 +54,33 @@ void main() {
   test('the zoom has limits, and always gives whole pixels', () {
     final camera = cameraOn(fullInn)..moveTo((center: Offset.zero, zoom: 0.01));
     expect(camera.scale, greaterThanOrEqualTo(1));
-    expect(viewOf(camera).width, greaterThan(500));
+    expect(viewOf(camera).width, greaterThan(300));
 
     camera.moveTo((center: Offset.zero, zoom: 1000));
     expect(viewOf(camera).width, greaterThan(60));
+  });
+
+  test('zoomed out, the inn never becomes a speck', () {
+    for (final size in const [
+      Size(1080, 2000),
+      Size(720, 1100),
+      Size(1440, 2600),
+      Size(2400, 450),
+      Size(1600, 2300),
+    ]) {
+      final camera = cameraOn(fullInn, size)
+        ..moveTo((center: Offset.zero, zoom: 0.01));
+      final view = viewOf(camera);
+      final reason = '$size shows $view';
+      expect(
+        camera.scale * 2,
+        greaterThanOrEqualTo(camera.home.zoom),
+        reason: reason,
+      );
+      // More sky than earth.
+      final earth = view.bottom - InnLayout.boundsOf(fullInn).bottom;
+      expect(earth, lessThan(view.height / 4), reason: reason);
+    }
   });
 
   test('a pinch keeps what is under the fingers', () {
