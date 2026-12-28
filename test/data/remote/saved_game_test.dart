@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/economy/wallet_repository.dart';
+import 'package:night_inn/data/game/game_repository.dart';
+import 'package:night_inn/data/inn/inn_repository.dart';
 import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/remote/saved_game.dart';
 import 'package:night_inn/data/remote/saved_game_repository.dart';
@@ -222,6 +224,8 @@ void main() {
       PlannedNight nightOf(int month, int day) =>
           schedule.nightOf(LocalDate(2026, month, day), utcZone);
       setUp(() async {
+        await InnRepository(db)
+            .create(Inn.fresh(id: 'inn-new', name: 'New', seed: 1));
         await ScheduleRepository(db).save(schedule);
         await StreakRepository(
           db,
@@ -244,6 +248,53 @@ void main() {
         final streak = await StreakRepository(db).load();
         expect(streak.includes(waiting), isFalse);
         expect(streak.record(waiting, NightGrade.good).current, 6);
+      });
+
+      for (final hasStreak in [true, false]) {
+        test('an older night that was never settled does not '
+            '(with a last night: $hasStreak)', () async {
+          if (!hasStreak) await db.delete(db.streaks).go();
+          // It was never closed either.
+          final old = nightOf(5, 2);
+          await NightRepository(db)
+              .open(Night.open(id: 'old', plan: old, at: old.bedtime));
+          await replace(savedGame());
+          expect(await games.load(), savedGame());
+
+          final nights = NightRepository(db);
+          expect(await nights.loadUnsettled(), isEmpty);
+          expect((await nights.load('old'))!.result, isNotNull);
+
+          final next = nightOf(6, 1);
+          await nights.open(
+            Night.open(id: 'next', plan: next, at: next.bedtime),
+          );
+          await nights.change('next', (night) => night.close(next.wakeTime));
+          final outcome = await GameRepository(db).settle(
+            'next',
+            now: next.wakeTime,
+            catalog: const [],
+            activeEventIds: const {},
+          );
+          expect(outcome, isA<NightSettled>());
+          final after = await StreakRepository(db).load();
+          expect((after.current, after.candles), (6, 1));
+        });
+      }
+
+      test('a night that is still running counts after it', () async {
+        final running = nightOf(6, 1);
+        await NightRepository(db)
+            .open(Night.open(id: 'n', plan: running, at: running.bedtime));
+        await SavedGameRepository(db).replaceWith(
+          savedGame(),
+          id: 'r',
+          at: running.bedtime.add(const Duration(hours: 1)),
+          zone: utcZone,
+        );
+        final streak = await StreakRepository(db).load();
+        expect(streak.includes(nightOf(5, 31)), isTrue);
+        expect(streak.record(running, NightGrade.good).current, 6);
       });
     });
 

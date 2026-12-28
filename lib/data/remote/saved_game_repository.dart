@@ -1,5 +1,6 @@
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/economy/wallet_repository.dart';
+import 'package:night_inn/data/game/game_repository.dart';
 import 'package:night_inn/data/guest/guest_book_repository.dart';
 import 'package:night_inn/data/inn/decoration_repository.dart';
 import 'package:night_inn/data/inn/inn_repository.dart';
@@ -8,6 +9,7 @@ import 'package:night_inn/data/remote/saved_game.dart';
 import 'package:night_inn/data/schedule/schedule_repository.dart';
 import 'package:night_inn/data/streak/streak_repository.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
+import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/streak/streak.dart';
 import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
@@ -63,6 +65,9 @@ final class SavedGameRepository {
     required DateTime at,
     required LocalTimeZone zone,
   }) => _db.transaction(() async {
+    final lastNight = await _lastPassed(at, zone);
+    if (lastNight != null) await _settleUntil(lastNight, at);
+
     await _db.delete(_db.areas).go();
     await _db.delete(_db.inns).go();
     await _inn.create(game.inn);
@@ -75,8 +80,6 @@ final class SavedGameRepository {
     await _db.delete(_db.guestEntries).go();
     await _book.change((_) => game.book);
 
-    final own = (await _streak.load()).lastNight;
-    final lastNight = own == null ? null : await _lastPassed(own, at, zone);
     await _streak.change(
       (_) => Streak(
         current: game.streak.current,
@@ -99,26 +102,50 @@ final class SavedGameRepository {
     );
   });
 
-  /// The night from which the streak goes on. [own], the last one that this
-  /// phone counted, must not count again. The nights since then were spent on
-  /// another phone, so nobody knows how they went, and they are not missed.
-  /// A night on this phone that is still waiting to be settled has to count.
-  Future<PlannedNight> _lastPassed(
-    PlannedNight own,
-    DateTime now,
-    LocalTimeZone zone,
-  ) async {
+  /// The night from which the streak goes on. Nobody knows how the nights on
+  /// another phone went, so none of them is missed. What this phone counted
+  /// already must not count again. The latest night still has to count if it
+  /// waits to be settled here.
+  Future<PlannedNight?> _lastPassed(DateTime now, LocalTimeZone zone) async {
+    final own = (await _streak.load()).lastNight;
     final schedule = await _schedule.load();
     if (schedule == null) return own;
-    var end = now;
-    for (final night in await _nights.loadUnsettled()) {
-      if (night.plan.bedtime.isBefore(end)) end = night.plan.bedtime;
+
+    PlannedNight passedAt(DateTime time) {
+      var date = zone.dateAt(time);
+      while (schedule.nightOf(date, zone).wakeTime.isAfter(time)) {
+        date = date.addDays(-1);
+      }
+      return schedule.nightOf(date, zone);
     }
-    var date = zone.dateAt(end);
-    while (schedule.nightOf(date, zone).wakeTime.isAfter(end)) {
-      date = date.addDays(-1);
+
+    var passed = passedAt(now);
+    final latest = passed;
+    for (final Night(:plan) in await _nights.loadUnsettled()) {
+      // Overlapping, because the bedtimes may have changed since it began.
+      if (plan.wakeTime.isAfter(latest.bedtime) &&
+          plan.bedtime.isBefore(latest.wakeTime)) {
+        passed = passedAt(plan.bedtime);
+      }
     }
-    final passed = schedule.nightOf(date, zone);
-    return passed.wakeTime.isAfter(own.wakeTime) ? passed : own;
+    return own != null &&
+            own.wakeTime.isAfter(passed.wakeTime) &&
+            !own.isFromWrongClock(now)
+        ? own
+        : passed;
+  }
+
+  /// Settles the nights up to [last] that still wait, in the inn that is about
+  /// to go. Later they would pull the restored streak back to their own date.
+  /// They stay in the night log. Whatever they earn goes with that inn, so no
+  /// guests have to come.
+  Future<void> _settleUntil(PlannedNight last, DateTime now) async {
+    if (await _inn.load() == null) return;
+    for (final Night(:id, :plan) in await _nights.loadUnsettled()) {
+      if (plan.wakeTime.isAfter(last.wakeTime)) return;
+      await _nights.change(id, (night) => night.closeIfOverdue(now));
+      await GameRepository(_db)
+          .settle(id, now: now, catalog: const [], activeEventIds: const {});
+    }
   }
 }
