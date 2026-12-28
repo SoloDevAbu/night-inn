@@ -7,8 +7,11 @@ import 'package:night_inn/domain/event/seasonal_event.dart';
 import 'package:night_inn/domain/guest/arrival_rules.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/morning/morning_rules.dart';
+import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/quest/quest.dart';
+import 'package:night_inn/domain/streak/streak.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 
 import 'support.dart';
@@ -137,8 +140,12 @@ void main() {
 
     test('a night pays for its score, streak and guests', () {
       final score = NightScore.of(finishedNight());
-      int pay(int streak, List<Guest> arrivals) =>
-          CoinRules.forNight(score: score, streak: streak, arrivals: arrivals);
+      int pay(int streak, List<Guest> arrivals) => CoinRules.forNight(
+        score: score,
+        streak: streak,
+        arrivals: arrivals,
+        inn: newInn(),
+      );
       expect(pay(0, []), 50);
       expect(pay(10, []), 60);
       expect(pay(500, []), 80);
@@ -154,7 +161,46 @@ void main() {
         ),
       );
       expect(score.total, 0);
-      expect(CoinRules.forNight(score: score, streak: 20, arrivals: []), 5);
+      expect(
+        CoinRules.forNight(
+          score: score,
+          streak: 20,
+          arrivals: [],
+          inn: newInn().levelUp(AreaId.lobby),
+        ),
+        5,
+      );
+    });
+
+    test('every upgrade pays a coin on a good night, and only then', () {
+      final upgraded = newInn()
+          .levelUp(AreaId.lobby)
+          .levelUp(AreaId.lobby)
+          .unlock(AreaId.garden)
+          .levelUp(AreaId.garden);
+      expect(CoinRules.comfort(newInn()), 0);
+      expect(CoinRules.comfort(upgraded), 3);
+
+      int extra(Night night) {
+        int coins(Inn inn) => MorningRules.settle(
+          night: night,
+          state: GameState(
+            inn: inn,
+            wallet: Wallet(),
+            streak: Streak(),
+            book: GuestBook(),
+          ),
+          catalog: const [],
+          activeEventIds: const {},
+        )!.coins;
+        return coins(upgraded) - coins(newInn().unlock(AreaId.garden));
+      }
+
+      final rough = finishedNight(asleep: const Duration(hours: 4));
+      expect(NightScore.of(finishedNight()).grade, NightGrade.wonderful);
+      expect(extra(finishedNight()), 3);
+      expect(NightScore.of(rough).grade, NightGrade.rough);
+      expect(extra(rough), 0);
     });
   });
 
