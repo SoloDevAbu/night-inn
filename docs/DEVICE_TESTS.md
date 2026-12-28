@@ -21,6 +21,7 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2B-3-9 | Set an alarm for an hour ahead, set the phone's clock five hours ahead, then back to the right time | The alarm icon comes back, and it rings at the right time | Not run |
 | 2B-3-10 | Set an alarm a few minutes ahead, turn off "Alarms & reminders" for Night Inn in the phone's settings, and open the app a minute after the wake time | The app does not crash. It rings, and its screen can stop the music | Not run |
 | 2B-3-11 | While it rings, end the app with `adb shell am crash com.solodevabu.nightinn` | It rings again within about a minute, and stops for good after "I'm up" | Not run |
+| 2B-3-12 | Open the inn, look at its alarm row, and turn the alarm off and on again in the alarm settings behind it | The row shows the time of the alarm, says that it is off, and shows the time again | Not run |
 | 2B-1-1 | Set a bedtime, tap Open the Inn, swipe Night Inn away from the recent apps, and open it again | The app shows that the inn is open, with the right time to go | Not run |
 | 2B-1-2 | Open the inn, restart the phone, and open Night Inn again | The inn is still open. Closing it in the morning counts the whole night | Not run |
 | 2B-1-3 | Open the inn, change the phone's time zone, and go back to the app | The clock on the screen changes, and the time to go stays the same | Not run |

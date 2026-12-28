@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
@@ -36,12 +37,13 @@ Future<ProviderContainer> sleepContainer(
   SleepSchedule? schedule,
   LocalTimeZone zone = utcZone,
   Night? night,
+  List<Override> overrides = const [],
 }) async {
   final container = await createTestContainer(
     now: clock.call,
     routes: sleepRoutes,
     startup: const [],
-    overrides: [timeZoneProvider.overrideWithValue(zone)],
+    overrides: [timeZoneProvider.overrideWithValue(zone), ...overrides],
   );
   if (schedule != null) {
     await container.read(scheduleRepositoryProvider).save(schedule);
