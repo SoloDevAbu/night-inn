@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:night_inn/data/settings/settings_store.dart';
+
+export 'package:night_inn/data/settings/settings_store.dart';
 
 /// Set at startup.
-final preferencesProvider = Provider<SharedPreferencesWithCache>(
-  (_) => throw StateError('Override preferencesProvider'),
+final settingsStoreProvider = Provider<SettingsStore>(
+  (_) => throw StateError('Override settingsStoreProvider'),
 );
 
 /// A choice that is kept on this phone, such as
@@ -26,32 +28,17 @@ final class SettingNotifier<T extends Object> extends Notifier<T> {
   final String _key;
   final T _defaultValue;
 
-  SharedPreferencesWithCache get _preferences => ref.read(preferencesProvider);
-
   @override
-  T build() {
-    final preferences = ref.watch(preferencesProvider);
-    final saved = switch (_defaultValue) {
-      bool() => preferences.getBool(_key),
-      int() => preferences.getInt(_key),
-      double() => preferences.getDouble(_key),
-      String() => preferences.getString(_key),
-      List<String>() => preferences.getStringList(_key),
-      _ => throw ArgumentError('$_key has a type that cannot be saved'),
-    };
-    return (saved ?? _defaultValue) as T;
-  }
+  T build() => switch (ref.watch(settingsStoreProvider).read(_key)) {
+    null => _defaultValue,
+    // The phone returns a list without the type of its items.
+    final List<Object?> list => List<String>.unmodifiable(list) as T,
+    final value => value as T,
+  };
 
   /// Saves [value], then shows it. Throws if the phone could not save it.
   Future<void> set(T value) async {
-    await switch (value) {
-      final bool value => _preferences.setBool(_key, value),
-      final int value => _preferences.setInt(_key, value),
-      final double value => _preferences.setDouble(_key, value),
-      final String value => _preferences.setString(_key, value),
-      final List<String> value => _preferences.setStringList(_key, value),
-      _ => throw ArgumentError('$_key has a type that cannot be saved'),
-    };
+    await ref.read(settingsStoreProvider).write(_key, value);
     if (ref.mounted) state = value;
   }
 }

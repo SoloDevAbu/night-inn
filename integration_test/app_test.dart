@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:night_inn/features/home/home.dart';
@@ -16,17 +17,30 @@ void main() {
     expect(finder, findsOneWidget);
   }
 
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+  }
+
   testWidgets('the app starts and saves to the phone', (tester) async {
     await app.main();
     await waitFor(tester, find.byType(HomeScreen));
 
+    await tester.ensureVisible(find.text(settingsHomeAction.label));
     await tester.tap(find.text(settingsHomeAction.label));
-    // The name comes from the database, the version from Android.
+    // The name comes from the database.
     await waitFor(tester, find.text('Night Inn'));
-    await waitFor(tester, find.textContaining(RegExp(r'^\d+\.\d+\.\d+ \(')));
 
+    // Other features add rows, so these two may be further down.
+    await scrollTo(tester, find.text('Less motion'));
     await tester.tap(find.text('Less motion'));
     await tester.pump(const Duration(seconds: 1));
+    await scrollTo(tester, find.text('Licenses'));
+    await waitFor(tester, find.textContaining(RegExp(r'^\d+\.\d+\.\d+ \(')));
     expect(tester.takeException(), isNull);
   });
 }

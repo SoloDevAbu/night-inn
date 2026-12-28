@@ -2,18 +2,30 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/features/settings/settings.dart';
 
 import '../../support/app_harness.dart';
 
+/// Only the settings of this feature, so that no other one changes these tests.
+final _routes = [
+  GoRoute(
+    path: '/',
+    builder: (_, _) => const SizedBox(),
+    routes: [
+      settingsRoute([innNameItem, lessMotionItem, versionItem, licensesItem]),
+    ],
+  ),
+];
+
 void main() {
   Future<String?> savedName(ProviderContainer container) async =>
       (await container.read(innRepositoryProvider).load())?.name;
 
   Future<ProviderContainer> openSettings(WidgetTester tester) async {
-    final container = await createTestContainer();
+    final container = await createTestContainer(routes: _routes);
     await pumpApp(tester, container, location: '/settings');
     await tester.pumpAndSettle();
     return container;
@@ -33,7 +45,7 @@ void main() {
   testWidgets('fits a small phone with text at twice the size', (tester) async {
     await pumpApp(
       tester,
-      await createTestContainer(),
+      await createTestContainer(routes: _routes),
       location: '/settings',
       size: const Size(320, 480),
       textScale: 2,
@@ -94,7 +106,7 @@ void main() {
 
     expect(container.read(lessMotionProvider), isTrue);
     expect(
-      container.read(preferencesProvider).getBool('display.less_motion'),
+      container.read(settingsStoreProvider).read('display.less_motion'),
       isTrue,
     );
   });

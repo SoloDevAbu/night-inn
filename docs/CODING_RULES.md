@@ -50,10 +50,12 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 ```
 
 - `homeActions` adds a button to the home screen. `startupProviders` keeps a
-  provider running from the start, for work that no screen triggers.
+  provider running from the start, for work that no screen triggers. It opens a
+  screen with `ref.read(routerProvider).go('/alarm')`.
 - Every screen is a `PixelScreen`, which brings the title and back button.
 - Widget tests use `test/support/app_harness.dart`, which runs the whole app on
-  an empty database and fake plugins.
+  an empty database and fake plugins. Give it only the `routes` under test when
+  taking images, so that other features do not change them.
 - `flutter run --dart-define=FAKE_PLUGINS=true` runs the app on fake plugins.
 
 ## Code

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:night_inn/app/router.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 
 class NightInnApp extends ConsumerWidget {

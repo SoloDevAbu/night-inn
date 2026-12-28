@@ -2,24 +2,38 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/registry.dart';
-import 'package:night_inn/app/router.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
+import 'package:night_inn/features/title/title_screen.dart';
 
 import '../support/app_harness.dart';
 
 void main() {
-  testWidgets('home shows the inn and leads to the settings and back', (
-    tester,
-  ) async {
-    await pumpApp(tester, await createTestContainer());
+  testWidgets('home shows the inn above its menu', (tester) async {
+    final container = await createTestContainer(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const HomeScreen(
+            scene: TitleScreen(),
+            actions: [settingsHomeAction],
+          ),
+        ),
+      ],
+    );
+    await pumpApp(tester, container);
     await expectLater(
       find.byType(HomeScreen),
       matchesGoldenFile('goldens/home.png'),
     );
+  });
 
+  testWidgets('home leads to the settings and back', (tester) async {
+    await pumpApp(tester, await createTestContainer());
+    await tester.ensureVisible(find.text('Settings'));
     await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
     expect(find.text('Your inn'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Back'));
@@ -83,7 +97,7 @@ void main() {
   testWidgets('a full menu with large text still leaves half to the inn', (
     tester,
   ) async {
-    final router = GoRouter(
+    final container = await createTestContainer(
       routes: [
         GoRoute(
           path: '/',
@@ -94,15 +108,7 @@ void main() {
         ),
       ],
     );
-    addTearDown(router.dispose);
-    await pumpApp(
-      tester,
-      await createTestContainer(
-        overrides: [routerProvider.overrideWithValue(router)],
-      ),
-      size: const Size(320, 480),
-      textScale: 2,
-    );
+    await pumpApp(tester, container, size: const Size(320, 480), textScale: 2);
 
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byKey(const Key('scene'))).height, 240);

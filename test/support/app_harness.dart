@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ni_alarm/ni_alarm_fake.dart';
 import 'package:ni_blocking/ni_blocking_fake.dart';
 import 'package:ni_health/ni_health_fake.dart';
@@ -21,9 +22,9 @@ import 'package:night_inn/data/app_folders.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
+import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -36,10 +37,15 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 ///
 /// Time stands still unless [now] moves it. Put anything else that a feature
 /// adds in [overrides].
+///
+/// Pass [routes] to show only the screens under test. Take images that way, or
+/// they change whenever another feature adds something to the app.
 Future<ProviderContainer> createTestContainer({
   DateTime Function()? now,
   Map<String, Object> preferences = const {},
   List<Override> overrides = const [],
+  List<RouteBase>? routes,
+  List<ProviderListenable<Object?>>? startup,
 }) async {
   final clock = now ?? () => DateTime.utc(2026, 12, 28, 16);
   SharedPreferencesAsyncPlatform.instance =
@@ -51,9 +57,7 @@ Future<ProviderContainer> createTestContainer({
     buildNumber: '1',
     buildSignature: '',
   );
-  final savedPreferences = await SharedPreferencesWithCache.create(
-    cacheOptions: const SharedPreferencesWithCacheOptions(),
-  );
+  final settings = await SettingsStore.open();
   // Without this, Drift leaves a timer behind that fails widget tests.
   final db = AppDatabase(
     DatabaseConnection(
@@ -64,25 +68,31 @@ Future<ProviderContainer> createTestContainer({
   addTearDown(db.close);
 
   var ids = 0;
-  final container = createAppContainer([
-    appFoldersProvider.overrideWithValue(
-      AppFolders(Directory('/no/such/folder')),
-    ),
-    preferencesProvider.overrideWithValue(savedPreferences),
-    databaseProvider.overrideWithValue(db),
-    clockProvider.overrideWithValue(clock),
-    newIdProvider.overrideWithValue(() => 'id-${++ids}'),
-    newSeedProvider.overrideWithValue(() => 7),
-    ambientPlayerProvider.overrideWithValue(FakeAmbientPlayer(now: clock)),
-    appBlockerProvider.overrideWithValue(FakeAppBlocker(now: clock)),
-    gentleAlarmProvider.overrideWithValue(FakeGentleAlarm(now: clock)),
-    innWidgetProvider.overrideWithValue(FakeInnWidget(now: clock)),
-    nightRecorderProvider.overrideWithValue(FakeNightRecorder(now: clock)),
-    revealExporterProvider.overrideWithValue(FakeRevealExporter()),
-    sleepHealthProvider.overrideWithValue(FakeSleepHealth()),
-    speechToTextProvider.overrideWithValue(FakeSpeechToText()),
-    ...overrides,
-  ]);
+  final container = createAppContainer(
+    [
+      appFoldersProvider.overrideWithValue(
+        AppFolders(Directory('/no/such/folder')),
+      ),
+      settingsStoreProvider.overrideWithValue(settings),
+      databaseProvider.overrideWithValue(db),
+      clockProvider.overrideWithValue(clock),
+      newIdProvider.overrideWithValue(() => 'id-${++ids}'),
+      newSeedProvider.overrideWithValue(() => 7),
+      ambientPlayerProvider.overrideWithValue(FakeAmbientPlayer(now: clock)),
+      appBlockerProvider.overrideWithValue(FakeAppBlocker(now: clock)),
+      gentleAlarmProvider.overrideWithValue(FakeGentleAlarm(now: clock)),
+      innWidgetProvider.overrideWithValue(FakeInnWidget(now: clock)),
+      nightRecorderProvider.overrideWithValue(FakeNightRecorder(now: clock)),
+      revealExporterProvider.overrideWithValue(FakeRevealExporter()),
+      sleepHealthProvider.overrideWithValue(FakeSleepHealth()),
+      speechToTextProvider.overrideWithValue(FakeSpeechToText()),
+      ...overrides,
+    ],
+    createRouter: routes == null
+        ? createAppRouter
+        : () => GoRouter(routes: routes),
+    startup: startup,
+  );
   addTearDown(container.dispose);
   return container;
 }
