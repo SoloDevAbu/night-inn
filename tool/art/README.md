@@ -19,9 +19,9 @@ The inn is a side-view cutaway. A room is 160x96 pixels, which is 10x6 tiles of
 Tower, bedrooms, lobby and basement are stacked. The kitchen is right of the
 lobby and the garden right of the kitchen.
 
-Draw a room in this order: `back`, the `back` of its damage, decorations,
-`lights` after any darkening for the night, guests, `front`, the `front` of its
-damage.
+Draw a room in this order: `back`, the `back` of its damage, `lights`,
+decorations, guests, `front`, the `front` of its damage. Darken the room for the
+night before you draw the `lights`.
 
 ### `rooms.json`
 
@@ -38,8 +38,9 @@ damage.
 - The lobby's right side, both sides of the kitchen and the garden's left side
   are open.
 - Beds are centered on x = 24, 64 and 104. Draw sleepers, then the front, then
-  anyone who walks past, because the front of the bedrooms only covers sleepers. A sleeper's frame
-  stands on y = 88 like everyone else's, so its top row is y = 56.
+  anyone who walks past, because the front of the bedrooms only covers sleepers. The top row of
+  a sleeper's frame is y = 55, one higher than for someone standing, or else
+  their feet show below the blanket.
 - The innkeeper's place is behind the desk, centered on x = 82.
 
 ### `exterior.json`
