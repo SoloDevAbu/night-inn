@@ -42,7 +42,7 @@ at night and monsters wreck it. Android first, offline first.
 | 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3), [#6](https://github.com/SoloDevAbu/night-inn/pull/6) |
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
 | 1E App shell and dependencies | done | [#9](https://github.com/SoloDevAbu/night-inn/pull/9) |
-| 2A-1 Blocking engine | next | |
+| 2A-1 Blocking engine | done | [#23](https://github.com/SoloDevAbu/night-inn/pull/23) |
 | 2A-2 App picker, block screen, emergency unlock | done | [#12](https://github.com/SoloDevAbu/night-inn/pull/12) |
 | 2B-1 Sleep session and Open the Inn | done | [#16](https://github.com/SoloDevAbu/night-inn/pull/16) |
 | 2B-2 Night recording and sound detection | next | |
