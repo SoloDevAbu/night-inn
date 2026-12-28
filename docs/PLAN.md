@@ -44,7 +44,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2A-1 Blocking engine | next | |
 | 2A-2 App picker, block screen, emergency unlock | next | |
 | 2B-1 Sleep session and Open the Inn | next | |
-| 2B-2 Night recording and sound detection | done | [#PR](https://github.com/SoloDevAbu/night-inn/pull/PR) |
+| 2B-2 Night recording and sound detection | done | [#20](https://github.com/SoloDevAbu/night-inn/pull/20) |
 | 2B-3 Gentle alarm | next | |
 | 2B-4 Rain and fireplace sounds | next | |
 | 2B-5 Health Connect | next | |
