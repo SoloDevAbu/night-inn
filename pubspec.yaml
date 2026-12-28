@@ -57,6 +57,7 @@ dev_dependencies:
 
 flutter:
   assets:
+    - assets/blocking/closed_inn.png
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
   fonts:

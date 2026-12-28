@@ -10,3 +10,4 @@ merged.
 | Jersey 10 font, `assets/fonts/Jersey10-Regular.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/jersey10), The Soft Type Project Authors | SIL Open Font License 1.1, `assets/fonts/OFL-Jersey10.txt` |
 | VT323 font, `assets/fonts/VT323-Regular.ttf` | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/vt323), The VT323 Project Authors | SIL Open Font License 1.1, `assets/fonts/OFL-VT323.txt` |
 | Interface icons and controls, `lib/design/` | Drawn in code for this project | Original |
+| Block screen picture, `assets/blocking/closed_inn.png` | Drawn in code for this project, in `test/features/blocking/closed_inn_test.dart` | Original |

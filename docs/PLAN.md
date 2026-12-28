@@ -123,7 +123,7 @@ All four tracks run at the same time once Phase 1 is done.
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
 | 2A-1 | 1E | `packages/ni_blocking/` | Usage access plus overlay from a foreground service, only while a night is active. Survives reboot and process death. Never blocks the phone, emergency calls, settings, the launcher or Night Inn. No accessibility service. Emergency unlock is handled natively, so it works if Flutter does not |
-| 2A-2 | 1E | `lib/features/blocking/` | App picker with search, block screen content, emergency unlock, and an attempt log kept on the phone |
+| 2A-2 | 1E | `lib/features/blocking/`, `assets/blocking/` | App picker with search, block screen content, emergency unlock, and an attempt log kept on the phone |
 
 ### 2B Night
 
