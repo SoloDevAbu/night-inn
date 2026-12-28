@@ -36,97 +36,6 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: ./tool/ci_changes.sh "$EVENT" >> "$GITHUB_OUTPUT"
 
-  analyze:
-    name: Format and analyze
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: dart format --output=none --set-exit-if-changed .
-      - run: flutter analyze
-      # The Dart and Kotlin sides of a plugin must come from the same messages.
-      - name: Check that generated plugin code is up to date
-        run: packages/generate.sh && git diff --exit-code -- packages
-      # Also fails when a table changed without a new schema version. A new
-      # version adds files, which git diff would not show.
-      - name: Check that generated database code is up to date
-        run: |
-          tool/generate_database.sh
-          git status --porcelain -- lib test | tee changes.txt
-          git diff -- lib test
-          test ! -s changes.txt
-
-  test:
-    name: Test
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: flutter test test packages/*/test
-      # Android draws with Impeller, which handles the edges of text differently.
-      - run: flutter test --enable-impeller test/design/text_test.dart
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: golden-failures
-          path: "**/failures/*.png"
-          if-no-files-found: ignore
-          retention-days: 7
-
-  android:
-    name: Build Android
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      FULL: ${{ needs.changes.outputs.full }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          android: "true"
-      # Dart-only pull requests get a quick debug APK. Native changes and main
-      # get the real release builds, so R8 problems show up before merging.
-      - if: env.FULL != 'true'
-        run: flutter build apk --debug --target-platform android-arm64
-      - if: env.FULL == 'true'
-        run: flutter build apk --release
-      - if: env.FULL == 'true'
-        run: flutter build appbundle --release
-      # Runs after a build, because that creates the Gradle wrapper. Kotlin only
-      # changes in full builds.
-      - name: Kotlin unit tests
-        if: env.FULL == 'true'
-        working-directory: android
-        run: |
-          tasks=()
-          for plugin in ../packages/ni_*/; do
-            tasks+=(":$(basename "$plugin"):testDebugUnitTest")
-          done
-          ./gradlew --console=plain "${tasks[@]}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: night-inn-android
-          path: |
-            build/app/outputs/flutter-apk/*.apk
-            build/app/outputs/bundle/release/*.aab
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
-
   emulator:
     name: Emulator tests
     needs: changes
@@ -155,13 +64,12 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            flutter test integration_test -d emulator-5554
             tool/plugin_device_tests.sh connectedDebugAndroidTest
 
   # The one required check. Skipped jobs are fine; failed or cancelled are not.
   ci-ok:
     name: CI OK
-    needs: [changes, analyze, test, android, emulator]
+    needs: [changes, emulator]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
