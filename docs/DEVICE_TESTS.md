@@ -19,3 +19,21 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2B-5-7 | On Android 9 to 13 without Health Connect, open the screen and tap "Get Health Connect", install it, come back and turn on both switches | The store opens. Both permissions can be given and work | Not run |
 | 2B-5-8 | Turn on both switches, take both permissions back in Health Connect and return. Finish a night. Then allow both again in Health Connect and return | Both switches go off and stay off, the other sleep is gone, and the night is not written. Turning a switch on again works | Not run |
 | 2B-5-9 | Delete one of Night Inn's nights in Health Connect itself, then close and reopen Night Inn | The night does not come back | Not run |
+| 2A-2-1 | Once 2A-1 is merged, open Blocked apps, then Apps to block, and scroll through the whole list | Every app has its own name and a chunky pixel icon, scrolling is smooth, and phone, settings and launcher are missing | Not run |
+| 2A-2-2 | Choose an app, go back, tap Usage access and allow it, return to Night Inn, then do the same for Show over other apps | Each row disappears after you return with it allowed | Not run |
+| 2A-2-3 | Once 2A-1 and 2B-1 are merged, open the inn, close Night Inn from the recent apps, open the chosen app twice, tap the emergency unlock, then open Night Inn and look at Blocked apps and the Night log | The apps stay open, both attempts and the unlock are listed with the right times | Not run |
+| 2B-4-1 | Open Sounds, press Play, and listen on the phone and with headphones for two minutes while moving both sliders | Rain and fire sound natural and restful, with no click, gap or sudden change | Not run |
+| 2B-4-2 | Set the timer to 15 min, press Play, turn the screen off and leave the phone alone | The sounds go on with the screen off, fade out during the last 30 seconds and stop on time | Not run |
+| 2B-4-3 | While sounds play, swipe Night Inn away, then use the stop button in the notification shade and, on a second try, on the lock screen | The sounds go on without the app, and either button stops them | Not run |
+| 2B-4-4 | While sounds play, take a phone call and hang up. Then start music in another app | The sounds pause for the call and come back after it, and stop for good when the music starts | Not run |
+| 2B-4-5 | While sounds play through headphones, unplug or disconnect them | The sounds stop instead of moving to the phone's speaker | Not run |
+| 2B-4-6 | Play sounds with the timer off for a whole night, unplugged | They still play in the morning. Note how much battery Night Inn used | Not run |
+| 2D-4-1 | Needs the PostHog and Sentry keys. Under Settings, Privacy, switch on both kinds of sharing, then close and reopen the app | PostHog shows an `app_opened` event with no phone model, language, place or IP address | Not run |
+| 2D-4-2 | Switch both off again, then close and reopen the app | No new event arrives in PostHog | Not run |
+| 2B-1-1 | Set a bedtime, tap Open the Inn, swipe Night Inn away from the recent apps, and open it again | The app shows that the inn is open, with the right time to go | Not run |
+| 2B-1-2 | Open the inn, restart the phone, and open Night Inn again | The inn is still open. Closing it in the morning counts the whole night | Not run |
+| 2B-1-3 | Open the inn, change the phone's time zone, and go back to the app | The clock on the screen changes, and the time to go stays the same | Not run |
+| 2B-1-4 | With 2B-3 merged: open the inn, let the alarm ring on the lock screen, and stop it there | Night Inn opens with the morning result, and blocked apps open again | Not run |
+| 2C-2-1 | Open the app, then drag, swipe and pinch the inn, tap a room, and tap it again | The view follows the fingers without stutter, glides on after a swipe, moves close to the room and back, and pixels stay sharp at every zoom | Not run |
+| 2C-2-2 | Open the app by day and again after 21:00 | By day the sky is bright. At night it is dark with stars, the lamps glow and up to three guests sleep in the beds | Not run |
+| 2C-2-3 | Leave the inn open on the home screen for 10 minutes, then look at the battery use of Night Inn | The phone stays cool and the scene keeps moving | Not run |

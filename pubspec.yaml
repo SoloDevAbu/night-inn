@@ -57,8 +57,11 @@ dev_dependencies:
 
 flutter:
   assets:
+    - assets/audio/ambient/
+    - assets/blocking/closed_inn.png
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
+    - assets/sprites/
   fonts:
     - family: Jersey10
       fonts:
