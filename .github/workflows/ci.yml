@@ -9,10 +9,13 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. Every commit on main
-# gets its own group, so none of them is ever skipped.
+# A new push to a pull request cancels its older run, and so does closing it
+# (cancel-closed.yml). On main, the run that is going finishes and only the last
+# one to arrive waits behind it. That one checks everything, so it covers the
+# commits in between, whose runs are cancelled. A run started again gets a group
+# of its own, or it would push the newest commit out of the queue.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number || github.run_attempt > 1 && github.run_id || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -26,7 +29,7 @@ jobs:
       supabase: ${{ steps.diff.outputs.supabase }}
     steps:
       # Depth 2 includes the first parent: the base branch for a pull request's
-      # merge commit, or the previous commit on main.
+      # merge commit. Runs on main check everything and don't compare.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2

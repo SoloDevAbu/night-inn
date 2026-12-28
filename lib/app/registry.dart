@@ -13,11 +13,13 @@ import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
+import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/progress/progress.dart';
+import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
@@ -29,6 +31,9 @@ final List<RouteBase> featureRoutes = [
   blockingRoute,
   guestsRoute,
   settingsRoute(settingsItems),
+  recordingRoute,
+  alarmRoute,
+  ringingRoute,
   soundsRoute,
   nightRoute,
   bedtimesRoute,
@@ -54,6 +59,7 @@ final List<HomeAction> homeActions = [
 final List<SettingsItem> settingsItems = [
   // One on each line.
   innNameItem,
+  alarmItem,
   shareUsageItem,
   shareCrashesItem,
   bedtimesItem,
@@ -61,6 +67,7 @@ final List<SettingsItem> settingsItems = [
   versionItem,
   licensesItem,
   accountItem,
+  recordingItem,
 ];
 
 /// What must run from the start, even if no screen uses it, such as ending the
@@ -69,6 +76,10 @@ final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   telemetryProvider, // First, to see the errors of the others.
   firstInnProvider,
+  nightRecordingProvider,
+  recordingLicensesProvider,
+  alarmKeeperProvider,
+  ringingPresenterProvider,
   nightBlockingProvider,
   nightKeeperProvider,
   accountKeeperProvider,

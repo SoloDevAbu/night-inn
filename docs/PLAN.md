@@ -45,8 +45,8 @@ at night and monsters wreck it. Android first, offline first.
 | 2A-1 Blocking engine | done | [#23](https://github.com/SoloDevAbu/night-inn/pull/23) |
 | 2A-2 App picker, block screen, emergency unlock | done | [#12](https://github.com/SoloDevAbu/night-inn/pull/12) |
 | 2B-1 Sleep session and Open the Inn | done | [#16](https://github.com/SoloDevAbu/night-inn/pull/16) |
-| 2B-2 Night recording and sound detection | next | |
-| 2B-3 Gentle alarm | next | |
+| 2B-2 Night recording and sound detection | done | [#20](https://github.com/SoloDevAbu/night-inn/pull/20) |
+| 2B-3 Gentle alarm | done | [#21](https://github.com/SoloDevAbu/night-inn/pull/21) |
 | 2B-4 Rain and fireplace sounds | done | [#15](https://github.com/SoloDevAbu/night-inn/pull/15) |
 | 2B-5 Health Connect | next | |
 | 2B-6 Streaks and weekly progress | done | [#25](https://github.com/SoloDevAbu/night-inn/pull/25) |
@@ -57,10 +57,10 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-5 Good nights pay off | next | |
 | 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
 | 2D-2 Sign-in and sync | done | [#28](https://github.com/SoloDevAbu/night-inn/pull/28) |
-| 2D-3 Morning story function | next | |
+| 2D-3 Morning story function | done | [#27](https://github.com/SoloDevAbu/night-inn/pull/27) |
 | 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | | |
-| 3B-1 Sleep talk to text | | |
+| 3B-1 Sleep talk to text | next | |
 | 3B-2 Speech bubbles and morning story | | |
 | 3C-1 Friends, visits, gifts, pranks | | |
 | 3C-2 Shared inn and group challenges | | |

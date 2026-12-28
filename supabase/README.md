@@ -30,6 +30,58 @@ supabase start      # Everything, including sign-in and the API
   back. Test what must be denied, with the exact error, so that a test cannot
   pass for the wrong reason.
 
+## Edge Functions
+
+Each folder in `functions/` is one function, with its own `deno.json` and
+`deno.lock`. CI runs its two tasks, for which you need
+[Deno](https://docs.deno.com/runtime/):
+
+```sh
+cd supabase/functions/morning_story
+deno task test              # Format, lint, types and unit tests
+deno task test:local-stack  # On the local Supabase, with a stand-in for the AI
+```
+
+The second one needs this in `supabase/functions/.env`, which Git ignores,
+before `supabase start`, and `API_URL` and `PUBLISHABLE_KEY` from
+`supabase status --output env` in the environment:
+
+```sh
+ANTHROPIC_API_KEY=fake
+ANTHROPIC_BASE_URL=http://host.docker.internal:8787
+```
+
+On the hosted platform, `auth: "user"` only accepts sign-ins signed with an
+asymmetric key such as `ES256`. With the legacy `HS256` key every call gets status
+401, and the local stack does not show it.
+
+### morning_story
+
+`POST` the stats of one settled night as a signed-in user. `stats.ts` lists the
+fields and their limits. They are all required, and anything else is refused with
+status 400, so clamp large numbers before sending.
+
+```json
+{"grade": "good", "minutesAsleep": 431, "minutesPlanned": 480, "minutesLate": 12, "slips": 1, "streak": 4}
+```
+
+The answer is `{"story": "...", "source": "ai"}`. The source is `prewritten` if
+there is no AI key, a limit is reached, or the AI fails or takes longer than 15
+seconds. Nothing is stored, so asking again gives another story and counts as
+another use. Keep the story on the phone.
+
+Claude gets the stats and a random detail, such as "a lost umbrella", but nothing
+that says whose night it was. The function logs neither stats nor stories.
+The default model requires that Anthropic keeps requests for 30 days.
+
+| Secret | Meaning | If missing |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | Key for the Claude API | Every story is prewritten |
+| `MORNING_STORY_DAILY_LIMIT` | AI stories per day for all users together | 200 |
+| `MORNING_STORY_MODEL` | Claude model | `claude-opus-5-6` |
+
+Each user gets at most 3 AI stories per day.
+
 ## Who writes what
 
 | Tables | Written by |
