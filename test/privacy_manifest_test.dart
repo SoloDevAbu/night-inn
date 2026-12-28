@@ -37,4 +37,18 @@ void main() {
       }
     }
   });
+
+  test('PostHog waits until the app has set up its filter', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(
+      manifest,
+      matches(
+        RegExp(
+          r'PostHogFlutterInitializer"\s+tools:node="remove"[\s\S]*'
+          r'com\.posthog\.posthog\.AUTO_INIT"\s+android:value="false"',
+        ),
+      ),
+    );
+  });
 }

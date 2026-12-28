@@ -1,7 +1,3 @@
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:night_inn/app/night_inn_app.dart';
+import 'package:night_inn/app/start.dart';
 
-void main() {
-  runApp(const ProviderScope(child: NightInnApp()));
-}
+Future<void> main() => startNightInn();

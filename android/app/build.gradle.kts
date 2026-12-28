@@ -42,6 +42,19 @@ kotlin {
     }
 }
 
+// Night Inn is not in Amazon's store, so leave out its SDK, which RevenueCat adds.
+configurations.configureEach {
+    exclude(group = "com.revenuecat.purchases", module = "purchases-hybrid-common-store-amazon")
+}
+
+dependencies {
+    // posthog_flutter accepts any 4.x, so every build could get another one.
+    // When that package is upgraded, check whether this version still fits.
+    implementation("com.posthog:posthog-android") {
+        version { strictly("4.7.0") }
+    }
+}
+
 flutter {
     source = "../.."
 }

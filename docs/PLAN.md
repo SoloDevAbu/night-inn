@@ -23,7 +23,8 @@ at night and monsters wreck it. Android first, offline first.
 | File | Rule |
 | --- | --- |
 | `pubspec.yaml`, `pubspec.lock` | 1E adds every dependency that the app needs in Phases 2 and 3. Native plugins declare their own in `packages/ni_*/`. 1D adds the workspace entries and the plugins themselves, and 1B may add its Drift dependencies. A later dependency gets its own small pull request, merged first. Each task adds the asset folders it owns to the `assets` list itself, in alphabetical order |
-| `lib/app/` | 1E owns it. Later tasks add one line to the route or provider list |
+| `lib/app/` | 1E owns it. Later tasks add one line to the lists in `registry.dart`, which Git merges without conflicts. 2C-2 also puts its inn on the home screen in `router.dart` |
+| `lib/data/providers.dart`, `lib/features/native/`, `lib/features/home/`, `lib/design/`, `test/support/` | Shared by all features. Change them in a small pull request of their own, merged first |
 | `lib/data/db/` | 1B creates all tables. A later schema change is its own small pull request with a migration and a migration test |
 | `android/app/` | 1E makes the host app changes that Phases 2 and 3 need, starting with the `INTERNET` permission, and 5F owns release signing. All other permissions and services go in each plugin's manifest. A later host change is its own small pull request |
 | `.github/`, `tool/ci_changes.sh` | 0 and 5A. 2D-1 adds `supabase.yml` as a reusable workflow, calls it from `ci.yml` when the `supabase` output is true, and adds it to the `needs` of `ci-ok`, so its failures block merging |
@@ -39,24 +40,24 @@ at night and monsters wreck it. Android first, offline first.
 | 1B Database | done | [#7](https://github.com/SoloDevAbu/night-inn/pull/7) |
 | 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3), [#6](https://github.com/SoloDevAbu/night-inn/pull/6) |
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
-| 1E App shell and dependencies | next | |
-| 2A-1 Blocking engine | | |
-| 2A-2 App picker, block screen, emergency unlock | | |
-| 2B-1 Sleep session and Open the Inn | | |
-| 2B-2 Night recording and sound detection | | |
-| 2B-3 Gentle alarm | | |
-| 2B-4 Rain and fireplace sounds | | |
-| 2B-5 Health Connect | | |
+| 1E App shell and dependencies | done | [#9](https://github.com/SoloDevAbu/night-inn/pull/9) |
+| 2A-1 Blocking engine | next | |
+| 2A-2 App picker, block screen, emergency unlock | next | |
+| 2B-1 Sleep session and Open the Inn | next | |
+| 2B-2 Night recording and sound detection | next | |
+| 2B-3 Gentle alarm | next | |
+| 2B-4 Rain and fireplace sounds | next | |
+| 2B-5 Health Connect | next | |
 | 2B-6 Streaks and weekly progress | | |
-| 2C-1 Sprites and art pipeline | | |
-| 2C-2 Inn scene | | |
-| 2C-3 Guests and stories | | |
+| 2C-1 Sprites and art pipeline | next | |
+| 2C-2 Inn scene | next | |
+| 2C-3 Guests and stories | next | |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | | |
 | 2C-5 Good nights pay off | | |
-| 2D-1 Schema and row level security | | |
+| 2D-1 Schema and row level security | next | |
 | 2D-2 Sign-in and sync | | |
 | 2D-3 Morning story function | | |
-| 2D-4 Analytics and crash reports | | |
+| 2D-4 Analytics and crash reports | next | |
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | | |
 | 3B-2 Speech bubbles and morning story | | |
@@ -109,7 +110,7 @@ Flutter app, CI, coding rules and this plan.
 | 1B | 1A | `lib/data/` | Drift tables, DAOs and repositories for all 1A models, one file per area. Exported schema and migration tests. Deleting recordings removes rows and files. An outbox table for sync |
 | 1C | 0 | `lib/design/`, `lib/features/title/`, `assets/fonts/` | Licensed pixel font, palette, button, panel, dialog, list, slider, switch, time picker, progress bar, toast, text field, and sprite sheet loader. Golden tests, 48 dp targets, checked contrast |
 | 1D | 0 | `packages/` | A pub workspace with `ni_blocking`, `ni_night`, `ni_alarm`, `ni_sounds`, `ni_health`, `ni_speech`, `ni_widget` and `ni_media`. Each has a Dart interface, a scriptable fake, contract tests and a minimal Kotlin side that builds. Kotlin unit tests run in the Android CI job |
-| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. Startup calls `registerFontLicenses()`. The release manifest has `INTERNET`. Release build still passes |
+| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/data/providers.dart`, `lib/data/app_folders.dart`, `lib/data/settings/`, `lib/features/home/`, `lib/features/native/`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. Startup calls `registerFontLicenses()`. The release manifest has `INTERNET`. Release build still passes |
 
 1D may add the plugin test steps to `ci.yml`.
 
