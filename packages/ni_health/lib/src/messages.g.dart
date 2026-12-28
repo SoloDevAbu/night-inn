@@ -119,12 +119,102 @@ enum HealthProblem {
   failed,
 }
 
+class PermissionsMessage {
+  PermissionsMessage({required this.granted, this.problem});
+
+  List<HealthPermission> granted;
+
+  HealthProblem? problem;
+
+  List<Object?> _toList() {
+    return <Object?>[granted, problem];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PermissionsMessage decode(Object result) {
+    result as List<Object?>;
+    return PermissionsMessage(
+      granted: (result[0]! as List<Object?>).cast<HealthPermission>(),
+      problem: result[1] as HealthProblem?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PermissionsMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(granted, other.granted) &&
+        _deepEquals(problem, other.problem);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PermissionsMessage(granted: $granted, problem: $problem)';
+  }
+}
+
+class AwakeMessage {
+  AwakeMessage({required this.startMs, required this.endMs});
+
+  int startMs;
+
+  int endMs;
+
+  List<Object?> _toList() {
+    return <Object?>[startMs, endMs];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AwakeMessage decode(Object result) {
+    result as List<Object?>;
+    return AwakeMessage(startMs: result[0]! as int, endMs: result[1]! as int);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AwakeMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(startMs, other.startMs) &&
+        _deepEquals(endMs, other.endMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AwakeMessage(startMs: $startMs, endMs: $endMs)';
+  }
+}
+
 class SessionMessage {
   SessionMessage({
     required this.id,
     required this.startMs,
     required this.endMs,
     required this.fromNightInn,
+    required this.awake,
     this.startOffsetMinutes,
     this.endOffsetMinutes,
   });
@@ -137,6 +227,8 @@ class SessionMessage {
 
   bool fromNightInn;
 
+  List<AwakeMessage> awake;
+
   int? startOffsetMinutes;
 
   int? endOffsetMinutes;
@@ -147,6 +239,7 @@ class SessionMessage {
       startMs,
       endMs,
       fromNightInn,
+      awake,
       startOffsetMinutes,
       endOffsetMinutes,
     ];
@@ -163,8 +256,9 @@ class SessionMessage {
       startMs: result[1]! as int,
       endMs: result[2]! as int,
       fromNightInn: result[3]! as bool,
-      startOffsetMinutes: result[4] as int?,
-      endOffsetMinutes: result[5] as int?,
+      awake: (result[4]! as List<Object?>).cast<AwakeMessage>(),
+      startOffsetMinutes: result[5] as int?,
+      endOffsetMinutes: result[6] as int?,
     );
   }
 
@@ -181,6 +275,7 @@ class SessionMessage {
         _deepEquals(startMs, other.startMs) &&
         _deepEquals(endMs, other.endMs) &&
         _deepEquals(fromNightInn, other.fromNightInn) &&
+        _deepEquals(awake, other.awake) &&
         _deepEquals(startOffsetMinutes, other.startOffsetMinutes) &&
         _deepEquals(endOffsetMinutes, other.endOffsetMinutes);
   }
@@ -191,7 +286,7 @@ class SessionMessage {
 
   @override
   String toString() {
-    return 'SessionMessage(id: $id, startMs: $startMs, endMs: $endMs, fromNightInn: $fromNightInn, startOffsetMinutes: $startOffsetMinutes, endOffsetMinutes: $endOffsetMinutes)';
+    return 'SessionMessage(id: $id, startMs: $startMs, endMs: $endMs, fromNightInn: $fromNightInn, awake: $awake, startOffsetMinutes: $startOffsetMinutes, endOffsetMinutes: $endOffsetMinutes)';
   }
 }
 
@@ -257,11 +352,17 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is HealthProblem) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is SessionMessage) {
+    } else if (value is PermissionsMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is ReadMessage) {
+    } else if (value is AwakeMessage) {
       buffer.putUint8(133);
+      writeValue(buffer, value.encode());
+    } else if (value is SessionMessage) {
+      buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    } else if (value is ReadMessage) {
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -281,8 +382,12 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : HealthProblem.values[value];
       case 132:
-        return SessionMessage.decode(readValue(buffer)!);
+        return PermissionsMessage.decode(readValue(buffer)!);
       case 133:
+        return AwakeMessage.decode(readValue(buffer)!);
+      case 134:
+        return SessionMessage.decode(readValue(buffer)!);
+      case 135:
         return ReadMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -343,7 +448,7 @@ class HealthHostApi {
     return pigeonVar_replyValue! as bool;
   }
 
-  Future<List<HealthPermission>> grantedPermissions() async {
+  Future<PermissionsMessage> grantedPermissions() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.ni_health.HealthHostApi.grantedPermissions$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -358,12 +463,34 @@ class HealthHostApi {
       pigeonVar_channelName,
       isNullValid: false,
     );
-    return (pigeonVar_replyValue! as List<Object?>).cast<HealthPermission>();
+    return pigeonVar_replyValue! as PermissionsMessage;
   }
 
-  Future<List<HealthPermission>> requestPermissions() async {
+  Future<PermissionsMessage> requestPermissions(
+    List<HealthPermission> permissions,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.ni_health.HealthHostApi.requestPermissions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[permissions],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as PermissionsMessage;
+  }
+
+  Future<bool> openSettings() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_health.HealthHostApi.openSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -376,7 +503,7 @@ class HealthHostApi {
       pigeonVar_channelName,
       isNullValid: false,
     );
-    return (pigeonVar_replyValue! as List<Object?>).cast<HealthPermission>();
+    return pigeonVar_replyValue! as bool;
   }
 
   Future<ReadMessage> readSleep(int fromMs, int toMs) async {
@@ -419,17 +546,15 @@ class HealthHostApi {
     return pigeonVar_replyValue as HealthProblem?;
   }
 
-  Future<HealthProblem?> deleteSleep(String id) async {
+  Future<HealthProblem?> deleteAllSleep() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.ni_health.HealthHostApi.deleteSleep$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.ni_health.HealthHostApi.deleteAllSleep$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[id],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
       pigeonVar_replyList,

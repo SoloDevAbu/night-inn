@@ -14,12 +14,16 @@ class NativeSleepHealth implements SleepHealth {
   Future<bool> openInstallPage() => _host.openInstallPage();
 
   @override
-  Future<Set<HealthPermission>> grantedPermissions() async =>
-      (await _host.grantedPermissions()).toSet();
+  Future<HealthGrants> grantedPermissions() async =>
+      _grants(await _host.grantedPermissions());
 
   @override
-  Future<Set<HealthPermission>> requestPermissions() async =>
-      (await _host.requestPermissions()).toSet();
+  Future<HealthGrants> requestPermissions(
+    Set<HealthPermission> permissions,
+  ) async => _grants(await _host.requestPermissions(permissions.toList()));
+
+  @override
+  Future<bool> openSettings() => _host.openSettings();
 
   @override
   Future<HealthRead> readSleep(DateTime from, DateTime to) async {
@@ -36,6 +40,10 @@ class NativeSleepHealth implements SleepHealth {
           end: _instant(session.endMs),
           startOffset: _offset(session.startOffsetMinutes),
           endOffset: _offset(session.endOffsetMinutes),
+          awake: [
+            for (final pause in session.awake)
+              (start: _instant(pause.startMs), end: _instant(pause.endMs)),
+          ],
           fromNightInn: session.fromNightInn,
         ),
     ]);
@@ -50,12 +58,24 @@ class NativeSleepHealth implements SleepHealth {
           endMs: session.end.millisecondsSinceEpoch,
           startOffsetMinutes: session.startOffset?.inMinutes,
           endOffsetMinutes: session.endOffset?.inMinutes,
+          awake: [
+            for (final pause in session.awake)
+              AwakeMessage(
+                startMs: pause.start.millisecondsSinceEpoch,
+                endMs: pause.end.millisecondsSinceEpoch,
+              ),
+          ],
           fromNightInn: true,
         ),
       );
 
   @override
-  Future<HealthProblem?> deleteSleep(String id) => _host.deleteSleep(id);
+  Future<HealthProblem?> deleteAllSleep() => _host.deleteAllSleep();
+
+  HealthGrants _grants(PermissionsMessage message) => switch (message.problem) {
+    null => HealthGranted(message.granted.toSet()),
+    final problem => HealthGrantsFailed(problem),
+  };
 
   DateTime _instant(int ms) =>
       DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);

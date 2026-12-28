@@ -18,6 +18,7 @@ import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
+import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/recording/recording.dart';
@@ -30,6 +31,7 @@ import 'package:night_inn/features/telemetry/telemetry.dart';
 final List<RouteBase> featureRoutes = [
   // One on each line.
   blockingRoute,
+  healthRoute,
   guestsRoute,
   settingsRoute(settingsItems),
   recordingRoute,
@@ -64,6 +66,7 @@ final List<SettingsItem> settingsItems = [
   shareUsageItem,
   shareCrashesItem,
   bedtimesItem,
+  healthItem,
   lessMotionItem,
   versionItem,
   licensesItem,
@@ -83,6 +86,8 @@ final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   telemetryProvider, // First, to see the errors of the others.
   firstInnProvider,
+  healthConsentProvider,
+  nightSavingProvider,
   nightRecordingProvider,
   recordingLicensesProvider,
   alarmKeeperProvider,
