@@ -7,6 +7,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
+import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/sleep/sleep_routes.dart';
@@ -51,12 +52,12 @@ final class NightKeeper {
 
   /// Closes a night that the user forgot, and drops one from a wrong clock.
   Future<void> tend() => _inTurn(() async {
-    if (await _tend() case final ended?) await _showMorning(ended);
+    if (await _tend() case final ended?) await _showMorning(ended.id);
   });
 
   Future<void> _start() => _inTurn(() async {
     if (await _tend() case final ended?) {
-      await _showMorning(ended);
+      await _showMorning(ended.id);
     } else if (await _ref.read(nightRepositoryProvider).loadOpen() != null) {
       // The app was killed or the phone restarted during the night.
       _go(nightLocation);
@@ -120,8 +121,10 @@ final class NightKeeper {
     return result;
   }
 
-  Future<void> _showMorning(Night night) async {
-    _go(morningLocation(night.id));
+  Future<void> _showMorning(String nightId) async {
+    // The score needs what happened while the app was not running.
+    await _ref.read(nightBlockingProvider.notifier).sync();
+    _go(morningLocation(nightId));
     await _stopSounds();
   }
 
@@ -155,11 +158,8 @@ final class NightKeeper {
           ? night.close(at)
           : night.closeIfOverdue(now) ?? night.close(at),
     );
-    _go(
-      isAwake || night.canSettle(now)
-          ? morningLocation(nightId)
-          : nightLocation,
-    );
+    if (isAwake || night.canSettle(now)) return await _showMorning(nightId);
+    _go(nightLocation);
     await _stopSounds();
   }
 

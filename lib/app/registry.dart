@@ -10,26 +10,43 @@ library;
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
+import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
+import 'package:night_inn/features/sounds/sounds.dart';
+import 'package:night_inn/features/telemetry/telemetry.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
 final List<RouteBase> featureRoutes = [
   // One on each line.
+  blockingRoute,
+  guestsRoute,
   settingsRoute(settingsItems),
   alarmRoute,
   ringingRoute,
+  soundsRoute,
   nightRoute,
   bedtimesRoute,
   morningRoute,
+  buildRoute,
+  progressRoute,
 ];
 
 /// The buttons on the home screen, in order.
 final List<HomeAction> homeActions = [
   // One on each line.
   nightHomeAction,
+  buildHomeAction,
+  progressHomeAction,
+  blockingHomeAction,
+  guestsHomeAction,
+  soundsHomeAction,
   settingsHomeAction,
 ];
 
@@ -38,6 +55,8 @@ final List<SettingsItem> settingsItems = [
   // One on each line.
   innNameItem,
   alarmItem,
+  shareUsageItem,
+  shareCrashesItem,
   bedtimesItem,
   lessMotionItem,
   versionItem,
@@ -48,8 +67,10 @@ final List<SettingsItem> settingsItems = [
 /// night when the alarm is stopped.
 final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
+  telemetryProvider, // First, to see the errors of the others.
   firstInnProvider,
   alarmKeeperProvider,
   ringingPresenterProvider,
+  nightBlockingProvider,
   nightKeeperProvider,
 ];
