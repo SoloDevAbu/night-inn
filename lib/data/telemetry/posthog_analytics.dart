@@ -3,28 +3,46 @@ import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_service.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
 
+/// The random number that events are counted under, kept on this phone.
+abstract interface class SharingId {
+  /// The saved one, or a new one if there is none.
+  Future<String> load();
+
+  /// Makes the next [load] return a new one.
+  Future<void> forget();
+}
+
+/// PostHog also makes ids of its own. They never leave the phone, because it
+/// links each new one to the last and cannot forget them without a request.
 final class PostHogAnalytics implements TelemetryService<AnalyticsEvent> {
-  const new({required this.projectToken, required this.host});
+  new({required this.projectToken, required this.host, required this.ids});
 
   final String projectToken;
   final String host;
+  final SharingId ids;
+
+  /// Null while stopped.
+  String? _id;
 
   @override
-  Future<void> start() => Posthog().setup(
-    PostHogConfig(projectToken, beforeSend: [keepOnlyAllowed])
-      ..host = host
-      ..personProfiles = PostHogPersonProfiles.never
-      ..disableGeoIp = true
-      // All of these send events or requests of their own, and most of them
-      // skip the filter above.
-      ..captureApplicationLifecycleEvents = false
-      ..preloadFeatureFlags = false
-      ..sendFeatureFlagEvent = false
-      ..sessionReplay = false
-      ..surveys = false
-      ..capturePushNotificationSubscriptions = false
-      ..capturePushNotificationOpened = false,
-  );
+  Future<void> start() async {
+    _id = await ids.load();
+    await Posthog().setup(
+      PostHogConfig(projectToken, beforeSend: [keepOnlyAllowed])
+        ..host = host
+        ..personProfiles = PostHogPersonProfiles.never
+        ..disableGeoIp = true
+        // All of these send events or requests of their own, and most of them
+        // skip the filter above.
+        ..captureApplicationLifecycleEvents = false
+        ..preloadFeatureFlags = false
+        ..sendFeatureFlagEvent = false
+        ..sessionReplay = false
+        ..surveys = false
+        ..capturePushNotificationSubscriptions = false
+        ..capturePushNotificationOpened = false,
+    );
+  }
 
   @override
   Future<void> send(AnalyticsEvent event) =>
@@ -32,9 +50,10 @@ final class PostHogAnalytics implements TelemetryService<AnalyticsEvent> {
 
   @override
   Future<void> stop() async {
-    // A new random id, so that sharing again later starts from nothing.
-    await Posthog().reset();
+    _id = null;
+    // Not reset(): that sends a request with PostHog's old and new id.
     await Posthog().close();
+    await ids.forget();
   }
 
   /// What PostHog adds by itself and may keep. It also adds the phone's model,
@@ -51,9 +70,10 @@ final class PostHogAnalytics implements TelemetryService<AnalyticsEvent> {
   /// Rebuilds [event] from what is allowed. Null drops an event that is not on
   /// the list or has a field or value that is not.
   @visibleForTesting
-  static PostHogEvent? keepOnlyAllowed(PostHogEvent event) {
+  PostHogEvent? keepOnlyAllowed(PostHogEvent event) {
     final allowed = allowedAnalyticsFields[event.event];
-    if (allowed == null) return null;
+    final id = _id;
+    if (allowed == null || id == null) return null;
 
     final kept = <String, Object>{
       // PostHog fills in the sender's address unless there already is one.
@@ -74,7 +94,7 @@ final class PostHogAnalytics implements TelemetryService<AnalyticsEvent> {
       properties: kept,
       options: {'process_person_profile': false},
       uuid: event.uuid,
-      distinctId: event.distinctId,
+      distinctId: id,
       timestamp: event.timestamp,
     );
   }

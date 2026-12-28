@@ -39,18 +39,32 @@ const _addedByAndroid = <String, Object>{
   r'$session_id': '0198',
 };
 
+final class _FakeSharingId implements SharingId {
+  int _count = 1;
+
+  @override
+  Future<String> load() async => 'ours-$_count';
+
+  @override
+  Future<void> forget() async => _count++;
+}
+
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   const channel = MethodChannel('posthog_flutter');
-  const service = PostHogAnalytics(
-    projectToken: 'phc_test',
-    host: 'https://example.com',
-  );
+  late _FakeSharingId ids;
+  late PostHogAnalytics service;
   late List<MethodCall> calls;
 
   setUp(() {
     calls = [];
+    ids = _FakeSharingId();
+    service = PostHogAnalytics(
+      projectToken: 'phc_test',
+      host: 'https://example.com',
+      ids: ids,
+    );
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       if (call.method != 'buildEvent') return null;
@@ -58,7 +72,7 @@ void main() {
       return {
         'event': build['eventName'],
         'uuid': 'uuid-1',
-        'distinctId': 'random-1',
+        'distinctId': 'made-by-posthog',
         'timestamp': 0,
         'properties': {
           ...?build['properties'] as Map<Object?, Object?>?,
@@ -108,6 +122,7 @@ void main() {
 
       final sent = argumentsOf('sendBuiltEvent');
       expect(sent['event'], event.name);
+      expect(sent['distinctId'], 'ours-1');
       expect(sent['properties'], {
         ...event.fields,
         r'$app_version': '0.1.0',
@@ -125,14 +140,29 @@ void main() {
     }, allowedAnalyticsFields.keys.toSet());
   });
 
-  test('stopping forgets the random id', () async {
+  test('sharing again later uses another id', () async {
+    await service.start();
     await service.stop();
-    expect(calls.map((call) => call.method), ['reset', 'close']);
+    // reset() would send a request that links the old id to the new one.
+    expect(calls.map((call) => call.method), ['setup', 'close']);
+
+    await service.start();
+    await service.send(const AnalyticsEvent.appOpened());
+    expect(argumentsOf('sendBuiltEvent')['distinctId'], 'ours-2');
+  });
+
+  test('an event that comes after stopping is dropped', () async {
+    await service.start();
+    await service.stop();
+    await service.send(const AnalyticsEvent.appOpened());
+    expect(calls.map((call) => call.method), isNot(contains('sendBuiltEvent')));
   });
 
   group('refuses', () {
+    setUp(() => service.start());
+
     PostHogEvent? filter(String name, [Map<String, Object>? properties]) =>
-        PostHogAnalytics.keepOnlyAllowed(
+        service.keepOnlyAllowed(
           PostHogEvent(event: name, properties: properties),
         );
 
@@ -181,7 +211,7 @@ void main() {
     });
 
     test('facts about the person', () {
-      final event = PostHogAnalytics.keepOnlyAllowed(
+      final event = service.keepOnlyAllowed(
         PostHogEvent(
           event: 'app_opened',
           properties: {},

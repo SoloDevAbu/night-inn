@@ -5,7 +5,7 @@ abstract interface class TelemetryService<T> {
 
   Future<void> send(T item);
 
-  /// Forgets who the user was, as far as the service had a random id for them.
+  /// Sends nothing more, and forgets the random id if the service had one.
   Future<void> stop();
 }
 

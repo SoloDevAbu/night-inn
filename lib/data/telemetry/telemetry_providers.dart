@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/error_hooks.dart';
@@ -22,10 +25,38 @@ const _postHogHost = String.fromEnvironment(
 );
 const _sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
+/// Empty until the user shares usage, and again once they stop.
+final NotifierProvider<SettingNotifier<String>, String> sharingIdProvider =
+    settingProvider('telemetry.id', '');
+
+final class _SavedSharingId implements SharingId {
+  const new(this._ref);
+
+  final Ref _ref;
+
+  @override
+  Future<String> load() async {
+    final saved = _ref.read(sharingIdProvider);
+    if (saved.isNotEmpty) return saved;
+    final id = _ref.read(newIdProvider)();
+    await _ref.read(sharingIdProvider.notifier).set(id);
+    return id;
+  }
+
+  @override
+  Future<void> forget() => _ref.read(sharingIdProvider.notifier).set('');
+}
+
+final savedSharingIdProvider = Provider<SharingId>(_SavedSharingId.new);
+
 final analyticsServiceProvider = Provider<TelemetryService<AnalyticsEvent>>(
-  (_) => _postHogKey.isEmpty
+  (ref) => _postHogKey.isEmpty
       ? const MissingTelemetryService()
-      : const PostHogAnalytics(projectToken: _postHogKey, host: _postHogHost),
+      : PostHogAnalytics(
+          projectToken: _postHogKey,
+          host: _postHogHost,
+          ids: ref.watch(savedSharingIdProvider),
+        ),
 );
 
 final crashServiceProvider = Provider<TelemetryService<CrashReport>>(
@@ -49,12 +80,16 @@ final telemetryProvider = Provider<Telemetry>((ref) {
     ..onDispose(hooks.remove)
     ..listen(shareCrashesProvider, fireImmediately: true, (_, on) {
       telemetry.shareCrashes(on: on);
-      on ? hooks.install() : hooks.remove();
+      if (on) hooks.install();
     })
     ..listen(
       shareUsageProvider,
       fireImmediately: true,
       (_, on) => telemetry.shareUsage(on: on),
     );
+  if (!ref.read(shareUsageProvider) && ref.read(sharingIdProvider).isNotEmpty) {
+    // The app was killed between saving the no and forgetting the id.
+    unawaited(ref.read(savedSharingIdProvider).forget());
+  }
   return telemetry..track(const AnalyticsEvent.appOpened());
 });

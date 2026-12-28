@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/error_hooks.dart';
 import 'package:night_inn/data/telemetry/telemetry.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/data/telemetry/telemetry_service.dart';
@@ -94,18 +96,99 @@ void main() {
     },
   );
 
-  test('switching crash reports off gives the handlers back', () async {
+  test('switched off, errors are no longer reported', () async {
+    final container = await start(preferences: {'telemetry.crashes': true});
+    await container.read(shareCrashesProvider.notifier).set(false);
+    raise(StateError('x'));
+    await container.read(telemetryProvider).idle;
+    expect(crashes.sent, isEmpty);
+  });
+
+  test('the handlers are given back when the app ends', () async {
     final container = await start();
     final flutter = FlutterError.onError;
     final platform = PlatformDispatcher.instance.onError;
-    final share = container.read(shareCrashesProvider.notifier);
 
-    await share.set(true);
+    await container.read(shareCrashesProvider.notifier).set(true);
     expect(FlutterError.onError, isNot(flutter));
     expect(PlatformDispatcher.instance.onError, isNot(platform));
-    await share.set(false);
+    container.dispose();
     expect(FlutterError.onError, flutter);
     expect(PlatformDispatcher.instance.onError, platform);
+  });
+
+  test('off and on again works below handlers of others', () async {
+    final container = await start(preferences: {'telemetry.crashes': true});
+    final dispatcher = PlatformDispatcher.instance;
+    final flutter = FlutterError.onError!;
+    final platform = dispatcher.onError!;
+    addTearDown(() => dispatcher.onError = null);
+    var onTop = 0;
+    FlutterError.onError = (details) {
+      onTop++;
+      flutter(details);
+    };
+    dispatcher.onError = (error, stack) {
+      onTop++;
+      return platform(error, stack);
+    };
+
+    final share = container.read(shareCrashesProvider.notifier);
+    await share.set(false);
+    await share.set(true);
+    raise(StateError('x'));
+    dispatcher.onError!(ArgumentError('x'), StackTrace.current);
+    await container.read(telemetryProvider).idle;
+
+    expect(onTop, 2);
+    expect(crashes.sent.map((report) => report.error), [
+      isStateError,
+      isArgumentError,
+    ]);
+  });
+
+  test('hooks that were removed are not put back', () {
+    final flutter = FlutterError.onError;
+    addTearDown(() => FlutterError.onError = flutter);
+    var seen = 0;
+    FlutterError.onError = (_) => seen++;
+    final hooks = ErrorHooks(
+      Telemetry(
+        analytics: FakeTelemetryService(),
+        crashes: FakeTelemetryService(),
+      ),
+    )..install();
+    final ours = FlutterError.onError!;
+    var onTop = 0;
+    FlutterError.onError = (details) {
+      onTop++;
+      ours(details);
+    };
+    hooks
+      ..remove()
+      ..install();
+
+    raise(StateError('x'));
+    expect((onTop, seen), (1, 1));
+  });
+
+  test('the random id lasts until sharing stops', () async {
+    final container = await start();
+    final ids = container.read(savedSharingIdProvider);
+    final first = await ids.load();
+    expect(first, isNotEmpty);
+    expect(await ids.load(), first);
+    expect(container.read(settingsStoreProvider).read('telemetry.id'), first);
+
+    await ids.forget();
+    expect(container.read(settingsStoreProvider).read('telemetry.id'), '');
+    expect(await ids.load(), isNot(first));
+  });
+
+  test('an id left over from a killed app is forgotten', () async {
+    final container = await start(preferences: {'telemetry.id': 'old'});
+    await pumpEventQueue();
+    expect(container.read(sharingIdProvider), '');
   });
 
   test('a build without keys talks to no service', () {

@@ -10,8 +10,10 @@ enum RevealFormat { video, image }
 /// Something that happened in the app, for counting how features are used.
 ///
 /// This is the whole list. An event holds only yes or no and names from a fixed
-/// set, never text or an id, so that nothing private fits into one. How long or
-/// how well somebody slept stays out as well.
+/// set, never text or an id. How well somebody slept stays out as well.
+///
+/// The time of each event is sent with it. So the start and the end of a night
+/// together show when and how long somebody slept.
 ///
 /// To add an event, add a constructor here and its fields to
 /// [allowedAnalyticsFields]. Names must not change once the app is published.

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:night_inn/data/telemetry/telemetry.dart';
 
 /// Hands every error that nobody caught to [Telemetry], next to what already
-/// happens with it.
+/// happens with it. [Telemetry] ignores them while the user shares nothing.
 final class ErrorHooks {
   new(this._telemetry);
 
@@ -13,6 +13,9 @@ final class ErrorHooks {
   FlutterExceptionHandler? _flutterBefore;
   ErrorCallback? _platformBefore;
 
+  /// Works once. After [remove], a handler on top may still call these, and
+  /// saving that one as the handler before would make the two call each other
+  /// forever.
   void install() {
     if (_installed) return;
     _installed = true;
@@ -23,9 +26,6 @@ final class ErrorHooks {
   }
 
   void remove() {
-    if (!_installed) return;
-    _installed = false;
-    // Another handler that was put on top may still call these.
     if (FlutterError.onError == _onFlutterError) {
       FlutterError.onError = _flutterBefore;
     }
