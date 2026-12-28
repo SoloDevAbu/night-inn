@@ -1,0 +1,147 @@
+import 'package:flame/components.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/painting.dart';
+import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/game/inn/day_phase.dart';
+import 'package:night_inn/game/inn/inn_camera.dart';
+import 'package:night_inn/game/inn/inn_crowd.dart';
+import 'package:night_inn/game/inn/inn_layout.dart';
+import 'package:night_inn/game/inn/inn_scene_state.dart';
+import 'package:night_inn/game/inn/inn_sprites.dart';
+import 'package:night_inn/game/inn/room_layers.dart';
+import 'package:night_inn/game/inn/sky_layer.dart';
+
+/// The inn as a Flame scene. World positions are art pixels, see [InnLayout].
+///
+/// The engine stays paused and moves only on [tick]. Pixel art needs few
+/// frames, and drawing 60 or 120 a second would drain the battery. Other
+/// scenes, such as monsters, add components to [world] with a [InnLayer]
+/// priority; their `update` gets the length of a tick, or 0 for a redraw.
+class InnGame extends FlameGame {
+  new({
+    required this.sprites,
+    required InnSceneState state,
+    required this._phase,
+  }) : _state = state,
+       crowd = InnCrowd(seed: state.inn.seed) {
+    paused = true;
+    // There is nothing to pause, and resuming would start the engine.
+    pauseWhenBackgrounded = false;
+    _apply();
+  }
+
+  static const tickTime = Duration(milliseconds: 66);
+
+  final InnSprites sprites;
+  final InnCrowd crowd;
+
+  InnSceneState _state;
+  InnSceneState get state => _state;
+
+  DayPhase _phase;
+  DayPhase get phase => _phase;
+
+  int _ticks = 0;
+
+  /// How long the scene has been moving.
+  Duration get elapsed => tickTime * _ticks;
+
+  final Paint _shaded = Paint()
+    ..isAntiAlias = false
+    ..filterQuality = FilterQuality.none;
+
+  /// For everything that gets darker at night.
+  Paint get shaded => _shaded;
+
+  /// For lamps and other things that shine.
+  final Paint lit = Paint()
+    ..isAntiAlias = false
+    ..filterQuality = FilterQuality.none;
+
+  @override
+  Future<void> onLoad() async {
+    camera.viewfinder.anchor = Anchor.topLeft;
+    await world.addAll([
+      SkyLayer(),
+      ExteriorLayer(),
+      RoomBackLayer(),
+      DecorationLayer(),
+      LightLayer(),
+      SleeperLayer(),
+      BedLayer(),
+      WalkerLayer(),
+      RoomFrontLayer(),
+      DamageLayer(),
+    ]);
+  }
+
+  @override
+  void onAttach() {
+    super.onAttach();
+    // Puts the layers in place for the first frame, because with less motion no
+    // tick follows.
+    update(0);
+  }
+
+  @override
+  Color backgroundColor() => _phase.sky.first;
+
+  void show(InnSceneState state, DayPhase phase) {
+    if (state == _state && phase == _phase) return;
+    _state = state;
+    _phase = phase;
+    _apply();
+    redraw();
+  }
+
+  void _apply() {
+    _shaded.colorFilter = ColorFilter.mode(_phase.shade, BlendMode.modulate);
+    crowd.update(_state, isNight: _phase == DayPhase.night);
+  }
+
+  /// Points the camera. The caller redraws.
+  void look(InnCamera camera, double devicePixelRatio) {
+    final (left, top) = camera.corner;
+    final scale = camera.scale;
+    this.camera.viewfinder
+      ..zoom = scale / devicePixelRatio
+      ..position = Vector2(left / scale, top / scale);
+  }
+
+  /// Moves everything one step.
+  void tick() {
+    _ticks++;
+    crowd.step();
+    stepEngine(
+      stepTime: tickTime.inMicroseconds / Duration.microsecondsPerSecond,
+    );
+  }
+
+  void redraw() => stepEngine(stepTime: 0);
+
+  /// Whether the lamps of [area] shine right now. They flicker in a broken room
+  /// and are out in a wrecked one.
+  bool isLampLit(Area area) => switch (area.look) {
+    _ when !_phase.isDark => false,
+    DamageLook.none || DamageLook.scuffed => true,
+    // Off for a moment every few seconds, far too slow to be a strobe.
+    DamageLook.broken => (_ticks + area.id.index * 17) % 60 >= 5,
+    DamageLook.wrecked => false,
+  };
+}
+
+/// The drawing order, from back to front. The gaps leave room for other scenes.
+abstract final class InnLayer {
+  static const sky = 0;
+  static const exterior = 10;
+  static const roomBack = 20;
+  static const decoration = 30;
+
+  /// Behind everyone, so that a guest in front of the fire covers it.
+  static const light = 40;
+  static const sleeper = 50;
+  static const bed = 60;
+  static const walker = 70;
+  static const roomFront = 80;
+  static const damage = 90;
+}
