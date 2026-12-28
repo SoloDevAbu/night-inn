@@ -29,9 +29,9 @@ tap('^Settings'); tap('^Health Connect'); note('1 screen')
 tap('^Save my nights'); tap('^Get started$'); note('2 permission screen')
 for x in (.15,.3,.45,.6,.8):
     tap('privacy policy',end=x)
-    if 'PrivacyActivity' in top(): break
+    if 'ViewPermission' in top(): break
 note('3 privacy page')
-if 'PrivacyActivity' in top(): sh('input','keyevent','4'); time.sleep(4)
+if 'ViewPermission' in top(): sh('input','keyevent','4'); time.sleep(4)
 note('4 back')
 tap('^Allow all|^Sleep$'); tap('^Allow$'); note('5 allowed')
 print('::notice title=6 grants::'+' '.join(re.findall(r'health\.\w+: granted=\w+',sh('dumpsys','package','com.solodevabu.nightinn'))),flush=True)
