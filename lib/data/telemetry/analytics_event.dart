@@ -3,7 +3,13 @@ import 'package:night_inn/domain/entitlement/entitlements.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 
-enum NightEnd { alarm, user, recovered }
+enum NightEnd {
+  alarm,
+  user,
+
+  /// The user forgot to close the inn, so the app did.
+  recovered,
+}
 
 enum RevealFormat { video, image }
 
@@ -24,6 +30,8 @@ final class AnalyticsEvent extends Value {
     : name = 'onboarding_finished',
       fields = const {};
 
+  /// A new night, with what the user has turned on for it. Going back to sleep
+  /// in the same night is not another start.
   new nightStarted({
     required bool blocking,
     required bool recording,
@@ -35,6 +43,8 @@ final class AnalyticsEvent extends Value {
          'alarm': alarm,
        });
 
+  /// The night is over and the app shows the morning. Closing the inn in the
+  /// middle of the night does not finish it.
   new nightFinished(NightEnd end)
     : name = 'night_finished',
       fields = Map.unmodifiable({'end': end.name});
