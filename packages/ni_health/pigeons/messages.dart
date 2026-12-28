@@ -30,12 +30,20 @@ enum HealthProblem {
   failed,
 }
 
+class AwakeMessage {
+  const new({required this.startMs, required this.endMs});
+
+  final int startMs;
+  final int endMs;
+}
+
 class SessionMessage {
   const new({
     required this.id,
     required this.startMs,
     required this.endMs,
     required this.fromNightInn,
+    required this.awake,
     this.startOffsetMinutes,
     this.endOffsetMinutes,
   });
@@ -44,6 +52,7 @@ class SessionMessage {
   final int startMs;
   final int endMs;
   final bool fromNightInn;
+  final List<AwakeMessage> awake;
   final int? startOffsetMinutes;
   final int? endOffsetMinutes;
 }
@@ -67,7 +76,10 @@ abstract class HealthHostApi {
   List<HealthPermission> grantedPermissions();
 
   @async
-  List<HealthPermission> requestPermissions();
+  List<HealthPermission> requestPermissions(List<HealthPermission> permissions);
+
+  @async
+  bool openSettings();
 
   @async
   ReadMessage readSleep(int fromMs, int toMs);
@@ -76,5 +88,7 @@ abstract class HealthHostApi {
   HealthProblem? writeSleep(SessionMessage session);
 
   @async
-  HealthProblem? deleteSleep(String id);
+  HealthProblem? deleteAllSleep();
+
+  bool takePrivacyRequest();
 }

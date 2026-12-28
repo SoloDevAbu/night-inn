@@ -9,8 +9,17 @@ class FakeSleepHealth implements SleepHealth {
   /// What the user agrees to when asked.
   Set<HealthPermission> grantsWhenAsked = {...HealthPermission.values};
 
+  /// Set when the user asks Health Connect what Night Inn does with the data.
+  bool privacyRequested = false;
+
+  /// How often the settings of Health Connect were opened.
+  int settingsOpened = 0;
+
   /// Set to make every read and write fail for this reason.
   HealthProblem? problem;
+
+  /// Runs before each write. Return a problem to refuse that session.
+  Future<HealthProblem?> Function(HealthSleepSession session)? beforeWrite;
 
   final List<HealthSleepSession> sessions = [];
 
@@ -33,11 +42,20 @@ class FakeSleepHealth implements SleepHealth {
   Future<Set<HealthPermission>> grantedPermissions() async => {...granted};
 
   @override
-  Future<Set<HealthPermission>> requestPermissions() async {
+  Future<Set<HealthPermission>> requestPermissions(
+    Set<HealthPermission> permissions,
+  ) async {
     if (available == HealthAvailability.available) {
-      granted.addAll(grantsWhenAsked);
+      granted.addAll(permissions.intersection(grantsWhenAsked));
     }
     return {...granted};
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    if (available != HealthAvailability.available) return false;
+    settingsOpened++;
+    return true;
   }
 
   @override
@@ -58,7 +76,8 @@ class FakeSleepHealth implements SleepHealth {
     if (_problemFor(HealthPermission.writeSleep) case final problem?) {
       return problem;
     }
-    _removeOwn(session.id);
+    if (await beforeWrite?.call(session) case final problem?) return problem;
+    sessions.removeWhere((it) => it.fromNightInn && it.id == session.id);
     sessions.add(
       HealthSleepSession(
         id: session.id,
@@ -66,20 +85,25 @@ class FakeSleepHealth implements SleepHealth {
         end: session.end.toUtc(),
         startOffset: session.startOffset,
         endOffset: session.endOffset,
+        awake: session.awake,
       ),
     );
     return null;
   }
 
   @override
-  Future<HealthProblem?> deleteSleep(String id) async {
+  Future<HealthProblem?> deleteAllSleep() async {
     if (_problemFor(HealthPermission.writeSleep) case final problem?) {
       return problem;
     }
-    _removeOwn(id);
+    sessions.removeWhere((session) => session.fromNightInn);
     return null;
   }
 
-  void _removeOwn(String id) =>
-      sessions.removeWhere((saved) => saved.fromNightInn && saved.id == id);
+  @override
+  Future<bool> takePrivacyRequest() async {
+    final requested = privacyRequested;
+    privacyRequested = false;
+    return requested;
+  }
 }

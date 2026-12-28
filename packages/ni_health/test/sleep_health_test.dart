@@ -23,6 +23,7 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
     String id = 'night-1',
     int startHour = 17,
     int endHour = 25,
+    List<AwakeTime> awake = const [],
     bool fromNightInn = true,
   }) => HealthSleepSession(
     id: id,
@@ -30,6 +31,7 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
     end: day.add(Duration(hours: endHour)),
     startOffset: const Duration(hours: 5, minutes: 30),
     endOffset: const Duration(hours: -3),
+    awake: awake,
     fromNightInn: fromNightInn,
   );
 
@@ -42,8 +44,15 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
   });
 
   test('keeps every detail of a night', () async {
-    expect(await health.writeSleep(night()), isNull);
-    expect(await read(), [night()]);
+    AwakeTime pause(int hour) => (
+      start: day.add(Duration(hours: hour)),
+      end: day.add(Duration(hours: hour, minutes: 30)),
+    );
+    final broken = night(awake: [pause(19), pause(22)]);
+    expect(await health.writeSleep(broken), isNull);
+    expect(await read(), [broken]);
+    expect(broken.asleep, const Duration(hours: 7));
+    expect(broken, isNot(night()));
   });
 
   test('saving a night again replaces it', () async {
@@ -56,8 +65,9 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
     final other = night(startHour: 16, fromNightInn: false);
     phone.sessions.add(other);
     await health.writeSleep(night());
-    expect(await read(), [other, night()]);
-    expect(await health.deleteSleep('night-1'), isNull);
+    await health.writeSleep(night(id: 'night-2', startHour: 26, endHour: 30));
+    expect(await read(), hasLength(3));
+    expect(await health.deleteAllSleep(), isNull);
     expect(await read(), [other]);
   });
 
@@ -75,7 +85,14 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
       ..grantsWhenAsked = {HealthPermission.writeSleep};
     expect(await health.grantedPermissions(), isEmpty);
     expect(await health.writeSleep(night()), HealthProblem.permissionMissing);
-    expect(await health.requestPermissions(), {HealthPermission.writeSleep});
+    expect(
+      await health.requestPermissions({HealthPermission.readSleep}),
+      isEmpty,
+    );
+    expect(await health.requestPermissions({...HealthPermission.values}), {
+      HealthPermission.writeSleep,
+    });
+    expect(await health.openSettings(), isTrue);
     expect(await health.writeSleep(night()), isNull);
     expect(
       await health.readSleep(from, to),
@@ -91,8 +108,9 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
     phone.available = HealthAvailability.needsInstall;
     expect(await health.availability(), HealthAvailability.needsInstall);
     expect(await health.openInstallPage(), isTrue);
+    expect(await health.openSettings(), isFalse);
     expect(await health.writeSleep(night()), HealthProblem.unavailable);
-    expect(await health.deleteSleep('night-1'), HealthProblem.unavailable);
+    expect(await health.deleteAllSleep(), HealthProblem.unavailable);
     expect(await health.readSleep(from, to), isA<HealthReadFailed>());
   });
 
@@ -100,6 +118,16 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
     phone.problem = HealthProblem.failed;
     expect(await health.writeSleep(night()), HealthProblem.failed);
   });
+
+  test(
+    'hears once that the user wants to know what happens to the data',
+    () async {
+      expect(await health.takePrivacyRequest(), isFalse);
+      phone.privacyRequested = true;
+      expect(await health.takePrivacyRequest(), isTrue);
+      expect(await health.takePrivacyRequest(), isFalse);
+    },
+  );
 }
 
 class _Host extends HealthHostApi {
@@ -118,8 +146,12 @@ class _Host extends HealthHostApi {
       (await _phone.grantedPermissions()).toList();
 
   @override
-  Future<List<HealthPermission>> requestPermissions() async =>
-      (await _phone.requestPermissions()).toList();
+  Future<List<HealthPermission>> requestPermissions(
+    List<HealthPermission> permissions,
+  ) async => (await _phone.requestPermissions(permissions.toSet())).toList();
+
+  @override
+  Future<bool> openSettings() => _phone.openSettings();
 
   @override
   Future<ReadMessage> readSleep(int fromMs, int toMs) async =>
@@ -137,6 +169,13 @@ class _Host extends HealthHostApi {
                 endMs: session.end.millisecondsSinceEpoch,
                 startOffsetMinutes: session.startOffset?.inMinutes,
                 endOffsetMinutes: session.endOffset?.inMinutes,
+                awake: [
+                  for (final pause in session.awake)
+                    AwakeMessage(
+                      startMs: pause.start.millisecondsSinceEpoch,
+                      endMs: pause.end.millisecondsSinceEpoch,
+                    ),
+                ],
                 fromNightInn: session.fromNightInn,
               ),
           ],
@@ -152,11 +191,18 @@ class _Host extends HealthHostApi {
           end: _instant(session.endMs),
           startOffset: Duration(minutes: session.startOffsetMinutes!),
           endOffset: Duration(minutes: session.endOffsetMinutes!),
+          awake: [
+            for (final pause in session.awake)
+              (start: _instant(pause.startMs), end: _instant(pause.endMs)),
+          ],
         ),
       );
 
   @override
-  Future<HealthProblem?> deleteSleep(String id) => _phone.deleteSleep(id);
+  Future<HealthProblem?> deleteAllSleep() => _phone.deleteAllSleep();
+
+  @override
+  Future<bool> takePrivacyRequest() => _phone.takePrivacyRequest();
 
   DateTime _instant(int ms) =>
       DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);

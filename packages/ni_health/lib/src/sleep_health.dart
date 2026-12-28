@@ -1,5 +1,8 @@
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:ni_health/src/messages.g.dart';
+
+/// A time in UTC when the user was awake or out of bed.
+typedef AwakeTime = ({DateTime start, DateTime end});
 
 @immutable
 class HealthSleepSession {
@@ -9,6 +12,7 @@ class HealthSleepSession {
     required this.end,
     this.startOffset,
     this.endOffset,
+    this.awake = const [],
     this.fromNightInn = true,
   }) : assert(start.isBefore(end), 'Sleep must end after it starts');
 
@@ -23,8 +27,17 @@ class HealthSleepSession {
   final Duration? startOffset;
   final Duration? endOffset;
 
+  /// Breaks within the session, oldest first, without overlaps.
+  final List<AwakeTime> awake;
+
   /// False for sleep that another app recorded.
   final bool fromNightInn;
+
+  /// How long the user slept, without the breaks.
+  Duration get asleep => awake.fold(
+    end.difference(start),
+    (asleep, pause) => asleep - pause.end.difference(pause.start),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -34,11 +47,19 @@ class HealthSleepSession {
       other.end == end &&
       other.startOffset == startOffset &&
       other.endOffset == endOffset &&
+      listEquals(other.awake, awake) &&
       other.fromNightInn == fromNightInn;
 
   @override
-  int get hashCode =>
-      Object.hash(id, start, end, startOffset, endOffset, fromNightInn);
+  int get hashCode => Object.hash(
+    id,
+    start,
+    end,
+    startOffset,
+    endOffset,
+    Object.hashAll(awake),
+    fromNightInn,
+  );
 }
 
 sealed class HealthRead {
@@ -67,8 +88,18 @@ abstract interface class SleepHealth {
 
   Future<Set<HealthPermission>> grantedPermissions();
 
-  /// Asks the user, and returns what is granted afterwards.
-  Future<Set<HealthPermission>> requestPermissions();
+  /// Asks the user for what is missing of [permissions], and returns everything
+  /// that is granted afterwards.
+  ///
+  /// After two refusals the phone stops asking and this returns at once. Offer
+  /// [openSettings] then.
+  Future<Set<HealthPermission>> requestPermissions(
+    Set<HealthPermission> permissions,
+  );
+
+  /// Opens Health Connect, where the user can change what Night Inn may do.
+  /// Returns false if that is not possible.
+  Future<bool> openSettings();
 
   /// Sleep that overlaps the time between [from] and [to].
   Future<HealthRead> readSleep(DateTime from, DateTime to);
@@ -77,6 +108,11 @@ abstract interface class SleepHealth {
   /// Returns null when it worked.
   Future<HealthProblem?> writeSleep(HealthSleepSession session);
 
-  /// Deletes a night that Night Inn saved. Returns null when it is gone.
-  Future<HealthProblem?> deleteSleep(String id);
+  /// Deletes every night that Night Inn saved, and never the sleep of another
+  /// app. Returns null when they are gone.
+  Future<HealthProblem?> deleteAllSleep();
+
+  /// Whether the user asked, on the permission screen of Health Connect, what
+  /// Night Inn does with their data. True only once for each time.
+  Future<bool> takePrivacyRequest();
 }

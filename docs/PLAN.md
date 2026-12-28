@@ -47,7 +47,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2B-2 Night recording and sound detection | next | |
 | 2B-3 Gentle alarm | next | |
 | 2B-4 Rain and fireplace sounds | next | |
-| 2B-5 Health Connect | next | |
+| 2B-5 Health Connect | done | [#PRNUM](https://github.com/SoloDevAbu/night-inn/pull/PRNUM) |
 | 2B-6 Streaks and weekly progress | | |
 | 2C-1 Sprites and art pipeline | next | |
 | 2C-2 Inn scene | next | |
