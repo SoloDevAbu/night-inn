@@ -59,6 +59,11 @@ void main() {
     }
     refuses('an unknown rarity', {..._wick, 'rarity': 'shiny'});
     refuses('an unknown area', {..._wick, 'area': 'attic'});
+    refuses('a misspelled area', {
+      ...{..._wick}..remove('area'),
+      'aera': 'basement',
+    });
+    refuses('a key it does not support', {..._wick, 'eventId': 'halloween'});
     refuses('an area that is not a name', {..._wick, 'area': 3});
 
     test('the same id twice', () {

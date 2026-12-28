@@ -226,10 +226,10 @@
     },
     {
       "id": "lady_umbrage",
-      "name": "Lady Umbrage",
+      "name": "Lady Drizzleby",
       "rarity": "uncommon",
       "look": "A black umbrella with a stern face and laced boots",
-      "story": "Lady Umbrage is offended by the weather, the soup and the wallpaper. She has booked again for next week."
+      "story": "Lady Drizzleby is offended by the weather, the soup and the wallpaper. She has booked again for next week."
     },
     {
       "id": "fitz_static",
@@ -369,7 +369,7 @@
     },
     {
       "id": "orla_nightjar",
-      "name": "Orla Nightjar",
+      "name": "Orla Nightheron",
       "rarity": "rare",
       "area": "tower",
       "look": "A long-legged heron with a brass telescope",
@@ -400,7 +400,7 @@
     },
     {
       "id": "the_midnight_express",
-      "name": "The Midnight Express",
+      "name": "The 11:58 to Nod",
       "rarity": "epic",
       "look": "A small ghostly steam train with sleepy headlamp eyes",
       "story": "It left the station in 1923 and has been early ever since. It parks in the corridor and only whispers its whistle."

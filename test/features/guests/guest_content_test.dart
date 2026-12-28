@@ -61,6 +61,10 @@ void main() {
       // Names files and sprites, and is part of an address in the app.
       expect(guest.id, matches(RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)*$')));
       expect(guest.name.length, inInclusiveRange(3, 30));
+      // A longer word would be broken in two on a tile of the guest book.
+      for (final word in guest.name.split(RegExp('[ -]'))) {
+        expect(word.length, lessThanOrEqualTo(11));
+      }
       expect(guest.story.length, inInclusiveRange(60, 160));
       expect(guest.story, matches(RegExp(r'[.!?]$')));
       // Read out as the description of a picture, so not a full sentence.

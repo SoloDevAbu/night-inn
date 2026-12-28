@@ -109,10 +109,11 @@ class _Hint extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final area = guest.area;
-    final inn = ref.watch(innProvider).value;
+    final inn = ref.watch(innProvider);
     // Loads in a moment. Saying anything now would be a guess.
-    if (inn == null) return const PixelText('');
-    final closed = area != null && !inn.isOpen(area);
+    if (inn.value == null && !inn.hasError) return const PixelText('');
+    // If the inn cannot be read, the general advice still holds.
+    final closed = area != null && inn.value?.isOpen(area) == false;
     return PixelText(
       closed
           ? GuestsStrings.needsArea(area)

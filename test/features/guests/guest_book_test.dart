@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
@@ -43,13 +44,14 @@ void main() {
     List<String> met = const [],
     Set<AreaId> areas = const {},
     TestGuestAssets? assets,
+    List<Override> overrides = const [],
     Size size = const Size(360, 780),
     double textScale = 1,
   }) async {
     final bundle = assets ?? (await tester.runAsync(testGuestAssets))!;
     final container = await createTestContainer(
       routes: routes,
-      overrides: [guestAssetsProvider.overrideWithValue(bundle)],
+      overrides: [guestAssetsProvider.overrideWithValue(bundle), ...overrides],
     );
     await container
         .read(innRepositoryProvider)
@@ -166,6 +168,21 @@ void main() {
     tester,
   ) async {
     await open(tester, location: '/guests/old_lull', areas: {AreaId.tower});
+    expect(find.textContaining('The longer your streak'), findsOneWidget);
+  });
+
+  testWidgets('still gives advice when the inn cannot be read', (tester) async {
+    await open(
+      tester,
+      location: '/guests/old_lull',
+      overrides: [
+        innProvider.overrideWithValue(
+          AsyncError(StateError('unreadable'), StackTrace.empty),
+        ),
+      ],
+    );
+    // Reported, not swallowed.
+    expect(tester.takeException(), isStateError);
     expect(find.textContaining('The longer your streak'), findsOneWidget);
   });
 

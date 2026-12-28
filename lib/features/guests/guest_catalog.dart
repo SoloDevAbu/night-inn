@@ -38,7 +38,14 @@ final class GuestCatalog {
     throw const FormatException('Needs a list of "guests"');
   }
 
+  static const _keys = {'id', 'name', 'rarity', 'area', 'look', 'story'};
+
   static GuestProfile _parseGuest(Object? entry) {
+    // A misspelled "area" would let a guest of the secret basement into every
+    // inn, so nothing unknown gets through.
+    if (entry is Map && !_keys.containsAll(entry.keys)) {
+      throw FormatException('Unknown key in guest: $entry');
+    }
     if (entry case {
       'id': final String id,
       'name': final String name,
