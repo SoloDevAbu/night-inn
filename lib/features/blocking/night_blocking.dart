@@ -6,6 +6,8 @@ import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/features/blocking/block_screen_content.dart';
 import 'package:night_inn/features/native/native.dart';
@@ -303,6 +305,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
 
   Future<void> _addEvents(String nightId, List<NightEvent> happened) async {
     if (happened.isEmpty) return;
+    var isFirstUnlock = false;
     await _nights.change(nightId, (night) {
       final events = [...night.events];
       for (final event in happened) {
@@ -314,6 +317,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
         if (!isKnown) events.add(event);
       }
       if (events.length == night.events.length) return null;
+      isFirstUnlock = events.any(_isUnlock) && !night.events.any(_isUnlock);
       // Not withEvent, because the inn may have closed before the app heard of
       // the last event.
       return Night(
@@ -323,6 +327,12 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
         events: events,
       );
     });
+    // Once it is saved, so that the app and the block screen count it once.
+    if (isFirstUnlock && ref.mounted) {
+      ref
+          .read(telemetryProvider)
+          .track(const AnalyticsEvent.emergencyUnlockUsed());
+    }
   }
 
   static bool _isUnlock(NightEvent event) => event is EmergencyUnlocked;
