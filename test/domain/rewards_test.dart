@@ -199,6 +199,9 @@ void main() {
       final rough = finishedNight(asleep: const Duration(hours: 4));
       expect(NightScore.of(finishedNight()).grade, NightGrade.wonderful);
       expect(extra(finishedNight()), 3);
+      final good = finishedNight(asleep: const Duration(hours: 6));
+      expect(NightScore.of(good).grade, NightGrade.good);
+      expect(extra(good), 3);
       expect(NightScore.of(rough).grade, NightGrade.rough);
       expect(extra(rough), 0);
     });

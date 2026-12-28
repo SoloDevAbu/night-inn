@@ -52,8 +52,8 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
 | 2C-2 Inn scene | done | [#19](https://github.com/SoloDevAbu/night-inn/pull/19) |
 | 2C-3 Guests and stories | next | |
-| 2C-4 Coins, repairs, upgrades, decoration, areas | next | |
-| 2C-5 Good nights pay off | | |
+| 2C-4 Coins, repairs, upgrades, decoration, areas | done | [#24](https://github.com/SoloDevAbu/night-inn/pull/24), PRLINK |
+| 2C-5 Good nights pay off | next | |
 | 2D-1 Schema and row level security | next | |
 | 2D-2 Sign-in and sync | | |
 | 2D-3 Morning story function | | |
