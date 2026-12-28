@@ -114,7 +114,20 @@ abstract interface class NightRecorder {
   Future<MicrophonePermission> microphonePermission();
 
   /// Asks the user, unless the answer is already final.
+  /// Also asks for notices, see [requestNotice].
   Future<MicrophonePermission> requestMicrophone();
+
+  /// Whether the user would see the notice. It is the sign that the microphone
+  /// is on, so [start] refuses without it.
+  Future<bool> canShowNotice();
+
+  /// Asks to show the notice, if Android lets the app ask. Returns whether it
+  /// can be shown now. If not, only the settings can change that.
+  Future<bool> requestNotice();
+
+  /// Opens the phone's settings for this app, where every no can be
+  /// changed.
+  Future<void> openAppSettings();
 
   /// Starts recording. A running plan is replaced only if this one starts.
   /// The app must be in front, because Android refuses the microphone to a
@@ -148,6 +161,8 @@ abstract interface class NightRecorder {
 
   /// Deletes the sounds, audio and report of one night. If it is being
   /// recorded, that stops first.
+  /// Throws a PlatformException if the phone refused to delete a file, here and
+  /// for the other deletions.
   Future<void> deleteNight(String nightId);
 
   /// Deletes the sounds, audio and report of every night. A recording that is

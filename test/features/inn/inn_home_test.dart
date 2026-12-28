@@ -7,7 +7,6 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/features/inn/inn.dart';
-import 'package:night_inn/features/inn/inn_providers.dart';
 import 'package:night_inn/game/inn/day_phase.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 import 'package:night_inn/game/inn/inn_view.dart';
