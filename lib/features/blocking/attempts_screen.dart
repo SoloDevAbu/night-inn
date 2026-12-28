@@ -64,16 +64,13 @@ class AttemptsScreen extends ConsumerWidget {
       isDanger: true,
     );
     if (!confirmed || !context.mounted) return;
-    try {
-      await ref.read(attemptLogProvider.notifier).clear();
-    } on Exception {
-      if (!context.mounted) return;
-      showPixelToast(
-        context,
-        BlockingStrings.clearFailed,
-        icon: PixelGlyph.warning,
-      );
-    }
+    if (await ref.read(attemptLogProvider.notifier).clear()) return;
+    if (!context.mounted) return;
+    showPixelToast(
+      context,
+      BlockingStrings.clearFailed,
+      icon: PixelGlyph.warning,
+    );
   }
 }
 

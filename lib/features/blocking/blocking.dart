@@ -3,4 +3,5 @@ library;
 
 export 'package:night_inn/features/blocking/blocking_routes.dart';
 export 'package:night_inn/features/blocking/emergency_unlock_button.dart';
-export 'package:night_inn/features/blocking/night_blocking.dart';
+export 'package:night_inn/features/blocking/night_blocking.dart'
+    hide reportBlockingFailure;

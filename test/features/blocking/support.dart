@@ -92,6 +92,15 @@ Future<ProviderContainer> createFailingContainer({
   return container;
 }
 
+/// Collects reported errors, which would fail the test otherwise.
+List<Object> collectErrors() {
+  final errors = <Object>[];
+  final report = FlutterError.onError;
+  FlutterError.onError = (details) => errors.add(details.exception);
+  addTearDown(() => FlutterError.onError = report);
+  return errors;
+}
+
 /// Storage that is full.
 base class FullStorage extends InMemorySharedPreferencesAsync {
   new() : super.empty();
@@ -119,31 +128,53 @@ extension BlockingContainer on ProviderContainer {
       (await read(nightRepositoryProvider).load(id))!.night;
 }
 
-/// A phone that says no.
+/// A phone on which single calls fail.
 class BrokenAppBlocker extends FakeAppBlocker {
   new({required super.now});
 
-  bool isBroken = true;
+  /// Such as `events`.
+  final Set<String> broken = {};
 
-  void _check() {
-    if (isBroken) throw Exception('broken');
+  /// Runs in the middle of a start, before the plan is there.
+  Future<void> Function()? whileStarting;
+
+  void _check(String call) {
+    if (broken.contains(call)) throw Exception('$call is broken');
+  }
+
+  @override
+  Future<BlockingPlan?> activePlan() async {
+    _check('activePlan');
+    return await super.activePlan();
   }
 
   @override
   Future<List<BlockableApp>> blockableApps() async {
-    _check();
+    _check('blockableApps');
     return await super.blockableApps();
   }
 
   @override
+  Future<BlockingStart> start(BlockingPlan plan) async {
+    await whileStarting?.call();
+    return await super.start(plan);
+  }
+
+  @override
+  Future<void> stop() async {
+    _check('stop');
+    await super.stop();
+  }
+
+  @override
   Future<void> emergencyUnlock() async {
-    _check();
+    _check('emergencyUnlock');
     await super.emergencyUnlock();
   }
 
   @override
   Future<List<BlockingEvent>> events(String nightId) async {
-    _check();
+    _check('events');
     return await super.events(nightId);
   }
 }

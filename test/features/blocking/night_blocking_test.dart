@@ -209,22 +209,155 @@ void main() {
     expect(await container.phone.activePlan(), isNull);
   });
 
-  test('a failure is reported, does not throw, and is not for good', () async {
-    final phone = BrokenAppBlocker(now: () => now)..isBroken = false;
-    final container = await createFailingContainer(phone: phone);
-    await settled(container);
-    final reported = <Object>[];
-    final report = FlutterError.onError;
-    FlutterError.onError = (details) => reported.add(details.exception);
-    addTearDown(() => FlutterError.onError = report);
+  group('when something fails', () {
+    late BrokenAppBlocker phone;
+    late ProviderContainer container;
+    late List<Object> errors;
 
-    phone.isBroken = true;
+    /// Blocking runs, and nothing has failed yet.
+    setUp(() async {
+      phone = BrokenAppBlocker(now: () => now);
+      container = await createFailingContainer(phone: phone);
+      await container.openInn();
+      expect(await settled(container), NightBlocking.on);
+      errors = collectErrors();
+    });
+
+    Future<bool> unlock() =>
+        container.read(nightBlockingProvider.notifier).emergencyUnlock();
+
+    Future<void> breakNights() => container
+        .read(databaseProvider)
+        .customStatement(
+          'CREATE TRIGGER full BEFORE INSERT ON night_events '
+          "BEGIN SELECT RAISE(ABORT, 'full'); END",
+        );
+
+    test('an unlock holds if the phone lost its plan', () async {
+      await phone.stop();
+      expect(await unlock(), isTrue);
+      expect(await settled(container), NightBlocking.unlocked);
+      container.invalidate(nightBlockingProvider);
+      expect(await settled(container), NightBlocking.unlocked);
+      expect(phone.openApp(reels), isFalse);
+      expect((await container.savedNight()).events, [EmergencyUnlocked(now)]);
+    });
+
+    test('an unlock holds if it comes while the phone starts', () async {
+      await phone.stop();
+      late Future<bool> unlocked;
+      phone.whileStarting = () async {
+        unlocked = unlock();
+        await pumpEventQueue();
+      };
+      expect(await settled(container), NightBlocking.unlocked);
+      expect(await unlocked, isTrue);
+      expect(await phone.activePlan(), isNull);
+      expect((await container.savedNight()).events, [EmergencyUnlocked(now)]);
+    });
+
+    test('an unlock holds if it cannot be saved', () async {
+      await breakNights();
+      await phone.stop();
+      expect(await unlock(), isTrue);
+      expect(await settled(container), NightBlocking.unlocked);
+      expect(await settled(container), NightBlocking.unlocked);
+      expect(phone.openApp(reels), isFalse);
+      expect(errors, isNotEmpty);
+    });
+
+    test('an unlock holds if the events cannot be read', () async {
+      phone.broken.add('events');
+      expect(await unlock(), isTrue);
+      expect(await settled(container), NightBlocking.unlocked);
+
+      // The phone noted it too, but it is one unlock.
+      phone.broken.clear();
+      expect(await settled(container), NightBlocking.unlocked);
+      expect((await container.savedNight()).events, hasLength(1));
+    });
+
+    test('an unlock stops the plan if the phone refuses it', () async {
+      phone.broken.add('emergencyUnlock');
+      expect(await unlock(), isTrue);
+      expect(phone.openApp(reels), isFalse);
+      expect(container.read(nightBlockingProvider), NightBlocking.unlocked);
+    });
+
+    test('an unlock does not claim to work if nothing does', () async {
+      phone.broken.addAll(['emergencyUnlock', 'stop']);
+      expect(await unlock(), isFalse);
+      expect(container.read(nightBlockingProvider).canUnlock, isTrue);
+    });
+
+    test('a pending unlock does not count for the next night', () async {
+      phone.broken.addAll(['emergencyUnlock', 'stop']);
+      await unlock();
+      phone.broken.clear();
+      now = bedtime.add(const Duration(days: 1));
+      await container.closeInn();
+      await container.openInn(id: 'night-2', days: 1);
+      expect(await settled(container), NightBlocking.on);
+    });
+
+    test('a running plan can be unlocked after a restart', () async {
+      phone.broken.add('events');
+      container.invalidate(nightBlockingProvider);
+      expect(await settled(container), NightBlocking.on);
+
+      phone.broken.add('activePlan');
+      container.invalidate(nightBlockingProvider);
+      expect((await settled(container)).canUnlock, isTrue);
+      expect(errors, isNotEmpty);
+    });
+
+    test('closing the inn still opens the apps', () async {
+      phone.broken.add('events');
+      await container.closeInn();
+      expect(await settled(container), NightBlocking.off);
+      expect(await phone.activePlan(), isNull);
+      expect(errors, isNotEmpty);
+    });
+
+    test('does not start while there may be an unread unlock', () async {
+      await phone.stop();
+      phone.broken.add('events');
+      expect(await settled(container), NightBlocking.unknown);
+      expect(await phone.activePlan(), isNull);
+
+      phone.broken.clear();
+      expect(await settled(container), NightBlocking.on);
+    });
+
+    test('keeps events that could not be saved in the night', () async {
+      Future<bool> delete() => container
+          .read(nightBlockingProvider.notifier)
+          .deleteEvents(['night-1']);
+      await breakNights();
+      phone.openApp(reels);
+      await phone.emergencyUnlock();
+      expect(await delete(), isFalse);
+      expect(await phone.events('night-1'), hasLength(2));
+
+      await container
+          .read(databaseProvider)
+          .customStatement('DROP TRIGGER full');
+      expect(await delete(), isTrue);
+      expect(await phone.events('night-1'), isEmpty);
+      expect((await container.savedNight()).slips, 1);
+      expect(await settled(container), NightBlocking.unlocked);
+    });
+  });
+
+  test('forgets the events of a discarded night', () async {
+    final container = await start();
     await container.openInn();
+    await settled(container);
+    container.phone.openApp(reels);
+    await settled(container);
+    await container.read(nightRepositoryProvider).discard('night-1');
     expect(await settled(container), NightBlocking.off);
-    expect(reported, isNotEmpty);
-
-    phone.isBroken = false;
-    expect(await settled(container), NightBlocking.on);
+    expect(await container.phone.events('night-1'), isEmpty);
   });
 
   test('app names never reach the database', () async {

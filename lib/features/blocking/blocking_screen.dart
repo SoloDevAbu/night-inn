@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/features/blocking/app_picker_screen.dart';
 import 'package:night_inn/features/blocking/blocking_strings.dart';
 import 'package:night_inn/features/blocking/emergency_unlock_button.dart';
 import 'package:night_inn/features/blocking/night_blocking.dart';
@@ -24,8 +25,13 @@ class BlockingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(nightBlockingProvider);
     final chosen = ref.watch(chosenAppsProvider);
+    final installed = ref.watch(blockableAppsProvider).value ?? const [];
+    // Apps that are gone do not count. The list is empty if it is not known.
+    final count = installed.isEmpty
+        ? chosen.length
+        : installed.where((app) => chosen.contains(app.id)).length;
     // Only worth asking for once there is something to block.
-    final missing = chosen.isEmpty
+    final missing = count == 0
         ? const <BlockingPermission>{}
         : ref.watch(missingPermissionsProvider).value ?? const {};
     return PixelScreen(
@@ -40,7 +46,7 @@ class BlockingScreen extends ConsumerWidget {
               spacing: PixelMetrics.gap,
               children: [
                 PixelText(BlockingStrings.status(status)),
-                if (status == NightBlocking.on) const EmergencyUnlockButton(),
+                if (status.canUnlock) const EmergencyUnlockButton(),
               ],
             ),
           ),
@@ -51,7 +57,7 @@ class BlockingScreen extends ConsumerWidget {
               children: [
                 PixelListRow(
                   title: BlockingStrings.apps,
-                  subtitle: BlockingStrings.chosen(chosen.length),
+                  subtitle: BlockingStrings.chosen(count),
                   trailing: const PixelIcon(PixelGlyph.right),
                   onTap: () => _chooseApps(context, ref),
                 ),
@@ -102,6 +108,8 @@ class BlockingScreen extends ConsumerWidget {
       final picked = await blocker.pickApps(before.toSet());
       if (picked != null) await chosen.set(picked.toList());
     } else if (context.mounted) {
+      // Apps may have been installed since.
+      ref.invalidate(blockableAppsProvider);
       await context.push('/blocking/apps');
     }
     // Starts right away if the inn is open and nothing was chosen before.

@@ -26,6 +26,12 @@ enum NightBlocking {
   nothingChosen,
   permissionMissing,
   unsupported,
+
+  /// Something went wrong, so apps may or may not be blocked.
+  unknown;
+
+  /// Whether to offer the emergency unlock. Also when in doubt.
+  bool get canUnlock => this == on || this == unknown;
 }
 
 /// Blocks the chosen apps while a night is open, and writes what happened into
@@ -39,6 +45,13 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   Future<void> _last = Future.value();
   Future<void>? _waiting;
 
+  /// When the user unlocked their apps, until that is saved in the night. The
+  /// apps must stay open even if saving fails.
+  DateTime? _unlockedAt;
+
+  /// Nights that may still be discarded, which leaves their events behind.
+  final Set<String> _seenNights = {};
+
   NightRepository get _nights => ref.read(nightRepositoryProvider);
   AppBlocker get _blocker => ref.read(appBlockerProvider);
 
@@ -50,10 +63,12 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
         .map((night) => (night?.id, night?.stretches.length))
         .distinct()
         .listen((_) => sync(), onError: _report);
-    final events = ref
-        .watch(appBlockerProvider)
-        .newEvents()
-        .listen((_) => sync(), onError: _report);
+    final events = ref.watch(appBlockerProvider).newEvents().listen((event) {
+      if (event.kind == BlockingEventKind.emergencyUnlock) {
+        _unlockedAt = event.at;
+      }
+      unawaited(sync());
+    }, onError: _report);
     // The user may come back from granting a permission.
     final lifecycle = AppLifecycleListener(onResume: sync);
     ref
@@ -69,64 +84,155 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   /// Wait for this before settling a night, or what happened while the app was
   /// not running is missed. A failure is reported and never thrown, because the
   /// morning has to come anyway.
-  Future<void> sync() => _waiting ??= _last = _last.then((_) async {
+  Future<void> sync() => _waiting ??= _enqueue(() async {
     _waiting = null;
     if (!ref.mounted) return;
+    final next = await _sync();
+    if (ref.mounted) state = next;
+  });
+
+  /// Opens every app at once and says whether that worked. Never causes damage.
+  Future<bool> emergencyUnlock() async {
+    // Noted before anything can fail, so that nothing blocks the apps again.
+    _unlockedAt = ref.read(clockProvider)();
+    var isOpen = false;
     try {
-      final next = await _sync();
-      if (ref.mounted) state = next;
+      // Does not wait for its turn: nothing may delay an emergency.
+      await _blocker.emergencyUnlock();
+      isOpen = true;
+      if (ref.mounted) state = NightBlocking.unlocked;
     } on Object catch (error, stack) {
       _report(error, stack);
     }
-  });
-
-  /// Opens every app at once. Never causes damage. Throws if the phone refuses.
-  Future<void> emergencyUnlock() async {
-    // Does not wait for its turn: nothing may delay an emergency.
-    await _blocker.emergencyUnlock();
-    if (ref.mounted) state = NightBlocking.unlocked;
+    // Saves the unlock, and stops the plan if it still runs.
     await sync();
+    return isOpen || (ref.mounted && !state.canUnlock);
   }
 
+  /// Deletes what the phone noted about [nightIds], with the names of the apps.
+  /// The game keeps how often the user slipped.
+  ///
+  /// Returns false if any of it is still there, because it could not be saved
+  /// in the night or could not be deleted.
+  Future<bool> deleteEvents(Iterable<String> nightIds) async {
+    var isGone = true;
+    await _enqueue(() async {
+      for (final id in nightIds) {
+        try {
+          final record = await _nights.load(id);
+          if (record != null && record.result == null) await _saveEvents(id);
+          await _blocker.deleteEvents(id);
+        } on Object catch (error, stack) {
+          _report(error, stack);
+          isGone = false;
+        }
+      }
+    });
+    return isGone;
+  }
+
+  /// One at a time, so that two runs never undo each other. [run] must not
+  /// throw, or nothing would ever run again.
+  Future<void> _enqueue(Future<void> Function() run) =>
+      _last = _last.then((_) => run());
+
   Future<NightBlocking> _sync() async {
+    final BlockingPlan? active;
+    try {
+      // Before the events: once no plan is running, no unlock can slip in
+      // between reading them and starting again.
+      active = await _blocker.activePlan();
+    } on Object catch (error, stack) {
+      _report(error, stack);
+      return NightBlocking.unknown;
+    }
+    var isRunning = active != null;
+    // Shown before anything else can fail, because it brings the unlock button.
+    if (isRunning && ref.mounted) state = NightBlocking.on;
+    try {
+      if (isRunning && _unlockedAt != null) {
+        await _blocker.stop();
+        isRunning = false;
+      }
+      final night = await _nightToBlock();
+      if (isRunning && active!.nightId != night?.id) {
+        await _blocker.stop();
+        isRunning = false;
+      }
+      final unread = await _saveAllEvents();
+      if (night == null) return NightBlocking.off;
+      if (await _isUnlocked(night.id)) {
+        if (isRunning) await _blocker.stop();
+        return NightBlocking.unlocked;
+      }
+      if (isRunning) return NightBlocking.on;
+      // There may be an unlock among the events that could not be read.
+      if (unread.contains(night.id)) return NightBlocking.unknown;
+      return await _start(night);
+    } on Object catch (error, stack) {
+      _report(error, stack);
+      if (isRunning) return NightBlocking.on;
+      return _unlockedAt == null
+          ? NightBlocking.unknown
+          : NightBlocking.unlocked;
+    }
+  }
+
+  /// The night during which apps belong closed, if it is one now.
+  Future<Night?> _nightToBlock() async {
     final now = ref.read(clockProvider)();
+    final open = await _nights.loadOpen();
+    final night =
+        open == null ||
+            open.isFromWrongClock(now) ||
+            !now.isBefore(open.plan.wakeTime)
+        ? null
+        : open;
+    // An unlock is for one night only.
+    if (_unlockedAt case final at?
+        when night == null || night.openedAt.isAfter(at)) {
+      _unlockedAt = null;
+    }
+    return night;
+  }
+
+  /// Also saves an unlock that the phone did not note, such as when its plan
+  /// was lost already.
+  ///
+  /// It holds even if the night was closed and opened again. Locking someone
+  /// out of their phone a second time could be dangerous.
+  Future<bool> _isUnlocked(String nightId) async {
+    final at = _unlockedAt;
+    if (at != null) {
+      try {
+        await _addEvents(nightId, [EmergencyUnlocked(at)]);
+        _unlockedAt = null;
+      } on Object catch (error, stack) {
+        _report(error, stack);
+      }
+      return true;
+    }
+    final record = await _nights.load(nightId);
+    return record?.night.events.any(_isUnlock) ?? false;
+  }
+
+  Future<NightBlocking> _start(Night night) async {
     final chosen = ref.read(chosenAppsProvider).toSet();
-    final nights = _nights;
-    final blocker = _blocker;
-
-    // Before the events: once no plan is running, no unlock can slip in between
-    // reading them and starting again.
-    final active = await blocker.activePlan();
-    for (final night in await nights.loadUnsettled()) {
-      await _saveEvents(nights, blocker, night.id);
-    }
-
-    final open = await nights.loadOpen();
-    if (open != null && open.id == active?.nightId) {
-      if (!open.isFromWrongClock(now)) return NightBlocking.on;
-    }
-    if (active != null) await blocker.stop();
-    if (open == null ||
-        open.isFromWrongClock(now) ||
-        !now.isBefore(open.plan.wakeTime)) {
-      return NightBlocking.off;
-    }
-    // Even if the night was closed and opened again. Locking someone out of
-    // their phone a second time could be dangerous.
-    if (open.events.any((event) => event is EmergencyUnlocked)) {
-      return NightBlocking.unlocked;
-    }
     if (chosen.isEmpty) return NightBlocking.nothingChosen;
-
-    final result = await blocker.start(
+    final result = await _blocker.start(
       BlockingPlan(
-        nightId: open.id,
+        nightId: night.id,
         appIds: chosen,
-        until: open.plan.wakeTime,
-        screen: blockScreenOf(open.plan.date),
+        until: night.plan.wakeTime,
+        screen: blockScreenOf(night.plan.date),
         notice: blockingNotice,
       ),
     );
+    // The user may have unlocked while the phone was starting.
+    if (_unlockedAt != null) {
+      await _blocker.stop();
+      return NightBlocking.unlocked;
+    }
     return switch (result) {
       BlockingStart.started => NightBlocking.on,
       BlockingStart.permissionMissing => NightBlocking.permissionMissing,
@@ -136,41 +242,83 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
     };
   }
 
+  /// Saves the events of every night that is not settled. Returns the nights
+  /// for which that failed, so that one of them does not hold up the rest.
+  Future<Set<String>> _saveAllEvents() async {
+    final unsettled = {
+      for (final night in await _nights.loadUnsettled()) night.id,
+    };
+    final failed = <String>{};
+    for (final id in unsettled) {
+      try {
+        await _saveEvents(id);
+      } on Object catch (error, stack) {
+        _report(error, stack);
+        failed.add(id);
+      }
+    }
+    // A discarded night is in no list, so the user could never delete these.
+    for (final id in _seenNights.difference(unsettled)) {
+      try {
+        if (await _nights.load(id) == null) await _blocker.deleteEvents(id);
+        _seenNights.remove(id);
+      } on Object catch (error, stack) {
+        _report(error, stack);
+      }
+    }
+    _seenNights.addAll(unsettled);
+    return failed;
+  }
+
   /// Leaves out which app it was. See [NightEvent].
-  static Future<void> _saveEvents(
-    NightRepository nights,
-    AppBlocker blocker,
-    String nightId,
-  ) async {
-    final happened = <NightEvent>[
-      for (final event in await blocker.events(nightId))
-        ?switch (event.kind) {
-          BlockingEventKind.attempt => BlockedAppOpened(event.at),
-          BlockingEventKind.emergencyUnlock => EmergencyUnlocked(event.at),
-          BlockingEventKind.interrupted || BlockingEventKind.finished => null,
-        },
-    ];
+  Future<void> _saveEvents(String nightId) async => await _addEvents(nightId, [
+    for (final event in await _blocker.events(nightId))
+      ?switch (event.kind) {
+        BlockingEventKind.attempt => BlockedAppOpened(event.at),
+        BlockingEventKind.emergencyUnlock => EmergencyUnlocked(event.at),
+        BlockingEventKind.interrupted || BlockingEventKind.finished => null,
+      },
+  ]);
+
+  Future<void> _addEvents(String nightId, List<NightEvent> happened) async {
     if (happened.isEmpty) return;
-    await nights.change(nightId, (night) {
-      final missing = happened.toSet().difference(night.events.toSet());
-      if (missing.isEmpty) return null;
+    await _nights.change(nightId, (night) {
+      final events = [...night.events];
+      for (final event in happened) {
+        // The app and the phone may both have noted the same unlock, at
+        // slightly different times.
+        final isKnown = _isUnlock(event)
+            ? events.any(_isUnlock)
+            : events.contains(event);
+        if (!isKnown) events.add(event);
+      }
+      if (events.length == night.events.length) return null;
       // Not withEvent, because the inn may have closed before the app heard of
       // the last event.
       return Night(
         id: night.id,
         plan: night.plan,
         stretches: night.stretches,
-        events: [...night.events, ...missing],
+        events: events,
       );
     });
   }
 
-  void _report(Object error, StackTrace stack) => FlutterError.reportError(
-    FlutterErrorDetails(
-      exception: error,
-      stack: stack,
-      library: 'night_inn',
-      context: ErrorDescription('while blocking apps'),
-    ),
-  );
+  static bool _isUnlock(NightEvent event) => event is EmergencyUnlocked;
+
+  void _report(Object error, StackTrace stack) {
+    // The app is shutting down, so nothing works any more.
+    if (!ref.mounted) return;
+    reportBlockingFailure(error, stack);
+  }
 }
+
+void reportBlockingFailure(Object error, StackTrace stack) =>
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'night_inn',
+        context: ErrorDescription('while blocking apps'),
+      ),
+    );

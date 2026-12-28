@@ -20,6 +20,9 @@ abstract final class BlockingStrings {
       'Your apps are not blocked tonight, because the inn is missing a '
           'permission. See below.',
     NightBlocking.unsupported => 'This phone cannot block apps.',
+    NightBlocking.unknown =>
+      'The inn could not check on your apps. If one is closed and you need it, '
+          'unlock it here.',
   };
 
   static const unlock = 'Emergency unlock';
@@ -86,7 +89,7 @@ abstract final class BlockingStrings {
   static const clearMessage =
       'The names and times are gone for good. Your inn stays as it is.';
   static const clearConfirm = 'Delete';
-  static const clearFailed = 'The log could not be deleted.';
+  static const clearFailed = 'Not everything could be deleted. Try again.';
 
   static const _weekdays = [
     'Monday',

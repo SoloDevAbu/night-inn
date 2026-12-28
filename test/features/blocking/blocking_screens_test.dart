@@ -73,20 +73,22 @@ void main() {
     });
 
     testWidgets('says so when unlocking fails', (tester) async {
-      final phone = BrokenAppBlocker(now: () => now)..isBroken = false;
+      final phone = BrokenAppBlocker(now: () => now);
       final container = await createFailingContainer(phone: phone);
       await container.openInn();
       await container.read(nightBlockingProvider.notifier).sync();
       await pumpApp(tester, container, location: '/blocking');
       await tester.pumpAndSettle();
 
-      phone.isBroken = true;
+      final errors = collectErrors();
+      phone.broken.addAll(['emergencyUnlock', 'stop']);
       await tester.tap(find.text('Emergency unlock'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Unlock now'));
       await tester.pump();
       await tester.pump();
       expect(find.textContaining('That did not work'), findsOneWidget);
+      expect(errors, isNotEmpty);
       expect(find.text('Emergency unlock'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
@@ -155,6 +157,21 @@ void main() {
       await expectGolden('app_picker');
     });
 
+    testWidgets('forgets apps that are gone', (tester) async {
+      final container = await open(
+        tester,
+        '/blocking',
+        chosen: [reels, 'com.gone'],
+      );
+      expect(find.text('1 app'), findsOneWidget);
+      await tester.tap(find.text('Apps to block'));
+      await tester.pumpAndSettle();
+      expect(container.read(chosenAppsProvider), [reels, 'com.gone']);
+      await tester.tap(find.text('Chirps'));
+      await tester.pumpAndSettle();
+      expect(container.read(chosenAppsProvider), [reels, chirps]);
+    });
+
     testWidgets('saves every tap, also quick ones', (tester) async {
       final container = await open(tester, '/blocking/apps', chosen: []);
       await tester.tap(find.text('Endless Reels'));
@@ -210,28 +227,26 @@ void main() {
     });
 
     testWidgets('offers to try again when loading fails', (tester) async {
-      final phone = BrokenAppBlocker(now: () => now);
-      final errors = <Object>[];
-      final report = FlutterError.onError;
-      FlutterError.onError = (details) => errors.add(details.exception);
+      final phone = BrokenAppBlocker(now: () => now)
+        ..broken.add('blockableApps');
+      final errors = collectErrors();
       await pumpApp(
         tester,
         await createFailingContainer(phone: phone),
         location: '/blocking/apps',
       );
       await tester.pumpAndSettle();
-      FlutterError.onError = report;
       expect(errors, hasLength(1));
       expect(find.textContaining('could not be loaded'), findsOneWidget);
 
-      phone.isBroken = false;
+      phone.broken.clear();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Chirps'), findsOneWidget);
     });
 
     testWidgets('goes back to the old choice if saving fails', (tester) async {
-      final phone = BrokenAppBlocker(now: () => now)..isBroken = false;
+      final phone = BrokenAppBlocker(now: () => now);
       final container = await createFailingContainer(
         phone: phone,
         storage: FullStorage(),
@@ -283,6 +298,46 @@ void main() {
       expect(await container.phone.events('night-1'), isEmpty);
       expect((await container.savedNight()).slips, 1);
       expect(container.read(nightBlockingProvider), NightBlocking.unlocked);
+    });
+
+    testWidgets('shows and deletes what happens meanwhile', (tester) async {
+      final container = await open(
+        tester,
+        '/blocking/attempts',
+        prepare: (container) => container.openInn(),
+      );
+      expect(find.text('Endless Reels'), findsNothing);
+      container.phone.openApp(reels);
+      await tester.pumpAndSettle();
+      expect(find.text('Endless Reels'), findsOneWidget);
+
+      await tester.tap(find.text('Delete the log'));
+      await tester.pumpAndSettle();
+      container.phone.openApp(reels);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(await container.phone.events('night-1'), isEmpty);
+    });
+
+    testWidgets('says so when something is left', (tester) async {
+      final phone = BrokenAppBlocker(now: () => now);
+      final container = await createFailingContainer(phone: phone);
+      await container.openInn();
+      await container.read(nightBlockingProvider.notifier).sync();
+      phone.openApp(reels);
+      await pumpApp(tester, container, location: '/blocking/attempts');
+      await tester.pumpAndSettle();
+
+      final errors = collectErrors();
+      phone.broken.add('events');
+      await tester.tap(find.text('Delete the log'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('Not everything'), findsOneWidget);
+      expect(errors, isNotEmpty);
+      await tester.pump(const Duration(seconds: 5));
     });
 
     testWidgets('leaves out nights older than 30 days', (tester) async {

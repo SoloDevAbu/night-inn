@@ -7,17 +7,12 @@ import 'package:night_inn/features/blocking/blocking_strings.dart';
 import 'package:night_inn/features/blocking/night_blocking.dart';
 import 'package:night_inn/features/native/native.dart';
 
-/// Every app that may be blocked. The ones that are already chosen come first,
-/// and stay in place while the user switches them.
+/// Every app that may be blocked, by name.
 final FutureProvider<List<BlockableApp>> blockableAppsProvider =
-    FutureProvider.autoDispose<List<BlockableApp>>((ref) async {
-      final chosen = ref.read(chosenAppsProvider).toSet();
-      final apps = await ref.watch(appBlockerProvider).blockableApps();
-      return [
-        ...apps.where((app) => chosen.contains(app.id)),
-        ...apps.where((app) => !chosen.contains(app.id)),
-      ];
-    }, retry: (_, _) => null);
+    FutureProvider.autoDispose<List<BlockableApp>>(
+      (ref) => ref.watch(appBlockerProvider).blockableApps(),
+      retry: (_, _) => null,
+    );
 
 class AppPickerScreen extends ConsumerStatefulWidget {
   const new({super.key});
@@ -31,11 +26,20 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
 
   /// Kept here and not read back from the provider, which only follows once the
   /// phone has saved. Two quick taps must both count.
-  late Set<String> _chosen = ref.read(chosenAppsProvider).toSet();
+  late Set<String> _chosen;
+
+  /// These come first, and stay in place while the user switches them.
+  late final Set<String> _chosenBefore;
 
   /// Not in a provider, because a provider's argument can end up in an error
   /// report, and app ids are private.
   final Map<String, Future<Uint8List?>> _icons = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _chosenBefore = _chosen = ref.read(chosenAppsProvider).toSet();
+  }
 
   @override
   void dispose() {
@@ -43,9 +47,15 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
     super.dispose();
   }
 
-  Future<void> _toggle(String id, {required bool isChosen}) async {
+  Future<void> _toggle(
+    String id,
+    List<BlockableApp> apps, {
+    required bool isChosen,
+  }) async {
     setState(() {
-      _chosen = isChosen ? {..._chosen, id} : _chosen.difference({id});
+      final chosen = isChosen ? {..._chosen, id} : _chosen.difference({id});
+      // Forgets apps that are gone. Nobody could switch those off here.
+      _chosen = chosen.intersection({for (final app in apps) app.id});
     });
     try {
       await ref
@@ -84,7 +94,10 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
     final isLocked = ref.watch(nightBlockingProvider) == NightBlocking.on;
     final query = _search.text.trim();
     final shown = [
-      for (final app in apps)
+      for (final app in [
+        ...apps.where((app) => _chosenBefore.contains(app.id)),
+        ...apps.where((app) => !_chosenBefore.contains(app.id)),
+      ])
         if (app.name.toLowerCase().contains(query.toLowerCase())) app,
     ];
     // One list for everything, so that the search field scrolls away and leaves
@@ -125,7 +138,8 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
                 _icons[app.id] ??= ref.read(appBlockerProvider).appIcon(app.id),
               ),
               value: _chosen.contains(app.id),
-              onChanged: (isChosen) => _toggle(app.id, isChosen: isChosen),
+              onChanged: (isChosen) =>
+                  _toggle(app.id, apps, isChosen: isChosen),
             );
           },
         ),

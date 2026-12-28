@@ -4,14 +4,14 @@ import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/blocking/blocking_strings.dart';
 import 'package:night_inn/features/blocking/night_blocking.dart';
 
-/// Opens every blocked app after one question. Takes no space while nothing is
-/// blocked.
+/// Opens every blocked app after one question. Takes no space while it is
+/// certain that nothing is blocked.
 class EmergencyUnlockButton extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(nightBlockingProvider) != NightBlocking.on) {
+    if (!ref.watch(nightBlockingProvider).canUnlock) {
       return const SizedBox.shrink();
     }
     return PixelButton(
@@ -32,16 +32,12 @@ class EmergencyUnlockButton extends ConsumerWidget {
       confirmLabel: BlockingStrings.unlockConfirm,
       cancelLabel: BlockingStrings.unlockCancel,
     );
-    if (!confirmed) return;
-    try {
-      await blocking.emergencyUnlock();
-    } on Exception {
-      if (!context.mounted) return;
-      showPixelToast(
-        context,
-        BlockingStrings.unlockFailed,
-        icon: PixelGlyph.warning,
-      );
-    }
+    if (!confirmed || await blocking.emergencyUnlock()) return;
+    if (!context.mounted) return;
+    showPixelToast(
+      context,
+      BlockingStrings.unlockFailed,
+      icon: PixelGlyph.warning,
+    );
   }
 }
