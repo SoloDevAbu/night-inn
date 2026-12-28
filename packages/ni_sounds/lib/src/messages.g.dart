@@ -318,6 +318,9 @@ enum AmbientStart {
 
   /// This phone or build cannot play the sounds.
   unsupported,
+
+  /// Android lets sounds start only while the app is on screen.
+  appHidden,
 }
 
 enum AmbientState {
