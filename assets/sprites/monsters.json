@@ -1,0 +1,20 @@
+{
+  "image": "monsters.png",
+  "sprites": {
+    "doomWisp_attack": {"x":0,"y":0,"width":48,"height":48,"frames":4,"frameMs":130},
+    "doomWisp_idle": {"x":192,"y":0,"width":48,"height":48,"frames":4,"frameMs":240},
+    "doomWisp_move": {"x":384,"y":0,"width":48,"height":48,"frames":4,"frameMs":130},
+    "glareMoth_attack": {"x":0,"y":48,"width":48,"height":48,"frames":4,"frameMs":130},
+    "glareMoth_idle": {"x":192,"y":48,"width":48,"height":48,"frames":4,"frameMs":240},
+    "glareMoth_move": {"x":384,"y":48,"width":48,"height":48,"frames":4,"frameMs":130},
+    "pingImp_attack": {"x":0,"y":96,"width":48,"height":48,"frames":4,"frameMs":130},
+    "pingImp_idle": {"x":192,"y":96,"width":48,"height":48,"frames":4,"frameMs":240},
+    "pingImp_move": {"x":384,"y":96,"width":48,"height":48,"frames":4,"frameMs":130},
+    "scrollGoblin_attack": {"x":0,"y":144,"width":48,"height":48,"frames":4,"frameMs":130},
+    "scrollGoblin_idle": {"x":192,"y":144,"width":48,"height":48,"frames":4,"frameMs":240},
+    "scrollGoblin_move": {"x":384,"y":144,"width":48,"height":48,"frames":4,"frameMs":130},
+    "tabHydra_attack": {"x":0,"y":192,"width":48,"height":48,"frames":4,"frameMs":130},
+    "tabHydra_idle": {"x":192,"y":192,"width":48,"height":48,"frames":4,"frameMs":240},
+    "tabHydra_move": {"x":384,"y":192,"width":48,"height":48,"frames":4,"frameMs":130}
+  }
+}

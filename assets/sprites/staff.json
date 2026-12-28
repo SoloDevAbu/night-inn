@@ -1,0 +1,8 @@
+{
+  "image": "staff.png",
+  "sprites": {
+    "innkeeper_idle": {"x":0,"y":0,"width":24,"height":32,"frames":4,"frameMs":280},
+    "innkeeper_sleep": {"x":96,"y":0,"width":24,"height":32,"frames":2,"frameMs":900},
+    "innkeeper_walk": {"x":144,"y":0,"width":24,"height":32,"frames":4,"frameMs":150}
+  }
+}

@@ -12,3 +12,4 @@ merged.
 | Interface icons and controls, `lib/design/` | Drawn in code for this project | Original |
 | Alarm melody, `packages/ni_alarm/android/src/main/res/raw/ni_alarm_melody.ogg` | Composed and generated for this project by `packages/ni_alarm/tool/melody.py` | Original |
 | Alarm screens and bell icon, `packages/ni_alarm/`, `lib/features/alarm/` | Drawn in code for this project | Original |
+| Guests, monsters, rooms, furniture and the outside of the inn, `assets/sprites/` | Drawn in code for this project, `tool/art/` | Original |
