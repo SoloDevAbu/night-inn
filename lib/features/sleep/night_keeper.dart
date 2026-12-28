@@ -6,6 +6,8 @@ import 'package:ni_alarm/ni_alarm.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
+import 'package:night_inn/features/alarm/alarm.dart';
+import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/sleep/sleep_routes.dart';
@@ -15,13 +17,11 @@ import 'package:night_inn/features/sleep/sleep_routes.dart';
 final nightKeeperProvider = Provider<NightKeeper>((ref) {
   final keeper = NightKeeper(ref);
   final lifecycle = AppLifecycleListener(onResume: keeper.tend);
-  final alarm = ref
-      .watch(gentleAlarmProvider)
-      .statuses()
-      .listen(keeper._onAlarm);
   ref
     ..onDispose(lifecycle.dispose)
-    ..onDispose(alarm.cancel);
+    ..listen(alarmStatusProvider, fireImmediately: true, (_, status) {
+      if (status case AsyncData(:final value)) keeper._onAlarm(value);
+    });
   unawaited(keeper._start());
   return keeper;
 });
@@ -52,12 +52,12 @@ final class NightKeeper {
 
   /// Closes a night that the user forgot, and drops one from a wrong clock.
   Future<void> tend() => _inTurn(() async {
-    if (await _tend() case final ended?) await _showMorning(ended);
+    if (await _tend() case final ended?) await _showMorning(ended.id);
   });
 
   Future<void> _start() => _inTurn(() async {
     if (await _tend() case final ended?) {
-      await _showMorning(ended);
+      await _showMorning(ended.id);
     } else if (await _ref.read(nightRepositoryProvider).loadOpen() != null) {
       // The app was killed or the phone restarted during the night.
       _go(nightLocation);
@@ -65,18 +65,51 @@ final class NightKeeper {
   });
 
   void _onAlarm(AlarmStatus status) {
-    final AlarmStatus(:phase, :nightId, :stoppedAt) = status;
-    if (phase != AlarmPhase.none || stoppedAt == null) return;
+    if (status.stoppedAt == null) return;
     unawaited(
       _inTurn(() async {
         final open = await _ref.read(nightRepositoryProvider).loadOpen();
-        if (open == null || open.id != nightId) return;
-        // The alarm keeps its last status, so this can be an old one from
-        // before the user went back to sleep.
-        if (stoppedAt.isBefore(open.stretches.last.from)) return;
-        await _close(open.id, stoppedAt, isAwake: true);
+        if (open == null) return;
+        if (_stoppedAt(status, open) case final at?) {
+          await _close(open.id, at, isAwake: true);
+        }
       }),
     );
+  }
+
+  /// When the user stopped the alarm of [open], or null if they did not.
+  DateTime? _stoppedAt(AlarmStatus status, Night open) {
+    final AlarmStatus(:phase, :nightId, :stoppedAt) = status;
+    if (phase != AlarmPhase.none || nightId != open.id) return null;
+    // The alarm keeps its last status, so this can be an old one from before
+    // the user went back to sleep.
+    if (stoppedAt?.isBefore(open.stretches.last.from) ?? true) return null;
+    return stoppedAt;
+  }
+
+  /// Whether the alarm of [open] rings or still will, so that the user is
+  /// probably asleep. That can be long after the planned end, because the alarm
+  /// follows the clocks on a flight west.
+  bool _isPending(AlarmStatus status, Night open, DateTime now) {
+    final AlarmStatus(:phase, :nightId, :nextRing) = status;
+    if (nightId != open.id) return false;
+    if (phase == AlarmPhase.ringing) return true;
+    // Without an answer for that long, it did not ring or nobody heard it.
+    return nextRing != null && now.isBefore(nextRing.add(_ringFor));
+  }
+
+  /// As long as the alarm rings, see `AlarmPlan.ringFor`.
+  static const _ringFor = Duration(minutes: 10);
+
+  Future<AlarmStatus> _alarmStatus() async {
+    try {
+      return await _ref
+          .read(alarmStatusProvider.future)
+          .timeout(const Duration(seconds: 5));
+    } on Object {
+      // Nights must also end on a phone whose alarm does not work.
+      return const AlarmStatus(phase: AlarmPhase.none);
+    }
   }
 
   /// Runs one job after the other, so that the alarm, a tap and the start of
@@ -88,8 +121,10 @@ final class NightKeeper {
     return result;
   }
 
-  Future<void> _showMorning(Night night) async {
-    _go(morningLocation(night.id));
+  Future<void> _showMorning(String nightId) async {
+    // The score needs what happened while the app was not running.
+    await _ref.read(nightBlockingProvider.notifier).sync();
+    _go(morningLocation(nightId));
     await _stopSounds();
   }
 
@@ -98,8 +133,8 @@ final class NightKeeper {
 
   void _go(String location) => _ref.read(routerProvider).go(location);
 
-  /// After a flight east, the alarm rings long before the planned end. Whoever
-  /// stops it [isAwake] all the same.
+  /// After a flight, the alarm rings long before or after the planned end.
+  /// Whoever stops it [isAwake] all the same.
   Future<void> _close(
     String nightId,
     DateTime at, {
@@ -108,17 +143,23 @@ final class NightKeeper {
     final nights = _ref.read(nightRepositoryProvider);
     final now = _ref.read(clockProvider)();
     // Gone if it was from a wrong clock.
-    if (await nights.load(nightId) == null) return;
+    final saved = (await nights.load(nightId))?.night;
+    if (saved == null) return;
+    // Otherwise the night was forgotten, and the user got up long before.
+    final isKnown =
+        isAwake ||
+        saved.closeIfOverdue(now) == null ||
+        _isPending(await _alarmStatus(), saved, now);
     final night = await nights.change(
       nightId,
-      (night) =>
-          night.isOpen ? night.closeIfOverdue(now) ?? night.close(at) : null,
+      (night) => !night.isOpen
+          ? null
+          : isKnown
+          ? night.close(at)
+          : night.closeIfOverdue(now) ?? night.close(at),
     );
-    _go(
-      isAwake || night.canSettle(now)
-          ? morningLocation(nightId)
-          : nightLocation,
-    );
+    if (isAwake || night.canSettle(now)) return await _showMorning(nightId);
+    _go(nightLocation);
     await _stopSounds();
   }
 
@@ -136,6 +177,14 @@ final class NightKeeper {
       return null;
     }
     if (open.closeIfOverdue(now) == null) return null;
+    final alarm = await _alarmStatus();
+    if (_isPending(alarm, open, now)) return null;
+    if (_stoppedAt(alarm, open) case final at?) {
+      return await nights.change(
+        open.id,
+        (night) => night.isOpen ? night.close(at) : null,
+      );
+    }
     return await nights.change(open.id, (night) => night.closeIfOverdue(now));
   }
 

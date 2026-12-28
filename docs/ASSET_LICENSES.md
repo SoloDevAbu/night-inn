@@ -13,4 +13,10 @@ merged.
 | YAMNet sound detector, `assets/models/yamnet/yamnet.tflite` | [MediaPipe models](https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite) by Google, from [TensorFlow Models](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet), unchanged | Apache License 2.0, `assets/models/yamnet/LICENSE.txt` |
 | LiteRT 2.5.0, which runs YAMNet | [Google Maven](https://maven.google.com/web/index.html#com.google.ai.edge.litert:litert:2.5.0) | Apache License 2.0. Its license and `THIRD_PARTY_NOTICE.txt` are joined and compressed in `assets/models/yamnet/LITERT_NOTICES.txt.gz`. Replace that when updating LiteRT |
 | Snoring and talking for tests, `packages/ni_night/android/src/androidTest/assets/sounds/` | Made for this project with `packages/ni_night/tool/make_test_sounds.py`. Not in the app | Original |
+| Alarm melody, `packages/ni_alarm/android/src/main/res/raw/ni_alarm_melody.ogg` | Composed and generated for this project by `packages/ni_alarm/tool/melody.py` | Original |
+| Alarm screens and bell icon, `packages/ni_alarm/`, `lib/features/alarm/` | Drawn in code for this project | Original |
+| Guest names and stories, `assets/content/guests/` | Written for this project | Original |
+| Block screen picture, `assets/blocking/closed_inn.png` | Drawn in code for this project, in `test/features/blocking/closed_inn_test.dart` | Original |
+| Rain and fireplace loops, `assets/audio/ambient/` | Made from random numbers for this project by `tool/audio/make_ambient.dart` | Original |
+| Sleep sounds scene and icons, `lib/features/sounds/`, `packages/ni_sounds/android/src/main/res/` | Drawn in code for this project | Original |
 | Guests, monsters, rooms, furniture and the outside of the inn, `assets/sprites/` | Drawn in code for this project, `tool/art/` | Original |

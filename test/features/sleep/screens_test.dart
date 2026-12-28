@@ -227,6 +227,7 @@ void main() {
         schedule: usualSchedule,
         night: openNight(),
       );
+      expect(find.text('Alarm at 7:00 AM'), findsOneWidget);
       await expectImage('night_mode');
 
       await tap(tester, 'Close the inn');
@@ -268,6 +269,7 @@ void main() {
       await show(tester, schedule: usualSchedule, night: openNight());
       expect(find.text('Good morning, innkeeper!'), findsOneWidget);
       expect(find.textContaining('to go'), findsNothing);
+      expect(find.textContaining('alarm'), findsNothing);
       await expectImage('wake_up');
     });
 
