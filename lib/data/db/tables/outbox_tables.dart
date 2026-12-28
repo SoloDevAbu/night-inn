@@ -13,8 +13,9 @@ class OutboxEntries extends Table {
   IntColumn get createdAt => integer().map(const UtcConverter())();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
 
-  /// Not to be sent before this.
-  IntColumn get retryAt => integer().map(const UtcConverter())();
+  /// Not to be sent before this. Null until sending has failed, so that a wrong
+  /// clock cannot hold back a new entry.
+  IntColumn get retryAt => integer().map(const UtcConverter()).nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [

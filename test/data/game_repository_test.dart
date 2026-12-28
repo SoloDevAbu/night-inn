@@ -14,6 +14,7 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/inn/repair_rules.dart';
 import 'package:night_inn/domain/morning/morning_rules.dart';
 import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/streak/streak.dart';
 
 import '../domain/support.dart';
@@ -61,6 +62,8 @@ void main() {
       expect(await state(), expected.state);
       final result = (await nights.load(night.id))!.result!;
       expect(result.score, expected.score);
+      expect(result.total, expected.score.total);
+      expect(result.grade, expected.score.grade);
       expect(result.coins, expected.coins);
       expect(result.guestIds, [
         for (final guest in expected.arrivals) guest.id,
@@ -107,6 +110,18 @@ void main() {
         await db.customStatement('DROP TRIGGER fail_UPDATE');
       }
       expect(await settle(night), isA<NightSettled>());
+    });
+
+    test('shows the grade that was saved, not a new one', () async {
+      final night = finishedNight();
+      await nights.open(night);
+      await settle(night);
+      // As if the game had been balanced differently on that morning.
+      await db.customStatement(
+        "UPDATE night_results SET total = 50, grade = 'rough'",
+      );
+      final result = (await nights.load(night.id))!.result!;
+      expect((result.total, result.grade), (50, NightGrade.rough));
     });
 
     test('waits until the night is over', () async {

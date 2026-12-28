@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:night_inn/data/db/converters.dart';
 import 'package:night_inn/domain/inn/attack_rules.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 
 @DataClassName('NightRow')
 @TableIndex(name: 'nights_by_date', columns: {#date})
@@ -83,6 +84,11 @@ class NightResults extends Table {
   IntColumn get sleep => integer()();
   IntColumn get calm => integer()();
   IntColumn get slips => integer()();
+
+  /// As they were on that morning. They cannot be worked out again later,
+  /// because balancing the game changes how the parts add up.
+  IntColumn get total => integer()();
+  TextColumn get grade => textEnum<NightGrade>()();
   IntColumn get coins => integer()();
   IntColumn get settledAt => integer().map(const UtcConverter())();
 

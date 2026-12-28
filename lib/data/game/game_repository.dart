@@ -99,8 +99,11 @@ final class GameRepository {
       catalog: catalog,
       activeEventIds: activeEventIds,
     );
+    final score = morning?.score ?? NightScore.of(night);
     final saved = NightResult(
-      score: morning?.score ?? NightScore.of(night),
+      score: score,
+      total: score.total,
+      grade: score.grade,
       guestIds: [...?morning?.arrivals.map((guest) => guest.id)],
       coins: morning?.coins ?? 0,
       settledAt: now,
@@ -192,6 +195,8 @@ final class GameRepository {
             sleep: result.score.sleep,
             calm: result.score.calm,
             slips: result.score.slips,
+            total: result.total,
+            grade: result.grade,
             coins: result.coins,
             settledAt: result.settledAt,
           ),

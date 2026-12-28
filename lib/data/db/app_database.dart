@@ -14,6 +14,7 @@ import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/entitlement/entitlements.dart';
 import 'package:night_inn/domain/inn/attack_rules.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/quest/quest.dart';
 import 'package:night_inn/domain/recording/sound_clip.dart';
 import 'package:night_inn/domain/time/local_date.dart';
@@ -65,8 +66,15 @@ class AppDatabase extends _$AppDatabase {
       // Overwrites deleted rows, so a deleted transcript is really gone.
       await customStatement('PRAGMA secure_delete = ON');
       await customStatement('PRAGMA journal_mode = WAL');
+      await emptyLog();
     },
   );
+
+  /// Empties the write-ahead log, which still holds what was just deleted.
+  ///
+  /// Also runs at every start, in case the app was killed before it could.
+  Future<void> emptyLog() =>
+      customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
 
   /// Loads something from several [tables], now and after each change to them.
   Stream<T> watchTables<T>(

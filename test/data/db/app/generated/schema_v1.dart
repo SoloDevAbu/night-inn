@@ -404,6 +404,22 @@ class NightResults extends Table with TableInfo {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<String> grade = GeneratedColumn<String>(
+    'grade',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
   late final GeneratedColumn<int> coins = GeneratedColumn<int>(
     'coins',
     aliasedName,
@@ -427,6 +443,8 @@ class NightResults extends Table with TableInfo {
     sleep,
     calm,
     slips,
+    total,
+    grade,
     coins,
     settledAt,
   ];
@@ -1317,10 +1335,10 @@ class OutboxEntries extends Table with TableInfo {
   late final GeneratedColumn<int> retryAt = GeneratedColumn<int>(
     'retry_at',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [

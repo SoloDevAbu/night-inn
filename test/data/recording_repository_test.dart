@@ -68,9 +68,9 @@ void main() {
   test('a clip stays in the list if its file cannot be deleted', () async {
     final stuck = _clip('stuck');
     await record(_clip('a'));
-    await recordings.add(stuck);
     // A folder that is not empty refuses to go.
     File('${recordings.fileOf(stuck).path}/x').createSync(recursive: true);
+    await recordings.add(stuck);
 
     expect(await recordings.delete(stuck), isFalse);
     expect(await recordings.deleteAll(), isFalse);
@@ -106,10 +106,96 @@ void main() {
       () => repository.delete(_clip('a')),
       repository.deleteAll,
     ]) {
-      await repository.add(_clip('a', transcript: _secret));
+      final clip = _clip('a', transcript: _secret);
+      repository.fileOf(clip).writeAsStringSync('audio');
+      await repository.add(clip);
       expect(isOnDisk(), isTrue);
       expect(await delete(), isTrue);
       expect(isOnDisk(), isFalse);
+    }
+  });
+
+  test('a kill right after deleting leaves no transcript for long', () async {
+    final folder = tempFolder();
+    final db = AppDatabase.open(File('${folder.path}/inn.sqlite'));
+    addTearDown(db.close);
+    final repository = RecordingRepository(db, tempFolder());
+    final clip = _clip('a', transcript: _secret);
+    repository.fileOf(clip).writeAsStringSync('audio');
+    await repository.add(clip);
+    await db.delete(db.soundClips).go();
+
+    // The files as a killed app would leave them.
+    final killed = tempFolder();
+    for (final file in folder.listSync().whereType<File>()) {
+      file.copySync('${killed.path}/${basename(file.path)}');
+    }
+    bool isOnDisk() => killed.listSync().whereType<File>().any(
+      (file) => latin1.decode(file.readAsBytesSync()).contains(_secret),
+    );
+    expect(isOnDisk(), isTrue);
+
+    final restarted = AppDatabase.open(File('${killed.path}/inn.sqlite'));
+    addTearDown(restarted.close);
+    await restarted.customSelect('SELECT 1').get();
+    expect(isOnDisk(), isFalse);
+  });
+
+  test('a clip whose file is gone is not added', () async {
+    expect(await recordings.add(_clip('a')), isFalse);
+    expect(await recordings.loadAll(), isEmpty);
+  });
+
+  test('clips added while deleting all never lose only their file', () async {
+    for (var delay = 0; delay < 40; delay++) {
+      for (var i = 0; i < 5; i++) {
+        await record(_clip('old-$i'));
+      }
+      Future<void> addLate() async {
+        for (var i = 0; i < delay; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        final clip = _clip('late', transcript: _secret);
+        recordings.fileOf(clip).writeAsStringSync('audio');
+        await Future<void>.delayed(Duration.zero);
+        await recordings.add(clip);
+      }
+
+      await Future.wait([recordings.deleteAll(), addLate()]);
+      for (final clip in await recordings.loadAll()) {
+        expect(clip.id, 'late');
+        expect(recordings.fileOf(clip).existsSync(), isTrue, reason: '$delay');
+      }
+      expect(await recordings.deleteAll(), isTrue);
+      expect(await recordings.loadAll(), isEmpty);
+      expect(files(), isEmpty);
+    }
+  });
+
+  test('errors never quote a transcript', () async {
+    final onDisk = AppDatabase.open(File('${tempFolder().path}/inn.sqlite'));
+    addTearDown(onDisk.close);
+    for (final database in [db, onDisk]) {
+      final repository = RecordingRepository(database, tempFolder());
+      repository.fileOf(_clip('a')).writeAsStringSync('audio');
+      repository.fileOf(_clip('b')).writeAsStringSync('audio');
+      await repository.add(_clip('a'));
+      for (final change in ['INSERT', 'UPDATE']) {
+        await database.customStatement(
+          'CREATE TRIGGER fail_$change BEFORE $change ON sound_clips '
+          "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+        );
+      }
+      final isSafe = throwsA(
+        isA<RecordingNotSaved>()
+            .having((error) => error.sqliteCode, 'code', 19)
+            .having((error) => '$error', 'text', isNot(contains(_secret))),
+      );
+      await expectLater(repository.saveTranscript('a', _secret), isSafe);
+      await expectLater(
+        repository.add(_clip('b', transcript: _secret)),
+        isSafe,
+      );
     }
   });
 }

@@ -3,7 +3,9 @@ import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/night/night_result.dart';
 import 'package:night_inn/data/schedule/schedule_repository.dart';
+import 'package:night_inn/data/streak/streak_repository.dart';
 import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
@@ -68,6 +70,85 @@ void main() {
     expect(results, [first, first]);
     expect(await nights.load('b'), isNull);
     expect(await nights.loadOpen(), first);
+  });
+
+  group('the same night', () {
+    final plan = plannedNight();
+    // Closed after four hours. Then the wake time moves by five minutes.
+    final closed = Night.open(
+      id: 'a',
+      plan: plan,
+      at: plan.bedtime,
+    ).close(plan.bedtime.add(const Duration(hours: 4)));
+    final again = Night.open(
+      id: 'b',
+      plan: PlannedNight(
+        date: plan.date,
+        bedtime: plan.bedtime,
+        wakeTime: plan.wakeTime.add(const Duration(minutes: 5)),
+        bedtimeOffset: plan.bedtimeOffset,
+        wakeOffset: plan.wakeOffset,
+      ),
+      at: plan.bedtime.add(const Duration(hours: 5)),
+    );
+
+    test('is reopened, not opened as a second one', () async {
+      await nights.open(closed);
+      expect(await nights.open(again), closed.reopen(again.openedAt));
+      expect(await nights.loadUnsettled(), [closed.reopen(again.openedAt)]);
+    });
+
+    test('cannot be opened again once it is settled', () async {
+      await StreakRepository(db)
+          .change((streak) => streak.record(plan, NightGrade.good));
+      await expectLater(nights.open(again), throwsStateError);
+      expect(await nights.loadUnsettled(), isEmpty);
+    });
+
+    test('can be real again after a flight west', () async {
+      await nights.open(closed);
+      const day = Duration(hours: 12);
+      final second = Night.open(
+        id: 'b',
+        plan: PlannedNight(
+          date: plan.date,
+          bedtime: plan.bedtime.add(day),
+          wakeTime: plan.wakeTime.add(day),
+          bedtimeOffset: -day,
+          wakeOffset: -day,
+        ),
+        at: plan.bedtime.add(day),
+      );
+      expect(await nights.open(second), second);
+    });
+  });
+
+  test('a night from a wrong clock does not block the real one', () async {
+    final future = plannedNight(300);
+    final wrong = Night.open(id: 'wrong', plan: future, at: future.bedtime);
+    await nights.open(wrong);
+    await StreakRepository(db).change((streak) => streak.excuse(future));
+    final real = Night.open(
+      id: 'real',
+      plan: plannedNight(),
+      at: plannedNight().bedtime,
+    );
+    expect(await nights.open(real), real);
+    expect(await nights.loadUnsettled(), [real]);
+  });
+
+  test('reopening is refused while another night is open', () async {
+    final first = finishedNight();
+    final plan = plannedNight(1);
+    final second = Night.open(id: 'b', plan: plan, at: plan.bedtime);
+    await nights.open(first);
+    await nights.open(second);
+    await expectLater(
+      nights.change(first.id, (night) => night.reopen(plan.bedtime)),
+      throwsStateError,
+    );
+    expect(await nights.load(first.id), NightRecord(first, null));
+    expect(await nights.loadOpen(), second);
   });
 
   test('changes at the same time do not undo each other', () async {

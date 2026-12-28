@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/db/tables/night_tables.dart';
 import 'package:night_inn/data/night/night_result.dart';
+import 'package:night_inn/data/streak/streak_repository.dart';
 import 'package:night_inn/domain/inn/attack_rules.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/night/night_score.dart';
@@ -14,13 +15,35 @@ final class NightRepository {
 
   final AppDatabase _db;
 
-  /// Saves a night that has just opened.
+  /// Saves [night], which has just opened, and returns the night that is open
+  /// now. That can be another one, so that no night is ever paid twice:
   ///
-  /// If a night is open already, changes nothing and returns that one, so a
-  /// double tap or a restart cannot open two.
+  /// - If a night is open already, such as after a double tap, returns it.
+  /// - If the same night was closed too soon, reopens it with its old plan,
+  ///   even if the schedule has changed since.
+  ///
+  /// Either is discarded instead if it is from a wrong clock. Throws if the
+  /// same night is settled. `SleepSchedule.currentOrNext` never offers that one.
   Future<Night> open(Night night) => _db.transaction(() async {
-    final current = await loadOpen();
-    if (current != null) return current;
+    final streak = await StreakRepository(_db).load();
+    if (streak.lastNight case final last?
+        when _isSameNight(last, night.plan) &&
+            !last.isFromWrongClock(night.openedAt)) {
+      throw StateError('The night is already settled');
+    }
+    for (final earlier in await loadUnsettled()) {
+      if (!earlier.isOpen && !_isSameNight(earlier.plan, night.plan)) continue;
+      if (earlier.isFromWrongClock(night.openedAt)) {
+        await discard(earlier.id);
+      } else if (earlier.isOpen) {
+        return earlier;
+      } else {
+        return await change(
+          earlier.id,
+          (earlier) => earlier.reopen(night.openedAt),
+        );
+      }
+    }
     await _db
         .into(_db.nights)
         .insert(
@@ -53,6 +76,12 @@ final class NightRepository {
         }
         if (changed.id != id || changed.plan != record.night.plan) {
           throw ArgumentError('Must stay the same night', 'change');
+        }
+        if (changed.isOpen) {
+          final open = await loadOpen();
+          if (open != null && open.id != id) {
+            throw StateError('Another night is open');
+          }
         }
         await (_db.delete(
           _db.openStretches,
@@ -152,6 +181,14 @@ final class NightRepository {
     _db.openStretches,
     _db.nightEvents,
   ];
+
+  /// Whether two plans are for the same night, perhaps with a schedule that was
+  /// changed in between. The date alone is not enough, because it comes twice
+  /// after a flight west.
+  static bool _isSameNight(PlannedNight a, PlannedNight b) =>
+      a.date == b.date &&
+      a.bedtime.isBefore(b.wakeTime) &&
+      b.bedtime.isBefore(a.wakeTime);
 
   Future<void> _insertParts(Night night) => _db.batch((batch) {
     batch
@@ -253,6 +290,8 @@ NightResult _result(NightResultRow row, List<ArrivalRow> arrivals) =>
         slips: row.slips,
       ),
       guestIds: [for (final arrival in arrivals) arrival.guestId],
+      total: row.total,
+      grade: row.grade,
       coins: row.coins,
       settledAt: row.settledAt,
     );

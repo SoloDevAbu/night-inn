@@ -34,6 +34,9 @@ final class OutboxRepository {
 
   final AppDatabase _db;
 
+  /// A failed entry never waits longer than this.
+  static const longestWait = Duration(days: 1);
+
   /// Queues [payload]. Call it in the transaction that saves the change itself.
   ///
   /// Replaces a waiting entry with the same [topic] and [key], because only the
@@ -54,7 +57,6 @@ final class OutboxRepository {
           key: key,
           payload: jsonEncode(payload),
           createdAt: at,
-          retryAt: at,
         ),
         // Gives the entry a new id, so markSent for the old one, which may be
         // on its way right now, cannot remove the new one.
@@ -62,13 +64,21 @@ final class OutboxRepository {
       );
 
   /// What can be sent at [now], in the order to send it.
+  ///
+  /// An entry that would have to wait for more than [longestWait] failed while
+  /// the phone's clock was ahead, so it is due as well.
   Future<List<OutboxEntry>> loadDue(DateTime now, {int limit = 50}) async {
     final rows =
         await (_db.select(_db.outboxEntries)
               ..where(
-                (row) => row.retryAt.isSmallerOrEqualValue(
-                  now.microsecondsSinceEpoch,
-                ),
+                (row) =>
+                    row.retryAt.isNull() |
+                    row.retryAt.isSmallerOrEqualValue(
+                      now.microsecondsSinceEpoch,
+                    ) |
+                    row.retryAt.isBiggerThanValue(
+                      now.add(longestWait).microsecondsSinceEpoch,
+                    ),
               )
               ..orderBy([(row) => OrderingTerm.asc(row.id)])
               ..limit(limit))
@@ -89,11 +99,20 @@ final class OutboxRepository {
   Future<void> markSent(int id) =>
       (_db.delete(_db.outboxEntries)..where((row) => row.id.equals(id))).go();
 
-  Future<void> markFailed(int id, {required DateTime retryAt}) =>
+  /// Tries again after [wait], or after [longestWait] if that is shorter.
+  Future<void> markFailed(
+    int id, {
+    required DateTime now,
+    required Duration wait,
+  }) =>
       (_db.update(_db.outboxEntries)..where((row) => row.id.equals(id))).write(
         OutboxEntriesCompanion.custom(
           attempts: _db.outboxEntries.attempts + const Constant(1),
-          retryAt: Constant(retryAt.microsecondsSinceEpoch),
+          retryAt: Constant(
+            now
+                .add(wait > longestWait ? longestWait : wait)
+                .microsecondsSinceEpoch,
+          ),
         ),
       );
 

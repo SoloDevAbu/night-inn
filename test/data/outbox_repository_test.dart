@@ -39,13 +39,29 @@ void main() {
 
   test('waits before trying a failed entry again', () async {
     await add('a', 1);
-    final retryAt = now.add(const Duration(minutes: 5));
-    await outbox.markFailed(
-      (await outbox.loadDue(now)).single.id,
-      retryAt: retryAt,
-    );
+    final id = (await outbox.loadDue(now)).single.id;
+    const wait = Duration(minutes: 5);
+    await outbox.markFailed(id, now: now, wait: wait);
     expect(await outbox.loadDue(now), isEmpty);
-    expect((await outbox.loadDue(retryAt)).single.attempts, 1);
+    expect((await outbox.loadDue(now.add(wait))).single.attempts, 1);
+
+    await outbox.markFailed(id, now: now, wait: const Duration(days: 9));
+    expect(await outbox.loadDue(now), isEmpty);
+    final latest = now.add(OutboxRepository.longestWait);
+    expect((await outbox.loadDue(latest)).single.attempts, 2);
+  });
+
+  test('a clock that was ahead does not hold entries back', () async {
+    await add('new', 1);
+    await add('failed', 2);
+    final failed = (await outbox.loadDue(now)).last;
+    await outbox.markFailed(
+      failed.id,
+      now: now,
+      wait: const Duration(minutes: 5),
+    );
+    final lastYear = now.subtract(const Duration(days: 365));
+    expect(await outbox.loadDue(lastYear), hasLength(2));
   });
 
   test('is undone together with the change that it belongs to', () async {

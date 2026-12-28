@@ -495,6 +495,30 @@
             "dsl_features": []
           },
           {
+            "name": "total",
+            "getter_name": "total",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "grade",
+            "getter_name": "grade",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<NightGrade>(NightGrade.values)",
+              "dart_type_name": "NightGrade"
+            }
+          },
+          {
             "name": "coins",
             "getter_name": "coins",
             "moor_type": "int",
@@ -1449,7 +1473,7 @@
             "name": "retry_at",
             "getter_name": "retryAt",
             "moor_type": "int",
-            "nullable": false,
+            "nullable": true,
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
@@ -1581,7 +1605,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"night_results\" (\"night_id\" TEXT NOT NULL REFERENCES nights (id) ON DELETE CASCADE, \"punctuality\" INTEGER NOT NULL, \"sleep\" INTEGER NOT NULL, \"calm\" INTEGER NOT NULL, \"slips\" INTEGER NOT NULL, \"coins\" INTEGER NOT NULL, \"settled_at\" INTEGER NOT NULL, PRIMARY KEY (\"night_id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"night_results\" (\"night_id\" TEXT NOT NULL REFERENCES nights (id) ON DELETE CASCADE, \"punctuality\" INTEGER NOT NULL, \"sleep\" INTEGER NOT NULL, \"calm\" INTEGER NOT NULL, \"slips\" INTEGER NOT NULL, \"total\" INTEGER NOT NULL, \"grade\" TEXT NOT NULL, \"coins\" INTEGER NOT NULL, \"settled_at\" INTEGER NOT NULL, PRIMARY KEY (\"night_id\")) STRICT;"
         }
       ]
     },
@@ -1689,7 +1713,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"outbox_entries\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"topic\" TEXT NOT NULL, \"key\" TEXT NOT NULL, \"payload\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL, \"attempts\" INTEGER NOT NULL DEFAULT 0, \"retry_at\" INTEGER NOT NULL, UNIQUE (\"topic\", \"key\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"outbox_entries\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"topic\" TEXT NOT NULL, \"key\" TEXT NOT NULL, \"payload\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL, \"attempts\" INTEGER NOT NULL DEFAULT 0, \"retry_at\" INTEGER NULL, UNIQUE (\"topic\", \"key\")) STRICT;"
         }
       ]
     },
