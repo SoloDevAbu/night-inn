@@ -145,6 +145,9 @@ class DecorationLayer extends Component with HasGameReference<InnGame> {
 class WalkerLayer extends Component with HasGameReference<InnGame> {
   new({super.priority = InnLayer.walker});
 
+  /// How many pixels above the floor they are.
+  int get lift => 0;
+
   bool shows(InnWalker walker) => walker.pose != WalkerPose.sleep;
 
   @override
@@ -161,7 +164,7 @@ class WalkerLayer extends Component with HasGameReference<InnGame> {
         canvas,
         name,
         walker.x - sprite.width ~/ 2,
-        walker.y - sprite.height,
+        walker.y - sprite.height - lift,
         game.shaded,
         elapsed: InnGame.tickTime * walker.poseSteps,
         mirrored: walker.facesLeft,
@@ -172,6 +175,10 @@ class WalkerLayer extends Component with HasGameReference<InnGame> {
 
 class SleeperLayer extends WalkerLayer {
   new() : super(priority: InnLayer.sleeper);
+
+  /// Or their feet would show below the short blankets of a simple bed.
+  @override
+  int get lift => 1;
 
   @override
   bool shows(InnWalker walker) => walker.pose == WalkerPose.sleep;
