@@ -1,15 +1,17 @@
 import 'package:night_inn/domain/core/seeded_random.dart';
+import 'package:night_inn/domain/inn/inn.dart';
 
 import '../art.dart';
 import '../colors.dart';
 import 'parts.dart';
 
-/// What monsters leave behind in one area. Each look adds to the one before it.
-/// The pieces stay out of the sky in the garden and the tower's windows.
+/// What monsters leave behind in one area, in two layers: the marks on wall and
+/// floor behind everyone, and the rubble in front. Each look adds to the last.
 class DamagePainter {
   new({
     required this.seed,
     required this.walls,
+    required this.drips,
     required this.hole,
     required this.rubble,
     this.outdoors = false,
@@ -19,6 +21,9 @@ class DamagePainter {
 
   /// Where the wall can be hit: (x, y) of the middle of each spot.
   final List<(int, int)> walls;
+
+  /// Where slime hangs once the area is broken, and once it is wrecked.
+  final List<(int, int)> drips;
 
   /// What shows through a hole in the wall.
   final Tone hole;
@@ -33,28 +38,9 @@ class DamagePainter {
     dark: 0xFF4F8A52,
   );
 
-  Art scuffed() {
+  Art back(DamageLook look) {
     final a = Art(roomWidth, roomHeight);
-    _scuff(a);
-    return a;
-  }
-
-  Art broken() {
-    final a = scuffed();
-    _break(a);
-    return a;
-  }
-
-  Art wrecked() {
-    final a = broken();
-    _wreck(a);
-    return a;
-  }
-
-  void _scuff(Art a) {
-    final (x, y) = walls[0];
-    _claws(a, x, y);
-    _crumbs(a, 10, seed);
+    _claws(a, walls[0]);
     // Small footprints that are clearly not a guest's.
     for (var i = 0; i < 6; i++) {
       final at = 28 + i * 17;
@@ -67,27 +53,38 @@ class DamagePainter {
           (at + 3, row - 1),
         ], Ink.leaf[1]);
     }
+    if (look.index >= DamageLook.broken.index) {
+      _crack(a, walls[1]);
+      _claws(a, walls[2]);
+      _hole(a, walls[1], 6);
+      _slimeDrip(a, drips[0], 9);
+    }
+    if (look.index >= DamageLook.wrecked.index) {
+      _hole(a, walls[0], 11);
+      _hole(a, walls[2], 8);
+      _crack(a, walls[0]);
+      _crack(a, walls[2]);
+      _slimeDrip(a, drips[1], 13);
+    }
+    return a;
   }
 
-  void _break(Art a) {
-    _crack(a, walls[1]);
-    _claws(a, walls[2].$1, walls[2].$2);
-    _hole(a, walls[1], 6);
-    _crumbs(a, 24, seed + 1);
-    // Loose planks.
-    a
-      ..form(Tones.wood, (m) => m.line(34, 91, 56, 87, 1, thick: 4))
-      ..form(Tones.wood, (m) => m.line(112, 88, 128, 93, 1, thick: 3))
-      ..dots([(36, 92), (54, 89), (114, 89)], Ink.gray[5]);
-    _slimeDrip(a, walls[2].$1 + 14, walls[2].$2 - 8, 9);
+  Art front(DamageLook look) {
+    final a = Art(roomWidth, roomHeight);
+    _crumbs(a, 10, seed);
+    if (look.index >= DamageLook.broken.index) {
+      _crumbs(a, 24, seed + 1);
+      // Loose planks.
+      a
+        ..form(Tones.wood, (m) => m.line(34, 91, 56, 87, 1, thick: 4))
+        ..form(Tones.wood, (m) => m.line(112, 88, 128, 93, 1, thick: 3))
+        ..dots([(36, 92), (54, 89), (114, 89)], Ink.gray[5]);
+    }
+    if (look.index >= DamageLook.wrecked.index) _pileRubble(a);
+    return a;
   }
 
-  void _wreck(Art a) {
-    _hole(a, walls[0], 11);
-    _hole(a, walls[2], 8);
-    _crack(a, walls[0]);
-    _crack(a, walls[2]);
-    // Heaps of rubble.
+  void _pileRubble(Art a) {
     for (final (x, size) in [(20, 9), (72, 11), (118, 8)]) {
       a
         ..form(rubble, (m) {
@@ -99,13 +96,12 @@ class DamagePainter {
         ..rect(x - 4, 92 - size ~/ 2, 5, 3, rubble.dark)
         ..rect(x + 4, 94 - size ~/ 2, 4, 2, rubble.light);
     }
-    a.form(Tones.darkWood, (m) {
-      m
-        ..line(58, 90, 84, 70, 1, thick: 5)
-        ..line(88, 92, 74, 74, 1, thick: 4);
-    });
-    _slimeDrip(a, walls[1].$1 - 16, walls[1].$2 - 6, 13);
     a
+      ..form(Tones.darkWood, (m) {
+        m
+          ..line(58, 90, 84, 70, 1, thick: 5)
+          ..line(88, 92, 74, 74, 1, thick: 4);
+      })
       ..form(_slime, (m) {
         m
           ..oval(92, 86, 26, 7, 1)
@@ -114,7 +110,8 @@ class DamagePainter {
       ..dots([(98, 88), (99, 88), (112, 90)], Ink.gray[6]);
   }
 
-  void _claws(Art a, int x, int y) {
+  void _claws(Art a, (int, int) at) {
+    final (x, y) = at;
     for (var i = 0; i < 3; i++) {
       a
         ..line(x + i * 5, y - 7, x + i * 5 - 5, y + 7, Ink.outline, thick: 2)
@@ -175,7 +172,8 @@ class DamagePainter {
       ..rect(x - size + 3, 85, size * 2 - 6, 1, rubble.light);
   }
 
-  void _slimeDrip(Art a, int x, int y, int size) {
+  void _slimeDrip(Art a, (int, int) at, int size) {
+    final (x, y) = at;
     a.form(_slime, (m) {
       m
         ..rect(x, y, size, 4, 1)

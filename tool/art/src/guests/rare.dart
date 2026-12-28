@@ -261,7 +261,7 @@ final Map<String, DrawDoll> rareGuests = {
       ..form(tone(Ink.night, 7), (m) {
         m
           ..oval(3, 13, 16, 10, 1)
-          ..poly([(5, 15), (0, 21), (7, 21)], 1);
+          ..poly([(5, 15), (1, 21), (7, 21)], 1);
       }, shade: 2)
       ..line(6, 18, 13, 19, Ink.night[5])
       ..form(tone(Ink.night, 8), (m) {
@@ -278,7 +278,7 @@ final Map<String, DrawDoll> rareGuests = {
       ..form(Tones.gold, (m) {
         m
           ..line(8, 19, 17, 15 - d.sway, 1, thick: 3)
-          ..line(17, 14 - d.sway, 20, 13 - d.sway, 1, thick: 4);
+          ..line(16, 14 - d.sway, 19, 13 - d.sway, 1, thick: 4);
       })
       ..rect(9, 17, 4, 5, Ink.night[7]);
   },

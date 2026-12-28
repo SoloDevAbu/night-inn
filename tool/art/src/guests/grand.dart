@@ -46,7 +46,7 @@ final Map<String, DrawDoll> grandGuests = {
       ..rect(8, 21, 13, 1, Ink.gold[2])
       ..ball(11, 15, 5, 5, Tones.gold)
       ..ball(17, 15, 5, 5, Tones.gold)
-      ..poly([(20, 24), (23, 29), (17, 29)], Ink.gray[3]);
+      ..poly([(20, 24), (22, 29), (17, 29)], Ink.gray[3]);
     // Sleepy lids over the headlamps.
     if (d.asleep) {
       d.body
@@ -194,6 +194,7 @@ final Map<String, DrawDoll> grandGuests = {
         for (var i = 0; i < 8; i++) (6 + i * 2, 24 + (i * 3) % 6),
       ], Ink.blue[4])
       ..dots([(10, 25), (15, 27), (8, 29)], Ink.mint[2]);
+    d.feet.clear(0, 31, dollWidth, 1);
     d.body
       ..form(Tones.red, (m) {
         m
@@ -274,8 +275,8 @@ final Map<String, DrawDoll> grandGuests = {
         m
           ..oval(5, 9, 18, 16, 1)
           ..poly([(8, 14), (2, 16), (3, 21), (9, 23)], 1)
-          ..poly([(4, 18), (1, 10 + flap), (6, 13)], 1)
-          ..poly([(4, 17), (0, 14 + flap), (2, 20)], 1);
+          ..poly([(4, 18), (2, 10 + flap), (6, 13)], 1)
+          ..poly([(4, 17), (1, 14 + flap), (2, 20)], 1);
       }, shade: 2)
       ..form(tone(Ink.blue, 4), (m) {
         m

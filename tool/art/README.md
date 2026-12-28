@@ -19,8 +19,9 @@ The inn is a side-view cutaway. A room is 160x96 pixels, which is 10x6 tiles of
 Tower, bedrooms, lobby and basement are stacked. The kitchen is right of the
 lobby and the garden right of the kitchen.
 
-Draw a room in this order: `back`, decorations, `lights` after any darkening for
-the night, guests, `front`, damage.
+Draw a room in this order: `back`, the `back` of its damage, decorations,
+`lights` after any darkening for the night, guests, `front`, the `front` of its
+damage.
 
 ### `rooms.json`
 
@@ -28,15 +29,17 @@ the night, guests, `front`, damage.
 | --- | --- |
 | `<area>_<level>_back` | The room, for every `AreaId` and level 1 to 5. Two frames where a fire burns. Window panes and the garden's sky are see-through |
 | `<area>_<level>_front` | What stands in front of guests, such as the desk |
-| `<area>_lights` | Lit lamps and fire with their glow, the same for every level |
+| `<area>_lights` | Lit lamps and fire with their glow, the same for every level. Two frames where a fire burns: show the same frame as `back` |
 | `<area>_locked` | The area while it is closed |
-| `<area>_<look>` | Damage for each `DamageLook` except `none`. Each one includes the lighter ones |
+| `<area>_<look>_back` | Marks on the wall and floor for each `DamageLook` except `none`. Each look includes the lighter ones |
+| `<area>_<look>_front` | The rubble that lies in front of everyone |
 
 - Tower, bedrooms, lobby and basement have a stairs door at x = 132 to 156.
 - The lobby's right side, both sides of the kitchen and the garden's left side
   are open.
 - Beds are centered on x = 24, 64 and 104. Draw sleepers, then the front, then
-  anyone who walks past, because the front of the bedrooms only covers sleepers.
+  anyone who walks past, because the front of the bedrooms only covers sleepers. A sleeper's frame
+  stands on y = 88 like everyone else's, so its top row is y = 56.
 - The innkeeper's place is behind the desk, centered on x = 82.
 
 ### `exterior.json`
@@ -48,8 +51,9 @@ and hold only its lit window. Clouds come in night and `_day` colors. `wall_left
 
 ## Characters
 
-Feet are on the last row and centered. Characters face right, so mirror them to
-walk left.
+Stand the last row of the frame on the floor. Whoever walks has their feet there,
+and ghosts and other floating guests hover a few pixels above it. Characters are
+centered and face right, so mirror them to walk left.
 
 | Sheet | Sprites | Size |
 | --- | --- | --- |
