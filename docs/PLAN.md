@@ -153,7 +153,7 @@ All four tracks run at the same time once Phase 1 is done.
 | 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.toml`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
 | 2D-2 | 2D-1 | `lib/data/remote/`, `lib/features/account/` | Anonymous start, account upgrade, sign out, account deletion, and outbox sync. The phone wins for the solo inn and the server wins for shared data |
 | 2D-3 | 2D-1 | `supabase/functions/morning_story/` | Accepts sleep stats only, through a strict schema. Rate limit, timeout and a prewritten story when the AI is unavailable |
-| 2D-4 | 1E | `lib/data/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
+| 2D-4 | 1E | `lib/data/telemetry/`, `lib/features/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
 
 ## Phase 3: combined features
 
