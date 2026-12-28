@@ -57,6 +57,7 @@ dev_dependencies:
 
 flutter:
   assets:
+    - assets/audio/ambient/
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
     - assets/sprites/
