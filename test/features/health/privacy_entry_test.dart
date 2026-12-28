@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/health/health_strings.dart';
@@ -12,6 +13,22 @@ void main() {
       await tester.scrollUntilVisible(find.text(text), 100);
       expect(find.text(title), findsOneWidget);
     }
+  });
+
+  testWidgets('waits until Android has told the size of the screen', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = Size.zero;
+    addTearDown(tester.view.reset);
+    healthPrivacyMain();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    tester.view.reset();
+    await tester.pump();
+    expect(find.text(HealthStrings.privacy), findsOneWidget);
   });
 
   test('the Android activity names code that exists', () {

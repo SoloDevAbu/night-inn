@@ -158,6 +158,57 @@ void main() {
       expect(await nights.loadUnsettled(), isEmpty);
     });
 
+    group('a clock that was weeks behind for a night', () {
+      Future<Streak> streakAfter(List<Night> later) async {
+        for (var i = 0; i < 20; i++) {
+          final night = finishedNight(plan: plannedNight(i));
+          await nights.open(night);
+          await settle(night);
+        }
+        for (final night in [
+          finishedNight(plan: plannedNight(-30)),
+          ...later,
+        ]) {
+          await nights.open(night);
+          expect(await settle(night), isA<NightSettled>());
+        }
+        return await StreakRepository(db).load();
+      }
+
+      test('does not break the streak', () async {
+        final streak = await streakAfter([
+          finishedNight(plan: plannedNight(20)),
+        ]);
+        expect(streak.current, 21);
+        expect(streak.candles, 2);
+        expect(streak.lastNight, plannedNight(20));
+      });
+
+      test('still lets nights that were really missed count', () async {
+        final streak = await streakAfter([
+          finishedNight(plan: plannedNight(23)),
+        ]);
+        // Three missed nights: two candles, then half of the streak.
+        expect(streak.current, 11);
+        expect(streak.candles, 0);
+      });
+    });
+
+    test(
+      'a clock that was ahead for a night does not freeze the streak',
+      () async {
+        for (final days in [0, 1, 300, 2, 3]) {
+          final night = finishedNight(plan: plannedNight(days));
+          await nights.open(night);
+          await settle(night);
+        }
+        final streak = await StreakRepository(db).load();
+        expect(streak.lastNight, plannedNight(3));
+        // Counts again from the second night after the clock was right.
+        expect(streak.current, greaterThanOrEqualTo(2));
+      },
+    );
+
     test('a settled night cannot change or be discarded', () async {
       final night = finishedNight();
       await nights.open(night);

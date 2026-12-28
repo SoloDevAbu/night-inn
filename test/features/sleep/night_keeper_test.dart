@@ -15,6 +15,7 @@ import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/streak/streak.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
+import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
@@ -41,7 +42,8 @@ void main() {
 
   /// Starts the keeper, waits for its first look.
   Future<NightKeeper> start(ProviderContainer container) async {
-    final keeper = container.read(nightKeeperProvider);
+    // Listens like the app does, because a provider without listeners rests.
+    final keeper = container.listen(nightKeeperProvider, (_, _) {}).read();
     await catchUp(keeper);
     return keeper;
   }
@@ -290,15 +292,10 @@ void main() {
     Future<FakeGentleAlarm> setAlarm(
       ProviderContainer container, {
       String nightId = 'night',
+      DateTime? ringsAt,
     }) async {
       final fake = container.read(gentleAlarmProvider) as FakeGentleAlarm
-        ..toInstant = (time) => DateTime.utc(
-          time.year,
-          time.month,
-          time.day,
-          time.hour,
-          time.minute,
-        );
+        ..toInstant = (_) => ringsAt ?? june(2, 7);
       await fake.schedule(
         alarm.AlarmPlan(
           nightId: nightId,
@@ -359,6 +356,94 @@ void main() {
       fake.tick();
       await catchUp(keeper);
       expect((await container.savedNight('night'))!.isOpen, isTrue);
+    });
+
+    group('after a flight west', () {
+      // Seven in the morning there is long after the night would be forgotten.
+      final ringsAt = june(2, 13);
+
+      Future<bool> isOpen(ProviderContainer container) async =>
+          (await container.savedNight('night'))!.isOpen;
+
+      test('lets the user sleep until it rings', () async {
+        final container = await sleeping();
+        final fake = await setAlarm(container, ringsAt: ringsAt);
+        clock.now = june(2, 12);
+        final keeper = await start(container);
+        expect(await isOpen(container), isTrue);
+        expect(sentTo(container), '/night');
+
+        clock.now = june(2, 13, 1);
+        fake.tick();
+        await catchUp(keeper);
+        expect(await isOpen(container), isTrue);
+        await fake.snooze();
+        clock.now = june(2, 13, 5);
+        await catchUp(keeper);
+        expect(await isOpen(container), isTrue);
+
+        await fake.stop();
+        await catchUp(keeper);
+        expect((await container.savedNight('night'))!.closedAt, june(2, 13, 5));
+        expect(sentTo(container), '/morning/night');
+      });
+
+      test('counts the sleep if the app opens after it was stopped', () async {
+        final container = await sleeping();
+        final fake = await setAlarm(container, ringsAt: ringsAt);
+        clock.now = june(2, 13, 2);
+        await fake.stop();
+        clock.now = june(2, 15);
+        await start(container);
+        expect((await container.savedNight('night'))!.closedAt, june(2, 13, 2));
+        expect(sentTo(container), '/morning/night');
+      });
+
+      test('counts the sleep of whoever gets up before it rings', () async {
+        final container = await sleeping();
+        await setAlarm(container, ringsAt: ringsAt);
+        clock.now = june(2, 12);
+        final keeper = await start(container);
+        await keeper.close('night');
+        expect((await container.savedNight('night'))!.closedAt, june(2, 12));
+      });
+
+      test('ends the night once nobody can answer any more', () async {
+        final container = await sleeping();
+        await setAlarm(container, ringsAt: ringsAt);
+        final keeper = await start(container);
+        // The phone has not said yet that the alarm was missed.
+        clock.now = june(2, 13, 9);
+        await keeper.tend();
+        expect(await isOpen(container), isTrue);
+        clock.now = june(2, 13, 10);
+        await keeper.tend();
+        expect((await container.savedNight('night'))!.closedAt, june(2, 7));
+      });
+
+      test('of another night does not keep this one open', () async {
+        final container = await sleeping();
+        await setAlarm(container, nightId: 'other', ringsAt: ringsAt);
+        clock.now = june(2, 12);
+        await start(container);
+        expect((await container.savedNight('night'))!.closedAt, june(2, 7));
+      });
+    });
+
+    test('that does not work does not keep the night open', () async {
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        night: openNight(),
+        overrides: [
+          alarmStatusProvider.overrideWithValue(
+            AsyncError(StateError('No alarm'), StackTrace.empty),
+          ),
+        ],
+      );
+      clock.now = june(2, 12);
+      await start(container);
+      expect((await container.savedNight('night'))!.closedAt, june(2, 7));
     });
 
     test('of another night changes nothing', () async {
@@ -594,6 +679,7 @@ void main() {
       night: openNight(),
     );
     // Without waiting for real time, which stands still here.
+    container.listen(nightKeeperProvider, (_, _) {});
     await container.read(nightKeeperProvider).tend();
     clock.now = june(2, 12);
     tester.binding

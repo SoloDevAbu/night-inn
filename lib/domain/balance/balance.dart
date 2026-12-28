@@ -38,6 +38,9 @@ abstract final class Balance {
   // Coins.
   static const minimumNightCoins = 5;
   static const coinsPerStreakNight = 1;
+
+  /// Paid on a good night for every level above the first of every open area.
+  static const coinsPerUpgrade = 1;
   static const guestTips = [5, 10, 20, 40, 100];
 
   // Damage and repairs, in points out of 100.
