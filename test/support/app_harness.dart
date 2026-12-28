@@ -40,12 +40,15 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 ///
 /// Pass [routes] to show only the screens under test. Take images that way, or
 /// they change whenever another feature adds something to the app.
+///
+/// Pass the [database] of an earlier container to restart the app.
 Future<ProviderContainer> createTestContainer({
   DateTime Function()? now,
   Map<String, Object> preferences = const {},
   List<Override> overrides = const [],
   List<RouteBase>? routes,
   List<ProviderListenable<Object?>>? startup,
+  AppDatabase? database,
 }) async {
   final clock = now ?? () => DateTime.utc(2026, 12, 28, 16);
   SharedPreferencesAsyncPlatform.instance =
@@ -59,12 +62,14 @@ Future<ProviderContainer> createTestContainer({
   );
   final settings = await SettingsStore.open();
   // Without this, Drift leaves a timer behind that fails widget tests.
-  final db = AppDatabase(
-    DatabaseConnection(
-      NativeDatabase.memory(),
-      closeStreamsSynchronously: true,
-    ),
-  );
+  final db =
+      database ??
+      AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
   addTearDown(db.close);
 
   var ids = 0;

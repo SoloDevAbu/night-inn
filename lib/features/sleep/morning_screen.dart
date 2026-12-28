@@ -8,20 +8,25 @@ import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/features/sleep/inn_scene.dart';
 import 'package:night_inn/features/sleep/sleep_format.dart';
 import 'package:night_inn/features/sleep/sleep_providers.dart';
+import 'package:night_inn/features/sleep/sleep_routes.dart';
 import 'package:night_inn/features/sleep/sleep_strings.dart';
 
 /// How a night went.
 class MorningScreen extends ConsumerWidget {
-  const new({required this.nightId, super.key});
+  const new({required this.nightId, required this.parts, super.key});
 
   final String nightId;
+  final List<MorningPart> parts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PixelScreen(
       title: SleepStrings.morning,
       child: switch (ref.watch(nightRecordProvider(nightId))) {
-        AsyncData(:final value?) when !value.night.isOpen => _Result(value),
+        AsyncData(:final value?) when !value.night.isOpen => _Result(
+          value,
+          parts,
+        ),
         AsyncData() => const Padding(
           padding: EdgeInsets.all(PixelMetrics.gap),
           child: PixelText(SleepStrings.noNight),
@@ -33,9 +38,10 @@ class MorningScreen extends ConsumerWidget {
 }
 
 class _Result extends StatelessWidget {
-  const new(this.record);
+  const new(this.record, this.parts);
 
   final NightRecord record;
+  final List<MorningPart> parts;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +65,10 @@ class _Result extends StatelessWidget {
         ),
         PixelText(SleepStrings.gradeDetail(grade), textAlign: TextAlign.center),
         const SizedBox(height: PixelMetrics.gap),
+        for (final part in parts) ...[
+          part(record),
+          const SizedBox(height: PixelMetrics.gap),
+        ],
         PixelPanel(
           title: SleepStrings.timeAsleep,
           child: Column(

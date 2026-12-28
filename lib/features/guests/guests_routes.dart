@@ -22,6 +22,9 @@ const guestsHomeAction = HomeAction(
   location: '/guests',
 );
 
+/// The page of one guest.
+String guestLocation(String id) => '/guests/${Uri.encodeComponent(id)}';
+
 final guestsRoute = GoRoute(
   path: 'guests',
   builder: (_, _) => const GuestBookScreen(),

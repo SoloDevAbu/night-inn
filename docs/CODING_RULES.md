@@ -118,6 +118,9 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
   pull request why it is wrong, then have it reviewed again.
 - Merge only when the review is clean on the latest commit, `CI OK` is green and the branch is up to
   date with `main`. If `main` breaks, fixing it comes first.
+- After merging, look at the CI run on `main`. A cancelled one is fine only if a
+  newer commit on `main` has a run. If the newest commit has none, start CI by
+  hand on `main`.
 - Every CI job must be in the `needs` of `ci-ok` in `ci.yml`, because `CI OK` is
   the only check that merging requires.
 - Pin GitHub Actions to a commit, and give workflows the least access they need.

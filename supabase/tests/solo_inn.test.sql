@@ -143,5 +143,32 @@ select pg_temp.sign_in('eve');
 select is_empty('select * from public.inns', 'Strangers cannot visit the inn');
 select is_empty('select * from public.saves', 'Strangers cannot see the backup');
 
+-- Signed out by another phone, but the token is still valid.
+select pg_temp.sign_out();
+delete from auth.sessions where user_id = pg_temp.id('ann');
+select pg_temp.sign_in('ann');
+select throws_ok(
+  $$ insert into public.saves (user_id, topic, payload)
+     values (pg_temp.id('ann'), 'streak', '{}') $$, '42501',
+  'new row violates row-level security policy "Only while signed in" for table "saves"',
+  'A phone that was signed out cannot add to the backup'
+);
+select throws_ok(
+  $$ insert into public.saves (user_id, topic, payload)
+     values (pg_temp.id('ann'), 'wallet', '{"coins": 2}')
+     on conflict (user_id, topic) do update set payload = excluded.payload $$, '42501',
+  'new row violates row-level security policy "Only while signed in" for table "saves"',
+  'A phone that was signed out cannot replace the backup'
+);
+select throws_ok(
+  $$ insert into public.inns (owner_id, name, areas)
+     values (pg_temp.id('ann'), 'Old', '[]')
+     on conflict (owner_id) do update set name = excluded.name $$, '42501',
+  'new row violates row-level security policy "Only while signed in" for table "inns"',
+  'A phone that was signed out cannot replace the inn'
+);
+select is_empty('select * from public.saves', 'Nor can it read the backup');
+select is_empty('delete from public.saves returning 1', 'Nor delete it');
+
 select * from finish();
 rollback;
