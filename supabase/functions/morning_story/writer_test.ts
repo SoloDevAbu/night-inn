@@ -5,13 +5,15 @@ import { night } from "./test_support.ts";
 import { checkStory, claudeWriter, details, UnusableStory } from "./writer.ts";
 
 /// The real client, with the network replaced.
-function writerWith(answer: (body: unknown) => Response | Promise<Response>) {
+function writerWith(
+  answer: (body: unknown, init: RequestInit) => Response | Promise<Response>,
+) {
   let calls = 0;
   const client = new Anthropic({
     apiKey: "test",
     fetch: async (_url, init) => {
       calls++;
-      return await answer(JSON.parse(init!.body as string));
+      return await answer(JSON.parse(init!.body as string), init!);
     },
   });
   return {
@@ -75,6 +77,28 @@ Deno.test("does not pay for a second try", async () => {
     Response.json({ type: "error" }, { status: 529 })
   );
   await assertRejects(() => write(night, never), Anthropic.APIError);
+  assertEquals(calls(), 1);
+});
+
+Deno.test("cancels the request when the time is up", async () => {
+  const time = new AbortController();
+  let cancelled = false;
+  const { write, calls } = writerWith((_, { signal }) =>
+    new Promise((resolve, reject) => {
+      const late = setTimeout(() => resolve(message("Too late.")), 1000);
+      signal!.addEventListener("abort", () => {
+        clearTimeout(late);
+        cancelled = true;
+        reject(signal!.reason);
+      });
+      time.abort();
+    })
+  );
+  await assertRejects(
+    () => write(night, time.signal),
+    Anthropic.APIUserAbortError,
+  );
+  assertEquals(cancelled, true);
   assertEquals(calls(), 1);
 });
 

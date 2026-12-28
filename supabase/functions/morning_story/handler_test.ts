@@ -1,9 +1,4 @@
-import {
-  assert,
-  assertEquals,
-  assertFalse,
-  assertStringIncludes,
-} from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { handle, type Services } from "./handler.ts";
 import { prewrittenStories } from "./stories.ts";
 import { night } from "./test_support.ts";
@@ -127,16 +122,14 @@ Deno.test("logs why a story could not be used", async () => {
   assertEquals(logs, ["No AI story: the story is empty"]);
 });
 
-Deno.test("does not wait longer than the time limit", async () => {
-  const stuck = () => new Promise<never>(() => {});
-  for (const changes of [{ write: stuck }, { countUse: stuck }]) {
+Deno.test("stops waiting at the time limit and cancels the work", async () => {
+  for (const stuck of ["write", "countUse"] as const) {
     let signal: AbortSignal | undefined;
     const { tell, logs } = setUp({
-      write: (_, given) => {
+      [stuck]: (_: unknown, given: AbortSignal) => {
         signal = given;
-        return stuck();
+        return new Promise<never>(() => {});
       },
-      ...changes,
       timeoutMs: 20,
     });
     // Keeps Deno running: the timer behind AbortSignal.timeout does not.
@@ -145,7 +138,7 @@ Deno.test("does not wait longer than the time limit", async () => {
     clearTimeout(alive);
     assertEquals(body, prewritten);
     assertEquals(logs, ["No AI story: timeout"]);
-    assertFalse(signal?.aborted === false);
+    assertEquals(signal?.aborted, true, stuck);
   }
 });
 

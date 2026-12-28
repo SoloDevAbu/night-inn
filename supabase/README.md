@@ -51,6 +51,10 @@ ANTHROPIC_API_KEY=fake
 ANTHROPIC_BASE_URL=http://host.docker.internal:8787
 ```
 
+On the hosted platform, `auth: "user"` only accepts sign-ins signed with an
+asymmetric key such as `ES256`. With the legacy `HS256` key every call gets status
+401, and the local stack does not show it.
+
 ### morning_story
 
 `POST` the stats of one settled night as a signed-in user. `stats.ts` lists the
