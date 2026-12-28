@@ -40,3 +40,4 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2C-4-1 | Open Build, tap Decorate the lobby, buy something in the shop, then drag it around the room, also up and down if it hangs on the wall | It follows the finger without the screen scrolling, the frame turns red where it cannot go, and after Put it here it is in the same place on the home screen | Not run |
 | 2C-4-2 | In Decorate, swipe up and down with a finger on an empty part of the room, then on the list below | The screen scrolls | Not run |
 | 2C-4-3 | Turn on TalkBack, open Decorate and place a decoration with the arrow buttons only | Each button is read out, and so is the place where the decoration is or that something is in the way | Not run |
+| 2C-5-1 | Open the inn at bedtime, sleep, and tap I'm awake in the morning. Then tap To the inn | The morning lists who came and the coins, and the new guest walks around the inn | Not run |

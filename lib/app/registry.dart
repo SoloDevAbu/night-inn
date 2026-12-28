@@ -11,9 +11,10 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
+import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
-import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
@@ -29,7 +30,7 @@ final List<RouteBase> featureRoutes = [
   soundsRoute,
   nightRoute,
   bedtimesRoute,
-  morningRoute,
+  morningRoute(morningParts),
   buildRoute,
 ];
 
@@ -56,6 +57,12 @@ final List<SettingsItem> settingsItems = [
   licensesItem,
 ];
 
+/// What features tell about a night on the morning screen, in order.
+final List<MorningPart> morningParts = [
+  // One on each line.
+  arrivalsMorningPart,
+];
+
 /// What must run from the start, even if no screen uses it, such as ending the
 /// night when the alarm is stopped.
 final List<ProviderListenable<Object?>> startupProviders = [
@@ -64,4 +71,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   firstInnProvider,
   nightBlockingProvider,
   nightKeeperProvider,
+  nightSettlerProvider,
 ];
