@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/night/night_result.dart';
+import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
@@ -24,13 +25,15 @@ class TonightView extends ConsumerWidget {
   final List<NightRecord> recent;
   final DateTime now;
 
-  /// The same night, if it was closed before it was over.
+  /// The same night, if it was closed before it was over. Follows the rule of
+  /// `NightRepository.open`, so the button does what it says.
   Night? get _paused => recent
       .where(
         (record) =>
             record.result == null &&
             record.night.plan.date == plan.date &&
-            record.night.plan.wakeTime.isAfter(now),
+            record.night.plan.bedtime.isBefore(plan.wakeTime) &&
+            plan.bedtime.isBefore(record.night.plan.wakeTime),
       )
       .firstOrNull
       ?.night;
@@ -63,7 +66,11 @@ class TonightView extends ConsumerWidget {
     // The old plan, because that is what a night is reopened with.
     final paused = _paused;
     final plan = paused?.plan ?? this.plan;
-    final wakeTime = formatTime(context, plan.localWakeTime);
+    // Where the phone is now, which may not be where the night started.
+    final zone = ref.watch(timeZoneProvider);
+    String local(DateTime utc) =>
+        formatInstant(context, utc, zone.offsetAt(utc));
+    final wakeTime = local(plan.wakeTime);
     final last = _last;
     return ListView(
       padding: const EdgeInsets.all(PixelMetrics.gapSmall),
@@ -74,13 +81,17 @@ class TonightView extends ConsumerWidget {
         ),
         const SizedBox(height: PixelMetrics.gap),
         PixelText(
-          SleepStrings.fromTo(formatTime(context, plan.localBedtime), wakeTime),
+          SleepStrings.fromTo(local(plan.bedtime), wakeTime),
           style: PixelTextStyle.title,
           color: NightPalette.moon,
           textAlign: TextAlign.center,
         ),
         PixelText(
-          paused == null ? _countdown() : SleepStrings.pausedHint(wakeTime),
+          paused == null
+              ? _countdown()
+              : plan.wakeTime.isAfter(now)
+              ? SleepStrings.pausedHint(wakeTime)
+              : SleepStrings.pausedLate,
           color: NightPalette.textMuted,
           textAlign: TextAlign.center,
         ),
@@ -98,7 +109,9 @@ class TonightView extends ConsumerWidget {
             children: [
               if (last != null) ...[
                 PixelListRow(
-                  title: SleepStrings.lastNight,
+                  title: this.plan.date.daysSince(last.plan.date) > 1
+                      ? SleepStrings.dayNight(last.plan.date.weekday)
+                      : SleepStrings.lastNight,
                   subtitle: SleepStrings.slept(formatDuration(last.timeAsleep)),
                   trailing: const PixelIcon(PixelGlyph.right),
                   onTap: () => context.push(morningLocation(last.id)),

@@ -19,16 +19,26 @@ class NightModeView extends ConsumerWidget {
   bool get _isMorning =>
       !now.isBefore(night.plan.wakeTime.subtract(Night.earlyWake));
 
-  Future<void> _close(BuildContext context, WidgetRef ref) async {
+  /// Where the phone is now, like the clock above it, even if the night started
+  /// somewhere else.
+  String _wakeTime(BuildContext context, WidgetRef ref) {
+    final wakeTime = night.plan.wakeTime;
+    final zone = ref.watch(timeZoneProvider);
+    return formatInstant(context, wakeTime, zone.offsetAt(wakeTime));
+  }
+
+  Future<void> _close(
+    BuildContext context,
+    WidgetRef ref,
+    String wakeTime,
+  ) async {
     // Read now, because this view may be gone when the dialog closes.
     final keeper = ref.read(nightKeeperProvider);
     if (!_isMorning) {
       final confirmed = await showPixelConfirm(
         context: context,
         title: SleepStrings.closeTitle,
-        message: SleepStrings.closeMessage(
-          formatTime(context, night.plan.localWakeTime),
-        ),
+        message: SleepStrings.closeMessage(wakeTime),
         confirmLabel: SleepStrings.closeInn,
         cancelLabel: SleepStrings.keepOpen,
       );
@@ -40,6 +50,7 @@ class NightModeView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = night.plan;
+    final wakeTime = _wakeTime(context, ref);
     final left = plan.wakeTime.difference(now);
     final isOver = left <= Duration.zero;
     return ListView(
@@ -77,7 +88,7 @@ class NightModeView extends ConsumerWidget {
             child: Column(
               children: [
                 PixelText(
-                  SleepStrings.wakeAt(formatTime(context, plan.localWakeTime)),
+                  SleepStrings.wakeAt(wakeTime),
                   style: PixelTextStyle.label,
                   textAlign: TextAlign.center,
                 ),
@@ -96,7 +107,7 @@ class NightModeView extends ConsumerWidget {
           kind: _isMorning
               ? PixelButtonKind.primary
               : PixelButtonKind.secondary,
-          onPressed: () => _close(context, ref),
+          onPressed: () => _close(context, ref, wakeTime),
         ),
       ],
     );

@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 
+import '../../domain/support.dart';
 import '../../support/app_harness.dart';
 import 'support.dart';
 
@@ -22,6 +24,7 @@ void main() {
     String location = nightLocation,
     SleepSchedule? schedule,
     Night? night,
+    LocalTimeZone zone = utcZone,
     Size size = const Size(360, 780),
     double textScale = 1,
   }) async {
@@ -29,6 +32,7 @@ void main() {
       clock,
       schedule: schedule,
       night: night,
+      zone: zone,
     );
     await pumpApp(
       tester,
@@ -154,6 +158,58 @@ void main() {
       expect(find.text('A wonderful night'), findsOneWidget);
     });
 
+    testWidgets('names an older night by its day', (tester) async {
+      clock.now = june(2, 7);
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        night: openNight(),
+      );
+      await container.read(nightKeeperProvider).close('night');
+      clock.now = june(3, 20);
+      await pumpApp(tester, container, location: nightLocation);
+      await settle(tester);
+      expect(find.text('Last night'), findsNothing);
+      expect(find.text('Monday night'), findsOneWidget);
+    });
+
+    testWidgets('offers to go back only to the night that would reopen', (
+      tester,
+    ) async {
+      clock.now = june(2, 3);
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        night: openNight(),
+      );
+      await container.read(nightKeeperProvider).close('night');
+      final schedules = container.read(scheduleRepositoryProvider);
+      Future<void> sleepFrom(int bedtime, int wakeTime) => schedules.save(
+        SleepSchedule.everyDay(
+          SleepPlan(
+            bedtime: WallTime(bedtime, 0),
+            wakeTime: WallTime(wakeTime, 0),
+          ),
+        ),
+      );
+      await sleepFrom(8, 16);
+      await pumpApp(tester, container, location: nightLocation);
+      await settle(tester);
+      expect(find.text('Back to sleep'), findsNothing);
+      expect(find.text('8:00 AM to 4:00 PM'), findsOneWidget);
+      await tap(tester, 'Open the Inn');
+      expect(find.text('Open this early?'), findsOneWidget);
+      await tap(tester, 'Not yet');
+
+      await sleepFrom(23, 9);
+      clock.now = june(2, 8);
+      await settle(tester);
+      await pass(tester, const Duration(minutes: 1));
+      expect(find.text('You can still go back to sleep.'), findsOneWidget);
+      await tap(tester, 'Back to sleep');
+      expect((await container.savedNight('night'))!.isOpen, isTrue);
+    });
+
     testWidgets('follows the 24 hour clock of the phone', (tester) async {
       tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
       await show(tester, schedule: usualSchedule);
@@ -186,6 +242,25 @@ void main() {
       await tap(tester, 'Back to sleep');
       expect((await container.savedNight('night'))!.isOpen, isTrue);
       expect(find.text('Close the inn'), findsOneWidget);
+    });
+
+    testWidgets('shows all times where the phone is now', (tester) async {
+      clock.now = june(2, 0);
+      await show(
+        tester,
+        schedule: usualSchedule,
+        night: openNight(),
+        // The night was planned in UTC.
+        zone: const TestZone(-3),
+      );
+      expect(find.text('9:00 PM'), findsOneWidget);
+      expect(find.text('Wake up at 4:00 AM'), findsOneWidget);
+      expect(find.text('7 h to go'), findsOneWidget);
+      await tap(tester, 'Close the inn');
+      expect(find.textContaining('again until 4:00 AM'), findsOneWidget);
+      await tester.tap(find.text('Close the inn').last);
+      await settle(tester);
+      expect(find.text('8:00 PM to 4:00 AM'), findsOneWidget);
     });
 
     testWidgets('says good morning after the wake time', (tester) async {

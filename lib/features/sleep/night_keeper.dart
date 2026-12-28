@@ -39,6 +39,8 @@ final class NightKeeper {
   Future<Night> open() => _inTurn(() async {
     // A forgotten night from yesterday would count as still open.
     await _tend();
+    final open = await _ref.read(nightRepositoryProvider).loadOpen();
+    if (open != null) return open;
     final schedule = await _ref.read(scheduleRepositoryProvider).load();
     if (schedule == null) throw StateError('There is no bedtime yet');
     return await _openCurrent(schedule);
@@ -72,7 +74,7 @@ final class NightKeeper {
         // The alarm keeps its last status, so this can be an old one from
         // before the user went back to sleep.
         if (stoppedAt.isBefore(open.stretches.last.from)) return;
-        await _close(open.id, stoppedAt);
+        await _close(open.id, stoppedAt, isAwake: true);
       }),
     );
   }
@@ -96,7 +98,13 @@ final class NightKeeper {
 
   void _go(String location) => _ref.read(routerProvider).go(location);
 
-  Future<void> _close(String nightId, DateTime at) async {
+  /// After a flight east, the alarm rings long before the planned end. Whoever
+  /// stops it [isAwake] all the same.
+  Future<void> _close(
+    String nightId,
+    DateTime at, {
+    bool isAwake = false,
+  }) async {
     final nights = _ref.read(nightRepositoryProvider);
     final now = _ref.read(clockProvider)();
     // Gone if it was from a wrong clock.
@@ -106,7 +114,11 @@ final class NightKeeper {
       (night) =>
           night.isOpen ? night.closeIfOverdue(now) ?? night.close(at) : null,
     );
-    _go(night.canSettle(now) ? morningLocation(nightId) : nightLocation);
+    _go(
+      isAwake || night.canSettle(now)
+          ? morningLocation(nightId)
+          : nightLocation,
+    );
     await _stopSounds();
   }
 
@@ -117,12 +129,25 @@ final class NightKeeper {
     final open = await nights.loadOpen();
     if (open == null) return null;
     if (open.isFromWrongClock(now)) {
+      // Or the clock is wrong now, and the night is right. Then it waits.
+      if (await _isClockBehind(now)) return null;
       await nights.discard(open.id);
       await _makeUpForWrongClock(now);
       return null;
     }
     if (open.closeIfOverdue(now) == null) return null;
     return await nights.change(open.id, (night) => night.closeIfOverdue(now));
+  }
+
+  /// Whether an earlier night ended after [now], which cannot be.
+  Future<bool> _isClockBehind(DateTime now) async {
+    final streak = await _ref.read(streakRepositoryProvider).load();
+    final unsettled = await _ref.read(nightRepositoryProvider).loadUnsettled();
+    return [
+      // A night can be settled a while before its planned wake time.
+      ?streak.lastNight?.wakeTime.subtract(Night.earlyWake),
+      for (final night in unsettled) ?night.closedAt,
+    ].any((ended) => ended.isAfter(now));
   }
 
   /// The user did open the inn, only not for the right night. Opens the real

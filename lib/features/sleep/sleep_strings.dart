@@ -64,6 +64,7 @@ abstract final class SleepStrings {
   static String pausedHint(String wakeTime) =>
       'The night is not over. Go back to sleep and the inn stays open until '
       '$wakeTime.';
+  static const pausedLate = 'You can still go back to sleep.';
   static const reopen = 'Back to sleep';
   static const earlyTitle = 'Open this early?';
   static String earlyMessage(String bedtime, String countsFrom) =>

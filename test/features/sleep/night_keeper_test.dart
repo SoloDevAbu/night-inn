@@ -12,6 +12,7 @@ import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night_score.dart';
+import 'package:night_inn/domain/streak/streak.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/home/home.dart';
@@ -437,6 +438,136 @@ void main() {
         isNull,
       );
     });
+  });
+
+  group('a clock that falls back during the night', () {
+    /// A streak of 20 until 31 May, and the inn open since 1 June.
+    Future<ProviderContainer> asleep() async {
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        night: openNight(),
+      );
+      await container
+          .read(streakRepositoryProvider)
+          .change(
+            (_) => Streak(current: 20, best: 20, lastNight: plannedNight(-1)),
+          );
+      return container;
+    }
+
+    for (final (time, wrong) in [
+      ('by day', DateTime.utc(2026, 4, 22, 12)),
+      ('at night', DateTime.utc(2026, 4, 22, 23, 30)),
+    ]) {
+      test('and shows weeks ago $time leaves the night alone', () async {
+        final container = await asleep();
+        final before = await container.read(streakRepositoryProvider).load();
+        clock.now = wrong;
+        final keeper = await start(container);
+        expect(await container.savedNight('night'), openNight());
+        expect(await container.read(streakRepositoryProvider).load(), before);
+        expect((await keeper.open()).id, 'night');
+
+        clock.now = june(2, 7);
+        await keeper.close('night');
+        final night = (await container.savedNight('night'))!;
+        expect(night.timeAsleep, const Duration(hours: 8));
+        expect(
+          before.record(night.plan, NightScore.of(night).grade).current,
+          21,
+        );
+      });
+    }
+
+    test('is also noticed by a night that waits for its pay', () async {
+      final container = await sleepContainer(clock, schedule: usualSchedule);
+      final nights = container.read(nightRepositoryProvider);
+      await nights.open(openNight(plan: plannedNight(-1), id: 'earlier'));
+      await nights.change('earlier', (night) => night.close(june(1, 7)));
+      await nights.open(openNight());
+
+      clock.now = DateTime.utc(2026, 4, 22, 12);
+      await start(container);
+      expect((await container.savedNight('night'))!.isOpen, isTrue);
+    });
+  });
+
+  group('time zones', () {
+    test('a flight does not move a night that is under way', () async {
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        zone: TestZone.changing(0, changesAt: june(2, 0), laterHours: -3),
+        night: openNight(),
+      );
+      final keeper = await start(container);
+      clock.now = june(2, 7);
+      await keeper.close('night');
+      final night = (await container.savedNight('night'))!;
+      expect(night.plan, plannedNight());
+      expect(night.timeAsleep, const Duration(hours: 8));
+    });
+
+    test('an alarm that rings early after a flight east', () async {
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        zone: TestZone.changing(0, changesAt: june(2, 0), laterHours: 3),
+        night: openNight(),
+      );
+      final fake = container.read(gentleAlarmProvider) as FakeGentleAlarm
+        ..toInstant = (_) => june(2, 4);
+      await fake.schedule(
+        alarm.AlarmPlan(
+          nightId: 'night',
+          wakeAt: alarm.WallTime(2026, 6, 2, 7, 0),
+          text: alarm.AlarmText(
+            title: 'Wake up',
+            stopLabel: 'Stop',
+            snoozeLabel: 'Snooze',
+          ),
+        ),
+      );
+      final keeper = await start(container);
+      clock.now = june(2, 4, 1);
+      await fake.stop();
+      await catchUp(keeper);
+      expect((await container.savedNight('night'))!.closedAt, june(2, 4, 1));
+      expect(sentTo(container), '/morning/night');
+
+      // It is ten past seven there, so the next night is a new one.
+      clock.now = june(2, 4, 10);
+      final next = await keeper.open();
+      expect(next.id, isNot('night'));
+      expect(next.plan.date, plannedNight(1).date);
+      expect((await container.savedNight('night'))!.isOpen, isFalse);
+    });
+
+    for (final (name, zone, opensAt, hours) in [
+      ('forward', TestZone.springForward, DateTime.utc(2026, 3, 8, 4), 7),
+      ('back', TestZone.fallBack, DateTime.utc(2026, 11, 1, 3), 9),
+    ]) {
+      test('a night when the clocks go $name is $hours hours long', () async {
+        clock.now = opensAt;
+        final container = await sleepContainer(
+          clock,
+          schedule: usualSchedule,
+          zone: zone,
+        );
+        final keeper = await start(container);
+        final night = await keeper.open();
+        expect(night.plan.bedtime, opensAt);
+
+        // Left open, so it ends when the clocks show 07:00.
+        clock.now = opensAt.add(const Duration(hours: 20));
+        await keeper.tend();
+        final closed = (await container.savedNight(night.id))!;
+        expect(closed.timeAsleep, Duration(hours: hours));
+        expect(closed.plan.localWakeTime, WallTime(7, 0));
+        expect(NightScore.of(closed).total, 100);
+      });
+    }
   });
 
   test('a new schedule does not move a night that is under way', () async {
