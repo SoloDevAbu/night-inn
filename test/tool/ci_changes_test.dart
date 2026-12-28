@@ -119,21 +119,11 @@ void main() {
     expect(changes(), outputs(app: true, full: true));
   });
 
-  test('Dart pushed to main', () {
-    write('lib/b.dart');
-    expect(changes('push'), outputs(app: true, full: true));
-  });
-
-  test('docs pushed to main', () {
-    write('docs/b.md');
-    expect(changes('push'), outputs(app: false, full: false));
-  });
-
-  test('a manual run checks everything', () {
-    write('docs/b.md');
-    expect(
-      changes('workflow_dispatch'),
-      outputs(app: true, full: true, supabase: true),
-    );
-  });
+  // A run on main also covers earlier commits whose own runs were skipped.
+  for (final event in ['push', 'workflow_dispatch']) {
+    test('$event checks everything, even after a docs change', () {
+      write('docs/b.md');
+      expect(changes(event), outputs(app: true, full: true, supabase: true));
+    });
+  }
 }
