@@ -128,7 +128,6 @@ class _Visits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PixelPanel(
-    padding: EdgeInsets.zero,
     child: Column(
       children: [
         for (final (index, (label, value)) in [
