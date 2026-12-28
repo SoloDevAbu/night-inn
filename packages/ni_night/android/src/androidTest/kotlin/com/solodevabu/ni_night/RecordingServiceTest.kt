@@ -45,7 +45,8 @@ class RecordingServiceTest {
     @AfterTest
     fun closeApp() {
         onMain { engine.deleteAll() }
-        instrumentation.runOnMainSync { activity.finish() }
+        // If it did not open, that is the error to show, and not this one.
+        if (::activity.isInitialized) instrumentation.runOnMainSync { activity.finish() }
     }
 
     private fun <T> onMain(action: suspend () -> T): T =

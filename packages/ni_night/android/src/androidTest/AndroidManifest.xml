@@ -2,9 +2,10 @@
     <!-- To make the phone think that there is a call. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <application>
-        <!-- Android allows the microphone only to an app that is on the screen. -->
+        <!-- The tests are a package of their own, so this needs its full name.
+             Android allows the microphone only to an app that is on the screen. -->
         <activity
-            android:name=".EmptyActivity"
+            android:name="com.solodevabu.ni_night.EmptyActivity"
             android:exported="false" />
     </application>
 </manifest>
