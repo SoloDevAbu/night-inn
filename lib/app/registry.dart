@@ -16,6 +16,7 @@ import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
@@ -32,6 +33,7 @@ final List<RouteBase> featureRoutes = [
   bedtimesRoute,
   morningRoute(morningParts),
   buildRoute,
+  progressRoute,
 ];
 
 /// The buttons on the home screen, in order.
@@ -39,6 +41,7 @@ final List<HomeAction> homeActions = [
   // One on each line.
   nightHomeAction,
   buildHomeAction,
+  progressHomeAction,
   blockingHomeAction,
   guestsHomeAction,
   soundsHomeAction,
