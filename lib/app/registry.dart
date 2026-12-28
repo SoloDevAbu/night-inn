@@ -1,8 +1,10 @@
 /// Everything that a feature adds to the app: one line in each list it needs.
 ///
 /// Git merges this file by keeping the lines of both sides, so parallel
-/// branches do not conflict here. Keep every entry on a line of its own, and
-/// build it in the feature. docs/CODING_RULES.md has an example.
+/// branches do not conflict here. That needs every entry on a line of its own;
+/// the comment in each list stops the formatter from joining them. After a
+/// merge, `dart fix --apply lib/app` sorts the imports, and the order of the
+/// lists needs a look. docs/CODING_RULES.md has an example.
 library;
 
 import 'package:flutter_riverpod/misc.dart';
@@ -12,13 +14,20 @@ import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
-final List<RouteBase> featureRoutes = [settingsRoute(settingsItems)];
+final List<RouteBase> featureRoutes = [
+  // One on each line.
+  settingsRoute(settingsItems),
+];
 
 /// The buttons on the home screen, in order.
-final List<HomeAction> homeActions = [settingsHomeAction];
+final List<HomeAction> homeActions = [
+  // One on each line.
+  settingsHomeAction,
+];
 
 /// The rows of the settings screen, in order within their section.
 final List<SettingsItem> settingsItems = [
+  // One on each line.
   innNameItem,
   lessMotionItem,
   versionItem,
@@ -27,4 +36,7 @@ final List<SettingsItem> settingsItems = [
 
 /// What must run from the start, even if no screen uses it, such as ending the
 /// night when the alarm is stopped.
-final List<ProviderListenable<Object?>> startupProviders = [firstInnProvider];
+final List<ProviderListenable<Object?>> startupProviders = [
+  // One on each line.
+  firstInnProvider,
+];
