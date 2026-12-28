@@ -1,4 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- For the backend, the store and crash reports. Sleeping needs none. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Night Inn"
         android:name="${applicationName}"
@@ -27,6 +30,20 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- PostHog must not start before the app sets it up from Dart, or it
+             would send events that nobody has filtered. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="com.posthog.flutter.PostHogFlutterInitializer"
+                tools:node="remove" />
+        </provider>
+        <meta-data
+            android:name="com.posthog.posthog.AUTO_INIT"
+            android:value="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

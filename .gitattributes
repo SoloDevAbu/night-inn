@@ -1,0 +1,6 @@
+# Parallel branches keep adding lines to these lists. Git keeps both sides
+# instead of reporting a conflict. Run the usual checks after such a merge.
+lib/app/registry.dart merge=union
+docs/ASSET_LICENSES.md merge=union
+docs/DEVICE_TESTS.md merge=union
+docs/NEEDS_FROM_OWNER.md merge=union

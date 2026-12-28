@@ -16,10 +16,45 @@
   `lib/features/<name>/<name>.dart`. `test/architecture_test.dart` enforces all
   of the `lib/` rules above.
 - Only features and `lib/app/` may use the native plugins.
+- Shared providers are in `lib/data/providers.dart` (clock, database,
+  repositories), `lib/data/settings/setting_provider.dart` (saved choices) and
+  `lib/features/native/native.dart` (plugins). A feature declares its own.
 - Native code lives in its own plugin package with its own manifest. Android
   merges the manifests, so parallel tasks never edit the same one.
 - Every native feature sits behind a Dart interface with a fake. Swift can then
   be added later without touching the app.
+
+## Adding a feature to the app
+
+The public file of a feature exports what the app needs, and
+`lib/app/registry.dart` gets one line in each list that applies. For an alarm:
+
+```dart
+// lib/features/alarm/alarm.dart exports these.
+final alarmRoute = GoRoute(
+  path: 'alarm', // Opened with context.push('/alarm').
+  builder: (_, _) => const AlarmScreen(),
+);
+
+final alarmItem = SettingsItem(
+  section: SettingsSection.sleep,
+  builder: (context) => PixelListRow(
+    title: AlarmStrings.title,
+    trailing: const PixelIcon(PixelGlyph.right),
+    onTap: () => context.push('/alarm'),
+  ),
+);
+
+final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
+    settingProvider('alarm.snooze', true);
+```
+
+- `homeActions` adds a button to the home screen. `startupProviders` keeps a
+  provider running from the start, for work that no screen triggers.
+- Every screen is a `PixelScreen`, which brings the title and back button.
+- Widget tests use `test/support/app_harness.dart`, which runs the whole app on
+  an empty database and fake plugins.
+- `flutter run --dart-define=FAKE_PLUGINS=true` runs the app on fake plugins.
 
 ## Code
 

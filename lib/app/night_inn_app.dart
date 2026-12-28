@@ -1,21 +1,30 @@
 import 'package:flutter/widgets.dart';
-import 'package:night_inn/design/night_palette.dart';
-import 'package:night_inn/features/title/title_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:night_inn/app/router.dart';
+import 'package:night_inn/design/design.dart';
+import 'package:night_inn/features/settings/settings.dart';
 
-class NightInnApp extends StatelessWidget {
+class NightInnApp extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return WidgetsApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lessMotion = ref.watch(lessMotionProvider);
+    return WidgetsApp.router(
       title: 'Night Inn',
       color: NightPalette.skyTop,
       debugShowCheckedModeBanner: false,
-      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-        settings: settings,
-        pageBuilder: (context, _, _) => builder(context),
-      ),
-      home: const TitleScreen(),
+      routerConfig: ref.watch(routerProvider),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          // The app can ask for less motion than the phone, never for more.
+          data: media.copyWith(
+            disableAnimations: media.disableAnimations || lessMotion,
+          ),
+          child: child!,
+        );
+      },
     );
   }
 }
