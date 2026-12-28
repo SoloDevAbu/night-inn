@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original pixel art for Night Inn. One unit is one pixel. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="27"
+    android:viewportHeight="27">
+    <path
+        android:fillColor="#FFF1C2"
+        android:pathData="M10,6h2v1h-2zM9,7h2v1h-2zM9,8h2v1h-2zM9,9h3v1h-3zM10,10h1v1h-1z" />
+    <path
+        android:fillColor="#8A3B5C"
+        android:pathData="M14,8h2v1h-2zM13,9h4v1h-4zM12,10h6v1h-6zM11,11h8v1h-8zM10,12h10v1h-10z" />
+    <path
+        android:fillColor="#4B3B72"
+        android:pathData="M11,13h8v1h-8zM11,14h1v1h-1zM14,14h2v1h-2zM18,14h1v1h-1zM11,15h1v1h-1zM14,15h2v1h-2zM18,15h1v1h-1zM11,16h8v1h-8zM11,17h3v1h-3zM16,17h3v1h-3zM11,18h3v1h-3zM16,18h3v1h-3zM11,19h3v1h-3zM16,19h3v1h-3z" />
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M12,14h2v1h-2zM16,14h2v1h-2zM12,15h2v1h-2zM16,15h2v1h-2z" />
+    <path
+        android:fillColor="#2A1F47"
+        android:pathData="M14,17h2v1h-2zM14,18h2v1h-2zM14,19h2v1h-2z" />
+</vector>

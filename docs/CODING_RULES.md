@@ -1,0 +1,78 @@
+# Coding rules
+
+## Structure
+
+| Folder | Holds | May import |
+| --- | --- | --- |
+| `lib/domain/` | Models and game rules in pure Dart | nothing else |
+| `lib/design/` | Pixel-art UI kit | nothing else |
+| `lib/data/` | Drift database, repositories, sync | `domain` |
+| `lib/game/` | Flame scenes | `domain`, `design` |
+| `lib/features/<name>/` | One feature: screens, providers | the four above |
+| `lib/app/` | Startup, routes, dependency wiring | everything |
+| `packages/ni_<name>/` | One native plugin: Dart interface, fake, Kotlin | not the app |
+
+- Features may import another feature only through its public file,
+  `lib/features/<name>/<name>.dart`. `test/architecture_test.dart` enforces all
+  of the `lib/` rules above.
+- Native code lives in its own plugin package with its own manifest. Android
+  merges the manifests, so parallel tasks never edit the same one.
+- Every native feature sits behind a Dart interface with a fake. Swift can then
+  be added later without touching the app.
+
+## Code
+
+- `flutter analyze` must report nothing. An ignore comment needs a reason.
+- Take time from an injected clock and randomness from an injected seed. Never
+  call `DateTime.now()` or `Random()` inside rules or widgets.
+- Store instants in UTC. Keep bedtime and wake time as local wall-clock times,
+  and test them across midnight, time zone changes and daylight saving.
+- State lives in Riverpod providers. Widgets show state and send intents.
+- Expected failures are part of a function's return type. Never swallow an
+  exception silently.
+- Comments say why. No commented-out code and no TODOs in finished work.
+- Text the user reads is kept together per feature, so it can be translated.
+
+## Pixel art
+
+- Draw in whole art pixels through `PixelCanvas`, with colors from
+  `NightPalette`. No blur, no anti-aliasing, no smooth scaling.
+- Respect the system's reduced-motion setting, and pause animation and timers
+  when the app is hidden.
+- Touch targets are at least 48 dp. Body text has a contrast of at least 4.5:1.
+  Every image that carries meaning has a semantic label.
+
+## Privacy and security
+
+- Recording is off until the user turns it on. Audio and transcripts stay in the
+  app's private storage and can be deleted at any time.
+- Never pass audio, transcripts, or the names of blocked or installed apps to
+  Supabase, PostHog, Sentry, RevenueCat or a log.
+- Analytics uses a fixed list of event names and fields. Free text is banned.
+- The morning story request holds sleep stats only.
+- Every Supabase table has row level security and tests for access that must be
+  denied. The service role key exists only inside Edge Functions.
+- Secrets never enter the repo. Public client keys come from `--dart-define`,
+  and the app must run on fakes without them.
+
+## Game promises
+
+- Guests never die, and progress is never fully lost.
+- Emergency unlock always works, in every state, even offline or if the game
+  itself has crashed.
+
+## Tests and pull requests
+
+- Rules get unit tests, screens get widget tests, and native or whole-app flows
+  get emulator tests in `integration_test/`.
+- Never skip, weaken or delete a test to get a green build.
+- One task per branch and pull request. Keep it small enough to review in one
+  sitting, and squash when merging.
+- A thread that did not write the pull request reviews it for bugs, security,
+  privacy, performance and missing tests. Fix each finding or explain in the
+  pull request why it is wrong, then have it reviewed again.
+- Merge only when the review is clean, `CI OK` is green and the branch is up to
+  date with `main`. If `main` breaks, fixing it comes first.
+- Pin GitHub Actions to a commit, and give workflows the least access they need.
+- Anything that needs a real phone goes in `DEVICE_TESTS.md`. Never say that a
+  device test passed unless someone ran it.

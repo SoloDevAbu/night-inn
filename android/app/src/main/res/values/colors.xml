@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keep in step with NightPalette.skyTop in lib/design/night_palette.dart. -->
+    <color name="night_sky">#141230</color>
+</resources>

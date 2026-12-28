@@ -1,0 +1,33 @@
+name: Set up the toolchain
+description: Installs Flutter (version from pubspec.yaml) with caches, and Java with Gradle caches when asked.
+
+inputs:
+  android:
+    description: Set to "true" for jobs that run Gradle.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      with:
+        flutter-version-file: pubspec.yaml
+        cache: true
+        pub-cache: true
+
+    - if: inputs.android == 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    # Only main writes the Gradle cache. Pull requests read it, so dozens of
+    # parallel branches cannot push each other out of the 10 GB cache limit.
+    - if: inputs.android == 'true'
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        cache-provider: basic
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+    - shell: bash
+      run: flutter pub get --enforce-lockfile
