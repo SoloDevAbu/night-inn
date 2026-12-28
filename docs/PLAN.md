@@ -45,22 +45,22 @@ at night and monsters wreck it. Android first, offline first.
 | 2A-1 Blocking engine | done | [#23](https://github.com/SoloDevAbu/night-inn/pull/23) |
 | 2A-2 App picker, block screen, emergency unlock | done | [#12](https://github.com/SoloDevAbu/night-inn/pull/12) |
 | 2B-1 Sleep session and Open the Inn | done | [#16](https://github.com/SoloDevAbu/night-inn/pull/16) |
-| 2B-2 Night recording and sound detection | next | |
-| 2B-3 Gentle alarm | next | |
+| 2B-2 Night recording and sound detection | done | [#20](https://github.com/SoloDevAbu/night-inn/pull/20) |
+| 2B-3 Gentle alarm | done | [#21](https://github.com/SoloDevAbu/night-inn/pull/21) |
 | 2B-4 Rain and fireplace sounds | done | [#15](https://github.com/SoloDevAbu/night-inn/pull/15) |
 | 2B-5 Health Connect | next | |
-| 2B-6 Streaks and weekly progress | next | |
+| 2B-6 Streaks and weekly progress | done | [#25](https://github.com/SoloDevAbu/night-inn/pull/25) |
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
 | 2C-2 Inn scene | done | [#19](https://github.com/SoloDevAbu/night-inn/pull/19) |
-| 2C-3 Guests and stories | next | |
-| 2C-4 Coins, repairs, upgrades, decoration, areas | next | |
-| 2C-5 Good nights pay off | | |
+| 2C-3 Guests and stories | done | [#17](https://github.com/SoloDevAbu/night-inn/pull/17) |
+| 2C-4 Coins, repairs, upgrades, decoration, areas | done | [#24](https://github.com/SoloDevAbu/night-inn/pull/24), [#26](https://github.com/SoloDevAbu/night-inn/pull/26) |
+| 2C-5 Good nights pay off | next | |
 | 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
 | 2D-2 Sign-in and sync | next | |
 | 2D-3 Morning story function | done | [#27](https://github.com/SoloDevAbu/night-inn/pull/27) |
 | 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | | |
-| 3B-1 Sleep talk to text | | |
+| 3B-1 Sleep talk to text | next | |
 | 3B-2 Speech bubbles and morning story | | |
 | 3C-1 Friends, visits, gifts, pranks | | |
 | 3C-2 Shared inn and group challenges | | |

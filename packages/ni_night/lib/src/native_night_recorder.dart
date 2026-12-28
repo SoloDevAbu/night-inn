@@ -15,6 +15,15 @@ class NativeNightRecorder implements NightRecorder {
   Future<MicrophonePermission> requestMicrophone() => _host.requestMicrophone();
 
   @override
+  Future<bool> canShowNotice() => _host.canShowNotice();
+
+  @override
+  Future<bool> requestNotice() => _host.requestNotice();
+
+  @override
+  Future<void> openAppSettings() => _host.openAppSettings();
+
+  @override
   Future<RecordingStart> start(RecordingPlan plan) => _host.start(
     PlanMessage(
       nightId: plan.nightId,

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Shown in the phone's own notification settings. -->
+    <string name="ni_alarm_channel">Morning alarm</string>
+</resources>

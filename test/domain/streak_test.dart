@@ -107,6 +107,16 @@ void main() {
     expect((streak.current, streak.best), (16, 30));
   });
 
+  test('goes on from a later night, never from an earlier one', () {
+    final streak = Streak(current: 5, best: 9, lastNight: plannedNight(3));
+    final resumed = streak.resumedFrom(plannedNight(6));
+    expect(resumed.lastNight, plannedNight(6));
+    expect((resumed.current, resumed.best), (5, 9));
+    expect(streak.resumedFrom(plannedNight(3)), streak);
+    expect(streak.resumedFrom(plannedNight(1)), streak);
+    expect(Streak().resumedFrom(plannedNight()), Streak());
+  });
+
   test('an excused night counts neither way', () {
     final streak = goodNights(3).excuse(plannedNight(3));
     expect((streak.current, streak.candles), (3, 0));

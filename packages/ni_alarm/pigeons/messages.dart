@@ -32,6 +32,15 @@ enum AlarmScheduling {
   unsupported,
 }
 
+/// Why the phone would keep the alarm silent.
+enum AlarmSilence {
+  /// The alarm volume is at zero.
+  volume,
+
+  /// Do Not Disturb is set to total silence.
+  totalSilence,
+}
+
 enum AlarmPhase {
   /// Nothing will ring. The status says whether the last alarm was stopped or
   /// missed.
@@ -63,6 +72,7 @@ class PlanMessage {
     required this.snoozeMs,
     required this.maxSnoozes,
     required this.ringForMs,
+    required this.vibrate,
     required this.text,
   });
 
@@ -74,6 +84,9 @@ class PlanMessage {
   final int snoozeMs;
   final int maxSnoozes;
   final int ringForMs;
+
+  /// Whether it also vibrates once the volume has risen.
+  final bool vibrate;
   final AlarmText text;
 }
 
@@ -102,6 +115,9 @@ abstract class AlarmHostApi {
 
   @async
   bool requestPermission(AlarmPermission permission);
+
+  @async
+  List<AlarmSilence> silences();
 
   @async
   AlarmScheduling schedule(PlanMessage plan);
