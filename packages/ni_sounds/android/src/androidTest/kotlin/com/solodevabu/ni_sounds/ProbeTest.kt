@@ -4,5 +4,5 @@ import kotlin.test.Test
 import kotlin.test.fail
 
 class ProbeTest {
-    @Test fun wouldFail() = fail("runner probe")
+    @Test fun wouldFail() { fail("runner probe") }
 }
