@@ -43,11 +43,11 @@ at night and monsters wreck it. Android first, offline first.
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
 | 1E App shell and dependencies | done | [#9](https://github.com/SoloDevAbu/night-inn/pull/9) |
 | 2A-1 Blocking engine | next | |
-| 2A-2 App picker, block screen, emergency unlock | next | |
+| 2A-2 App picker, block screen, emergency unlock | done | [#12](https://github.com/SoloDevAbu/night-inn/pull/12) |
 | 2B-1 Sleep session and Open the Inn | done | [#16](https://github.com/SoloDevAbu/night-inn/pull/16) |
 | 2B-2 Night recording and sound detection | next | |
 | 2B-3 Gentle alarm | next | |
-| 2B-4 Rain and fireplace sounds | next | |
+| 2B-4 Rain and fireplace sounds | done | [#15](https://github.com/SoloDevAbu/night-inn/pull/15) |
 | 2B-5 Health Connect | next | |
 | 2B-6 Streaks and weekly progress | done | [#25](https://github.com/SoloDevAbu/night-inn/pull/25) |
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
@@ -58,7 +58,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
 | 2D-2 Sign-in and sync | next | |
 | 2D-3 Morning story function | next | |
-| 2D-4 Analytics and crash reports | next | |
+| 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | | |
 | 3B-2 Speech bubbles and morning story | | |
@@ -124,7 +124,7 @@ All four tracks run at the same time once Phase 1 is done.
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
 | 2A-1 | 1E | `packages/ni_blocking/` | Usage access plus overlay from a foreground service, only while a night is active. Survives reboot and process death. Never blocks the phone, emergency calls, settings, the launcher or Night Inn. No accessibility service. Emergency unlock is handled natively, so it works if Flutter does not |
-| 2A-2 | 1E | `lib/features/blocking/` | App picker with search, block screen content, emergency unlock, and an attempt log kept on the phone |
+| 2A-2 | 1E | `lib/features/blocking/`, `assets/blocking/` | App picker with search, block screen content, emergency unlock, and an attempt log kept on the phone |
 
 ### 2B Night
 
@@ -154,7 +154,7 @@ All four tracks run at the same time once Phase 1 is done.
 | 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.jsonc`, `supabase/README.md`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
 | 2D-2 | 2D-1 | `lib/data/remote/`, `lib/features/account/` | Anonymous start, account upgrade, sign out, account deletion, and outbox sync. The phone wins for the solo inn and the server wins for shared data |
 | 2D-3 | 2D-1 | `supabase/functions/morning_story/` | Accepts sleep stats only, through a strict schema. Rate limit, timeout and a prewritten story when the AI is unavailable |
-| 2D-4 | 1E | `lib/data/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
+| 2D-4 | 1E | `lib/data/telemetry/`, `lib/features/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
 
 ## Phase 3: combined features
 
