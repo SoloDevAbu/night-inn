@@ -111,6 +111,29 @@ class BlockingOnDeviceTest {
     }
 
     @Test
+    fun comesBackAfterTheServiceWasEnded() {
+        start()
+        waitFor("the service") { BlockingService.running }
+        context.stopService(Intent(context, BlockingService::class.java))
+        waitFor("the service to end") { !BlockingService.running }
+        assertNotNull(BlockingEngine.of(context).current())
+
+        BlockingReceiver.checkIntent(context).send()
+
+        waitFor("the service to come back") { BlockingService.running }
+        openApp()
+        waitFor("the block screen") { find(TITLE) != null }
+        assertEquals(listOf(BlockingEventKind.ATTEMPT), kinds())
+    }
+
+    @Test
+    fun staysOffWithoutAPlan() {
+        onMain { BlockingReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED)) }
+        SystemClock.sleep(2_000)
+        assertFalse(BlockingService.running)
+    }
+
+    @Test
     fun endsByItselfInTheMorning() {
         val end = System.currentTimeMillis() + 5_000
         start(untilMs = end)

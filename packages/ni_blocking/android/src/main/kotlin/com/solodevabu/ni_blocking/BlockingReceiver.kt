@@ -27,6 +27,8 @@ class BlockingReceiver : BroadcastReceiver() {
 
         fun unlockIntent(context: Context): PendingIntent = pending(context, ACTION_UNLOCK)
 
+        fun checkIntent(context: Context): PendingIntent = pending(context, ACTION_CHECK)
+
         /**
          * Looks after the service in a while, in case the phone ended it. The alarm does not wake
          * the phone: nobody opens apps while it sleeps.
@@ -34,7 +36,7 @@ class BlockingReceiver : BroadcastReceiver() {
         fun arm(context: Context, plan: PlanMessage) {
             val alarms = context.getSystemService(AlarmManager::class.java)
             val at = minOf(System.currentTimeMillis() + CHECK_EVERY_MS, plan.untilMs)
-            val check = pending(context, ACTION_CHECK)
+            val check = checkIntent(context)
             // Only an exact alarm may start the service from the background. The app has that
             // right for its morning alarm. Without it, this still ends the plan on time.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
@@ -47,7 +49,7 @@ class BlockingReceiver : BroadcastReceiver() {
         fun disarm(context: Context) =
             context
                 .getSystemService(AlarmManager::class.java)
-                .cancel(pending(context, ACTION_CHECK))
+                .cancel(checkIntent(context))
 
         private fun pending(context: Context, action: String) =
             PendingIntent.getBroadcast(

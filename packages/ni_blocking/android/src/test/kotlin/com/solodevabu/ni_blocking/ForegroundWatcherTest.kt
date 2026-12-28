@@ -9,11 +9,15 @@ class ForegroundWatcherTest {
     private var now = 0L
     private var top: Opened? = null
 
-    /** Half a second passes, in which [app] may come to the front. */
+    /**
+     * Half a second passes, in which [app] may come to the front. Like the service, this knows only
+     * apps that did so in the last ten seconds.
+     */
     private fun look(app: String? = null, inCall: Boolean = false): WatchAction {
         now += 500
         if (app != null) top = Opened(app, now)
-        return watcher.watch(top, now, inCall, { it in BLOCKED }, { it == HOME })
+        val recent = top?.takeIf { now - it.atMs <= 10_000 }
+        return watcher.watch(recent, now, inCall, { it in BLOCKED }, { it == HOME })
     }
 
     @Test
@@ -84,6 +88,31 @@ class ForegroundWatcherTest {
         assertEquals(WatchAction.NOTHING, look())
         now += 2_000
         assertEquals(WatchAction.BLOCK_AGAIN, look())
+    }
+
+    @Test
+    fun `a call hides a screen that has been up for long`() {
+        look(REELS)
+        look(HOME)
+        repeat(40) { assertEquals(WatchAction.NOTHING, look()) }
+        assertEquals(WatchAction.HIDE, look(inCall = true))
+        assertEquals(WatchAction.NOTHING, look(inCall = true))
+        repeat(10) { assertEquals(WatchAction.NOTHING, look()) }
+    }
+
+    @Test
+    fun `an app opened during a long call is covered after it`() {
+        look(CHIRPS, inCall = true)
+        repeat(60) { assertEquals(WatchAction.NOTHING, look(inCall = true)) }
+        repeat(3) { assertEquals(WatchAction.NOTHING, look()) }
+        assertEquals(WatchAction.BLOCK_AGAIN, look())
+    }
+
+    @Test
+    fun `a call before anything is known does no harm`() {
+        assertEquals(WatchAction.NOTHING, look(inCall = true))
+        assertEquals(WatchAction.NOTHING, look())
+        assertEquals(WatchAction.BLOCK, look(REELS))
     }
 
     @Test

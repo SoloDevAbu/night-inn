@@ -27,6 +27,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import java.io.IOException
 import kotlin.math.max
 import kotlin.math.min
@@ -144,6 +146,32 @@ internal class BlockScreenWindow(
 
     /** Keeps clear of the system bars. Back closes the screen. */
     private inner class Root(context: Context) : LinearLayout(context) {
+        /** Android 16 calls this instead of sending the back key. Older versions send the key. */
+        private val onBack =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                OnBackInvokedCallback { onClose() }
+            } else {
+                null
+            }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && onBack != null) {
+                findOnBackInvokedDispatcher()
+                    ?.registerOnBackInvokedCallback(
+                        OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                        onBack,
+                    )
+            }
+        }
+
+        override fun onDetachedFromWindow() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && onBack != null) {
+                findOnBackInvokedDispatcher()?.unregisterOnBackInvokedCallback(onBack)
+            }
+            super.onDetachedFromWindow()
+        }
+
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) onClose()

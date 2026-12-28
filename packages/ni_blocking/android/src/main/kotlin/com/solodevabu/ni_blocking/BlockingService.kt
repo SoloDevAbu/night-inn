@@ -151,7 +151,10 @@ class BlockingService : Service() {
             )
         when (action) {
             WatchAction.NOTHING -> Unit
-            WatchAction.BLOCK -> if (showWindow(plan)) engine.attempt(top!!.appId)
+            WatchAction.BLOCK -> {
+                val opened = watcher.blockedApp
+                if (showWindow(plan) && opened != null) engine.attempt(opened)
+            }
             WatchAction.BLOCK_AGAIN -> showWindow(plan)
             WatchAction.LEAVE_APP -> apps.goHome()
             WatchAction.HIDE -> window.hide()

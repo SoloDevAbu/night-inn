@@ -3,6 +3,7 @@ package com.solodevabu.ni_blocking
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -79,10 +80,12 @@ internal class PhoneApps(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             telecom?.systemDialerPackage?.let(::add)
         }
-        // Phones without a default dialer, or where it is not known.
-        packages.resolveActivity(Intent(Intent.ACTION_DIAL), 0)?.let {
-            add(it.activityInfo.packageName)
-        }
+        // Android falls back to the phone app that came with the phone, for emergency calls too.
+        // Before Android 10 there is no direct way to ask which one that is.
+        packages.queryIntentActivities(Intent(Intent.ACTION_DIAL), 0)
+            .map { it.activityInfo }
+            .filter { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+            .forEach { add(it.packageName) }
     }
 
     /** Whether [appId] is a home screen. Settings is a stand-in for one on some phones. */

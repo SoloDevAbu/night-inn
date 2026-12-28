@@ -31,19 +31,21 @@ internal class ForegroundWatcher {
         private set
 
     /**
-     * Called again and again with the app that came to the front last.
+     * Called again and again.
      *
+     * @param opened The app that came to the front last, or null if none did for a while. Then the
+     *   one before is still there.
      * @param inCall Whether a phone or internet call is ringing or going on. Calls always win.
      */
     fun watch(
-        top: Opened?,
+        opened: Opened?,
         nowMs: Long,
         inCall: Boolean,
         isBlocked: (String) -> Boolean,
         isHome: (String) -> Boolean,
     ): WatchAction {
-        if (top == null) return WatchAction.NOTHING
         val before = last
+        val top = opened ?: before
         last = top
         val showing = blockedApp != null
         if (inCall) {
@@ -51,6 +53,7 @@ internal class ForegroundWatcher {
             blockedApp = null
             return if (showing) WatchAction.HIDE else WatchAction.NOTHING
         }
+        if (top == null) return WatchAction.NOTHING
         if (!isBlocked(top.appId)) {
             hiddenAtMs = null
             // The home screen is where the block screen itself sends the user.
