@@ -17,4 +17,23 @@ abstract final class NightPalette {
   static const lampDim = Color(0xFFD9923B);
   static const ground = Color(0xFF17231F);
   static const grass = Color(0xFF25402F);
+
+  // Controls and text. test/design/contrast_test.dart checks these pairs.
+  static const outline = Color(0xFF0D0B20);
+  static const panel = Color(0xFF2A2350);
+  static const panelLight = Color(0xFF5A4C8E);
+  static const panelShade = Color(0xFF1D1840);
+  static const Color text = star;
+  static const textMuted = Color(0xFFB9B1E0);
+  static const controlEdge = Color(0xFF9A90CE);
+  static const Color action = lamp;
+  static const Color actionLight = moon;
+  static const actionShade = Color(0xFFB87328);
+  static const Color danger = roof;
+  static const dangerLight = Color(0xFFC65F80);
+  static const dangerShade = Color(0xFF5A2340);
+  static const good = Color(0xFF7FD1A0);
+  static const goodLight = Color(0xFFB9F0CB);
+  static const goodShade = Color(0xFF4A9470);
+  static const barrier = Color(0xCC0D0B20);
 }

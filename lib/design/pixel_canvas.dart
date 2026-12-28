@@ -1,5 +1,20 @@
 import 'dart:ui';
 
+/// The colors of a raised or sunken box.
+class PixelFrameColors {
+  const new({
+    required this.fill,
+    required this.light,
+    required this.shade,
+    required this.outline,
+  });
+
+  final Color fill;
+  final Color light;
+  final Color shade;
+  final Color outline;
+}
+
 /// Draws on a [Canvas] in whole art pixels, so edges always stay crisp.
 class PixelCanvas {
   new(this._canvas, {required this.scale, this.origin = Offset.zero});
@@ -35,5 +50,26 @@ class PixelCanvas {
         if (color != null) rect(x + column, y + rowIndex, 1, 1, color);
       }
     }
+  }
+
+  /// Draws a box with an outline, clipped corners, a lit top edge and a shaded
+  /// bottom edge that is [lip] pixels thicker, which makes it look raised.
+  void frame(
+    int x,
+    int y,
+    int width,
+    int height,
+    PixelFrameColors colors, {
+    int lip = 0,
+  }) {
+    if (width < 4 || height < 4 + lip) {
+      if (width > 0 && height > 0) rect(x, y, width, height, colors.outline);
+      return;
+    }
+    rect(x + 1, y, width - 2, height, colors.outline);
+    rect(x, y + 1, width, height - 2, colors.outline);
+    rect(x + 1, y + 1, width - 2, height - 2, colors.fill);
+    rect(x + 1, y + 1, width - 2, 1, colors.light);
+    rect(x + 1, y + height - 2 - lip, width - 2, 1 + lip, colors.shade);
   }
 }

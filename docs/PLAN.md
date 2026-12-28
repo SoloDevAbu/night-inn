@@ -37,7 +37,7 @@ at night and monsters wreck it. Android first, offline first.
 | 0 Foundation | done | [#1](https://github.com/SoloDevAbu/night-inn/pull/1) |
 | 1A Models and game rules | done | [#4](https://github.com/SoloDevAbu/night-inn/pull/4) |
 | 1B Database | next | |
-| 1C Pixel design system | next | |
+| 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3) |
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
 | 1E App shell and dependencies | | |
 | 2A-1 Blocking engine | | |
@@ -109,7 +109,7 @@ Flutter app, CI, coding rules and this plan.
 | 1B | 1A | `lib/data/` | Drift tables, DAOs and repositories for all 1A models, one file per area. Exported schema and migration tests. Deleting recordings removes rows and files. An outbox table for sync |
 | 1C | 0 | `lib/design/`, `lib/features/title/`, `assets/fonts/` | Licensed pixel font, palette, button, panel, dialog, list, slider, switch, time picker, progress bar, toast, and sprite sheet loader. Golden tests, 48 dp targets, checked contrast |
 | 1D | 0 | `packages/` | A pub workspace with `ni_blocking`, `ni_night`, `ni_alarm`, `ni_sounds`, `ni_health`, `ni_speech`, `ni_widget` and `ni_media`. Each has a Dart interface, a scriptable fake, contract tests and a minimal Kotlin side that builds. Kotlin unit tests run in the Android CI job |
-| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. The release manifest has `INTERNET`. Release build still passes |
+| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. Startup calls `registerFontLicenses()`. The release manifest has `INTERNET`. Release build still passes |
 
 1D may add the plugin test steps to `ci.yml`.
 
@@ -128,9 +128,9 @@ All four tracks run at the same time once Phase 1 is done.
 
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
-| 2B-1 | 1E | `lib/features/sleep/` | Bedtime and wake time per weekday, Open the Inn night mode, time slept, recovery after a restart, morning result |
+| 2B-1 | 1E | `lib/features/sleep/` | Bedtime and wake time per weekday, Open the Inn night mode, time slept, recovery after a restart, morning result. When the alarm is stopped and opens the app, the night ends and so does blocking |
 | 2B-2 | 1E | `packages/ni_night/`, `lib/features/recording/`, `assets/models/yamnet/` | Opt-in microphone foreground service. YAMNet finds snoring and speech, only short clips are kept, and there is a storage cap. Clips can be played and deleted one by one or all at once |
-| 2B-3 | 1E | `packages/ni_alarm/`, `lib/features/alarm/` | Exact alarm with a gradual volume rise, snooze, a lock screen view, and rescheduling after reboot, clock change and time zone change |
+| 2B-3 | 1E | `packages/ni_alarm/`, `lib/features/alarm/` | Exact alarm with a gradual volume rise, snooze, a lock screen view whose stop button opens the app, and rescheduling after reboot, clock change and time zone change |
 | 2B-4 | 1E | `packages/ni_sounds/`, `lib/features/sounds/`, `assets/audio/ambient/`, `tool/audio/` | Seamless rain and fireplace loops made for this project, a mixer and a sleep timer, playing from a media playback foreground service |
 | 2B-5 | 1E | `packages/ni_health/`, `lib/features/health/` | Reads and writes sleep sessions in Health Connect after consent, without duplicates, and handles it being missing or denied |
 | 2B-6 | 2B-1 | `lib/features/progress/` | Streaks with a forgiving rule, weekly progress charts in pixel art |
