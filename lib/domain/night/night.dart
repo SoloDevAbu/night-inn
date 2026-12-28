@@ -136,9 +136,11 @@ final class Night extends Value {
   }
 
   /// Whether the night was opened while the phone's clock was ahead and [now]
-  /// is right again. It could stay open for years, so discard it and open a new
-  /// one. If its time has already passed, use `Streak.excuse` so that it does
-  /// not count as missed.
+  /// is right again. It could stay open for years, so discard it.
+  ///
+  /// If the night that really was under way is not over, open that one instead.
+  /// If it is over, pass it to `Streak.excuse`, so that it does not count as
+  /// missed. Never pass this night's own [plan], which lies in the future.
   bool isFromWrongClock(DateTime now) =>
       openedAt.difference(now) > const Duration(hours: 1);
 
@@ -174,11 +176,18 @@ final class Night extends Value {
   }
 
   /// How long the user slept. Zero while the inn is still open.
+  ///
+  /// Counts from [earlyBed] to [lateWake] at most, so a clock that jumps ahead
+  /// before the inn closes cannot add years of sleep.
   Duration get timeAsleep {
     if (isOpen) return Duration.zero;
     final earliest = plan.bedtime.subtract(earlyBed);
+    final latest = plan.wakeTime.add(lateWake);
     return stretches.fold(Duration.zero, (total, stretch) {
-      final asleep = stretch.to!.difference(_latest(stretch.from, earliest));
+      final asleep = _earliest(
+        stretch.to!,
+        latest,
+      ).difference(_latest(stretch.from, earliest));
       return asleep.isNegative ? total : total + asleep;
     });
   }
@@ -202,3 +211,5 @@ final class Night extends Value {
 }
 
 DateTime _latest(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
+
+DateTime _earliest(DateTime a, DateTime b) => a.isBefore(b) ? a : b;

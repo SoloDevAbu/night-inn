@@ -50,6 +50,9 @@ final class Streak extends Value {
 
   /// Skips a night that went wrong through no fault of the user, such as one
   /// lost to a wrong clock. It counts neither way.
+  ///
+  /// [night] is the one that really passed, taken from the schedule with the
+  /// right time. Never the plan of a discarded night, which lies in the future.
   Streak excuse(PlannedNight night) =>
       includes(night) ? this : asOf(night)._copy(lastNight: night);
 

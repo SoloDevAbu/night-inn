@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/streak/streak.dart';
 import 'package:night_inn/domain/time/local_date.dart';
@@ -111,6 +112,38 @@ void main() {
     expect((streak.current, streak.candles), (3, 0));
     expect(streak.record(plannedNight(4), good).current, 4);
     expect(streak.excuse(plannedNight(3)), streak);
+  });
+
+  test('a night lost to a clock that was ahead costs nothing', () {
+    final schedule = SleepSchedule.everyDay(usualPlan);
+    final before = Streak(
+      current: 30,
+      best: 30,
+      candles: 2,
+      lastNight: plannedNight(),
+    );
+    final evening = plannedNight(1).bedtime;
+    for (final daysAhead in [1, 2, 1700]) {
+      final wrongNow = evening.add(Duration(days: daysAhead));
+      final wrong = Night.open(
+        id: 'n',
+        plan: schedule.currentOrNext(
+          wrongNow,
+          utcZone,
+          lastSettled: before.lastNight,
+        ),
+        at: wrongNow,
+      );
+
+      // The clock is right again the next morning, after the real night.
+      final now = plannedNight(1).wakeTime;
+      expect(wrong.isFromWrongClock(now), isTrue);
+      final passed = schedule.nightOf(plannedNight(1).date, utcZone);
+      final next = schedule.currentOrNext(now, utcZone, lastSettled: passed);
+      final streak = before.excuse(passed).record(next, good);
+      expect(next, plannedNight(2));
+      expect((streak.current, streak.candles), (31, 2), reason: '$daysAhead');
+    }
   });
 
   test('loads candles saved under a higher limit', () {

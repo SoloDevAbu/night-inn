@@ -42,6 +42,14 @@ void main() {
       expect(NightScore.of(night).total, 100);
     });
 
+    test('a clock that jumps ahead cannot add years of sleep', () {
+      final night = open()
+          .close(after(60 * 24 * 1700))
+          .reopen(after(200))
+          .close(plan.wakeTime);
+      expect(night.timeAsleep, const Duration(hours: 8) + Night.lateWake);
+    });
+
     test('refuses stretches that overlap or are missing', () {
       Night build(List<OpenStretch> stretches) =>
           Night(id: 'n', plan: plan, stretches: stretches);
