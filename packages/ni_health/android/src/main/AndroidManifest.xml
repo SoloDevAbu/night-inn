@@ -17,12 +17,6 @@
             android:exported="true"
             android:hardwareAccelerated="true"
             android:theme="@android:style/Theme.Black.NoTitleBar">
-            <meta-data
-                android:name="io.flutter.Entrypoint"
-                android:value="healthPrivacyMain" />
-            <meta-data
-                android:name="io.flutter.EntrypointUri"
-                android:value="package:night_inn/features/health/privacy_entry.dart" />
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>

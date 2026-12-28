@@ -14,21 +14,22 @@ void main() {
     }
   });
 
-  test('the manifest names code that exists', () {
-    final manifest = File(
-      'packages/ni_health/android/src/main/AndroidManifest.xml',
+  test('the Android activity names code that exists', () {
+    final activity = File(
+      'packages/ni_health/android/src/main/kotlin/com/solodevabu/ni_health/'
+      'PrivacyActivity.kt',
     ).readAsStringSync();
-    String valueOf(String name) =>
-        RegExp('"io\\.flutter\\.$name"\\s+android:value="([^"]+)"')
-            .firstMatch(manifest)!
-            .group(1)!;
+    String valueOf(String getter) =>
+        RegExp('$getter\\(\\) =\\s+"([^"]+)"').firstMatch(activity)!.group(1)!;
 
     final file = File(
-      valueOf('EntrypointUri').replaceFirst('package:night_inn/', 'lib/'),
+      valueOf('getDartEntrypointLibraryUri')
+          .replaceFirst('package:night_inn/', 'lib/'),
     );
+    final function = valueOf('getDartEntrypointFunctionName');
     expect(
       file.readAsStringSync(),
-      contains("@pragma('vm:entry-point')\nvoid ${valueOf('Entrypoint')}() "),
+      contains("@pragma('vm:entry-point')\nvoid $function() "),
     );
   });
 }

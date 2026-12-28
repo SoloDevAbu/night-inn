@@ -6,7 +6,7 @@ import 'package:night_inn/features/health/health_privacy_screen.dart';
 /// permission screen of Health Connect. Android then shows this page above that
 /// screen, without the rest of the app, and going back leads there again.
 ///
-/// The manifest of ni_health names this function and this file.
+/// PrivacyActivity.kt in ni_health names this function and this file.
 @pragma('vm:entry-point')
 void healthPrivacyMain() => runApp(
   WidgetsApp(
