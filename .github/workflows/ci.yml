@@ -142,6 +142,7 @@ jobs:
           android: "true"
       # Build first, so Gradle and the emulator do not fight over the CPU.
       - run: flutter build apk --debug --target-platform android-x64 --target integration_test/app_test.dart
+      - run: tool/plugin_device_tests.sh assembleDebugAndroidTest
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -153,12 +154,20 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: flutter test integration_test -d emulator-5554
+          script: |
+            flutter test integration_test -d emulator-5554
+            tool/plugin_device_tests.sh connectedDebugAndroidTest
+
+  supabase:
+    name: Supabase
+    needs: changes
+    if: needs.changes.outputs.supabase == 'true'
+    uses: ./.github/workflows/supabase.yml
 
   # The one required check. Skipped jobs are fine; failed or cancelled are not.
   ci-ok:
     name: CI OK
-    needs: [changes, analyze, test, android, emulator]
+    needs: [changes, analyze, test, android, emulator, supabase]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
