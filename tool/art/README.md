@@ -19,9 +19,9 @@ The inn is a side-view cutaway. A room is 160x96 pixels, which is 10x6 tiles of
 Tower, bedrooms, lobby and basement are stacked. The kitchen is right of the
 lobby and the garden right of the kitchen.
 
-Draw a room in this order: `back`, the `back` of its damage, decorations,
-`lights` after any darkening for the night, guests, `front`, the `front` of its
-damage.
+Draw a room in this order: `back`, the `back` of its damage, `lights`,
+decorations, guests, `front`, the `front` of its damage. Darken the room for the
+night before you draw the `lights`.
 
 ### `rooms.json`
 
