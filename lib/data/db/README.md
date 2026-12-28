@@ -3,8 +3,7 @@
 Changing a table:
 
 1. Edit the table and raise `schemaVersion` in `app_database.dart`.
-2. Run `dart run build_runner build`, then `dart run drift_dev make-migrations`,
-   then `dart format .`.
+2. Run `tool/generate_database.sh`. CI fails if you forget.
 3. Write the new step in `migration`, using the generated steps, and fill in the
    generated migration test so that it checks real rows.
 
