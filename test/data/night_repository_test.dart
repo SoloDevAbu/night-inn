@@ -98,6 +98,16 @@ void main() {
       expect(await nights.loadUnsettled(), [closed.reopen(again.openedAt)]);
     });
 
+    test('is reopened even if a wrong clock left another one open', () async {
+      final future = plannedNight(300);
+      await nights.open(closed);
+      await nights.open(
+        Night.open(id: 'wrong', plan: future, at: future.bedtime),
+      );
+      expect(await nights.open(again), closed.reopen(again.openedAt));
+      expect(await nights.loadUnsettled(), [closed.reopen(again.openedAt)]);
+    });
+
     test('cannot be opened again once it is settled', () async {
       await StreakRepository(db)
           .change((streak) => streak.record(plan, NightGrade.good));

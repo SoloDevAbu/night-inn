@@ -31,17 +31,17 @@ final class NightRepository {
             !last.isFromWrongClock(night.openedAt)) {
       throw StateError('The night is already settled');
     }
+    // First, because no other night can be reopened while one is open.
+    if (await loadOpen() case final current?) {
+      if (!current.isFromWrongClock(night.openedAt)) return current;
+      await discard(current.id);
+    }
     for (final earlier in await loadUnsettled()) {
-      if (!earlier.isOpen && !_isSameNight(earlier.plan, night.plan)) continue;
+      if (!_isSameNight(earlier.plan, night.plan)) continue;
       if (earlier.isFromWrongClock(night.openedAt)) {
         await discard(earlier.id);
-      } else if (earlier.isOpen) {
-        return earlier;
       } else {
-        return await change(
-          earlier.id,
-          (earlier) => earlier.reopen(night.openedAt),
-        );
+        return await change(earlier.id, (it) => it.reopen(night.openedAt));
       }
     }
     await _db
