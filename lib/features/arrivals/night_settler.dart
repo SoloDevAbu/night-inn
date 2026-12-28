@@ -73,7 +73,7 @@ class NightSettler extends Notifier<Settling> {
     await ref.read(nightBlockingProvider.notifier).sync();
     if (!ref.mounted) return;
     // Or it would only repeat its last error.
-    if (ref.exists(guestCatalogProvider) &&
+    if (ref.read(guestCatalogProvider.exist) &&
         ref.read(guestCatalogProvider).hasError) {
       ref.invalidate(guestCatalogProvider);
     }

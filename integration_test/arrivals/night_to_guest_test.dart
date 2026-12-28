@@ -53,6 +53,11 @@ void main() {
     Future<void> waitFor(Finder finder) async {
       for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
+        // Rows further down do not exist until they are scrolled to.
+        final list = find.byType(ListView).hitTestable();
+        if (i > 10 && finder.evaluate().isEmpty && list.evaluate().isNotEmpty) {
+          await tester.drag(list.last, const Offset(0, -100));
+        }
       }
       expect(finder, findsWidgets);
     }
