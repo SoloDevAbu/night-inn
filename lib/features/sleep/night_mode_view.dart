@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/sleep/inn_scene.dart';
 import 'package:night_inn/features/sleep/night_keeper.dart';
 import 'package:night_inn/features/sleep/sleep_format.dart';
@@ -109,6 +110,10 @@ class NightModeView extends ConsumerWidget {
               : PixelButtonKind.secondary,
           onPressed: () => _close(context, ref, wakeTime),
         ),
+        if (ref.watch(nightBlockingProvider).canUnlock) ...[
+          const SizedBox(height: PixelMetrics.gap),
+          const EmergencyUnlockButton(),
+        ],
       ],
     );
   }
