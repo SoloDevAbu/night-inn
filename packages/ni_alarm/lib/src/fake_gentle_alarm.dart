@@ -20,6 +20,9 @@ class FakeGentleAlarm implements GentleAlarm {
   /// Set to refuse every alarm for this reason.
   AlarmScheduling? scheduleProblem;
 
+  /// Every plan that was accepted, oldest first.
+  final List<AlarmPlan> plans = [];
+
   AlarmPlan? _plan;
   int _snoozesLeft = 0;
   DateTime? _ringingSince;
@@ -32,7 +35,10 @@ class FakeGentleAlarm implements GentleAlarm {
   /// Notices that time has passed or that the time zone changed.
   void tick() {
     if (_status.phase == AlarmPhase.scheduled) {
-      _set(AlarmPhase.scheduled, nextRing: toInstant(_plan!.wakeAt));
+      final before = _status.nextRing!;
+      final ring = toInstant(_plan!.wakeAt);
+      final skipped = !now().isBefore(ring) && now().isBefore(before);
+      _set(AlarmPhase.scheduled, nextRing: skipped ? now() : ring);
     }
     final since = _ringingSince ?? _status.nextRing;
     if (since == null || now().isBefore(since)) return;
@@ -82,6 +88,7 @@ class FakeGentleAlarm implements GentleAlarm {
     }
     final nextRing = toInstant(plan.wakeAt);
     if (!now().isBefore(nextRing)) return AlarmScheduling.alreadyPassed;
+    plans.add(plan);
     _plan = plan;
     _snoozesLeft = plan.maxSnoozes;
     _set(AlarmPhase.scheduled, nextRing: nextRing);

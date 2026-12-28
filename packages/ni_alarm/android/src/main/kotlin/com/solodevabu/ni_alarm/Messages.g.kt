@@ -518,6 +518,8 @@ data class PlanMessage (
   val snoozeMs: Long,
   val maxSnoozes: Long,
   val ringForMs: Long,
+  /** Whether it also vibrates once the volume has risen. */
+  val vibrate: Boolean,
   val text: AlarmText
 )
  {
@@ -529,8 +531,9 @@ data class PlanMessage (
       val snoozeMs = pigeonVar_list[3] as Long
       val maxSnoozes = pigeonVar_list[4] as Long
       val ringForMs = pigeonVar_list[5] as Long
-      val text = pigeonVar_list[6] as AlarmText
-      return PlanMessage(nightId, localTime, rampMs, snoozeMs, maxSnoozes, ringForMs, text)
+      val vibrate = pigeonVar_list[6] as Boolean
+      val text = pigeonVar_list[7] as AlarmText
+      return PlanMessage(nightId, localTime, rampMs, snoozeMs, maxSnoozes, ringForMs, vibrate, text)
     }
   }
   fun toList(): List<Any?> {
@@ -541,6 +544,7 @@ data class PlanMessage (
       snoozeMs,
       maxSnoozes,
       ringForMs,
+      vibrate,
       text,
     )
   }
@@ -552,7 +556,7 @@ data class PlanMessage (
       return true
     }
     val other = other as PlanMessage
-    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.localTime, other.localTime) && MessagesPigeonUtils.deepEquals(this.rampMs, other.rampMs) && MessagesPigeonUtils.deepEquals(this.snoozeMs, other.snoozeMs) && MessagesPigeonUtils.deepEquals(this.maxSnoozes, other.maxSnoozes) && MessagesPigeonUtils.deepEquals(this.ringForMs, other.ringForMs) && MessagesPigeonUtils.deepEquals(this.text, other.text)
+    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.localTime, other.localTime) && MessagesPigeonUtils.deepEquals(this.rampMs, other.rampMs) && MessagesPigeonUtils.deepEquals(this.snoozeMs, other.snoozeMs) && MessagesPigeonUtils.deepEquals(this.maxSnoozes, other.maxSnoozes) && MessagesPigeonUtils.deepEquals(this.ringForMs, other.ringForMs) && MessagesPigeonUtils.deepEquals(this.vibrate, other.vibrate) && MessagesPigeonUtils.deepEquals(this.text, other.text)
   }
 
   override fun hashCode(): Int {
@@ -563,11 +567,12 @@ data class PlanMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.snoozeMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.maxSnoozes)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.ringForMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.vibrate)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.text)
     return result
   }
   override fun toString(): String {
-    return "PlanMessage(nightId=$nightId, localTime=$localTime, rampMs=$rampMs, snoozeMs=$snoozeMs, maxSnoozes=$maxSnoozes, ringForMs=$ringForMs, text=$text)"
+    return "PlanMessage(nightId=$nightId, localTime=$localTime, rampMs=$rampMs, snoozeMs=$snoozeMs, maxSnoozes=$maxSnoozes, ringForMs=$ringForMs, vibrate=$vibrate, text=$text)"
   }
 }
 

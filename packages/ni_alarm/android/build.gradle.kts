@@ -14,6 +14,9 @@ android {
     defaultConfig {
         minSdk = 26
     }
+
+    // Lets the tests run the real service and screen on this computer.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 kotlin {
@@ -25,4 +28,5 @@ kotlin {
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

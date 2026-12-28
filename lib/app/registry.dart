@@ -10,6 +10,7 @@ library;
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
+import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 
@@ -17,6 +18,8 @@ import 'package:night_inn/features/settings/settings.dart';
 final List<RouteBase> featureRoutes = [
   // One on each line.
   settingsRoute(settingsItems),
+  alarmRoute,
+  ringingRoute,
 ];
 
 /// The buttons on the home screen, in order.
@@ -29,6 +32,7 @@ final List<HomeAction> homeActions = [
 final List<SettingsItem> settingsItems = [
   // One on each line.
   innNameItem,
+  alarmItem,
   lessMotionItem,
   versionItem,
   licensesItem,
@@ -39,4 +43,6 @@ final List<SettingsItem> settingsItems = [
 final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   firstInnProvider,
+  alarmKeeperProvider,
+  ringingPresenterProvider,
 ];

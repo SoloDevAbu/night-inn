@@ -10,3 +10,10 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | P0-2 | Look at the app icon, then turn on themed icons in the launcher (Android 13 or later) | A small inn under a moon, and a one-color version when themed | Not run |
 | 1C-1 | From the first screen that uses them, look closely at text and buttons, then set the phone to its largest text size and look again | Letters and edges stay sharp, and no text is cut off | Not run |
 | 1C-2 | In the first screen with a text field, type a word, long-press it, drag a handle, then cut and paste | Handles follow the finger, the menu stays on screen, and the text pastes | Not run |
+| 2B-3-1 | On Android 14 or later, open Settings, Gentle alarm, and tap each row under "Needs your OK" | Each opens the right question or setting of the phone, and the row is gone after you allow it and come back | Not run |
+| 2B-3-2 | Set a wake time a few minutes ahead, open the inn, close the app from the recent apps, and lock the phone | At the exact minute the inn at dawn appears over the lock screen. Music starts silent, rises for a minute, then the phone also vibrates | Not run |
+| 2B-3-3 | While it rings on the lock screen, tap Snooze and wait, then tap "I'm up" | It rings again after the snooze. "I'm up" stops it, asks to unlock, and opens the app on the morning | Not run |
+| 2B-3-4 | Set an alarm, restart the phone, and leave it locked without entering the PIN | It still rings at the right minute and can be stopped | Not run |
+| 2B-3-5 | Set an alarm, then change the time zone in the phone's settings | The phone's alarm icon shows the same wall-clock time as before, and it rings then | Not run |
+| 2B-3-6 | Let it ring while using the phone unlocked, once in the app and once in another app | A screen in the app, or a notification in the other app, offers to snooze and stop | Not run |
+| 2B-3-7 | Let it ring for 10 minutes without touching it, and once more during a phone call | It ends by itself after 10 minutes, and stays soft during the call | Not run |

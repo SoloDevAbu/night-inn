@@ -405,6 +405,7 @@ class PlanMessage {
     required this.snoozeMs,
     required this.maxSnoozes,
     required this.ringForMs,
+    required this.vibrate,
     required this.text,
   });
 
@@ -421,6 +422,9 @@ class PlanMessage {
 
   int ringForMs;
 
+  /// Whether it also vibrates once the volume has risen.
+  bool vibrate;
+
   AlarmText text;
 
   List<Object?> _toList() {
@@ -431,6 +435,7 @@ class PlanMessage {
       snoozeMs,
       maxSnoozes,
       ringForMs,
+      vibrate,
       text,
     ];
   }
@@ -448,7 +453,8 @@ class PlanMessage {
       snoozeMs: result[3]! as int,
       maxSnoozes: result[4]! as int,
       ringForMs: result[5]! as int,
-      text: result[6]! as AlarmText,
+      vibrate: result[6]! as bool,
+      text: result[7]! as AlarmText,
     );
   }
 
@@ -467,6 +473,7 @@ class PlanMessage {
         _deepEquals(snoozeMs, other.snoozeMs) &&
         _deepEquals(maxSnoozes, other.maxSnoozes) &&
         _deepEquals(ringForMs, other.ringForMs) &&
+        _deepEquals(vibrate, other.vibrate) &&
         _deepEquals(text, other.text);
   }
 
@@ -476,7 +483,7 @@ class PlanMessage {
 
   @override
   String toString() {
-    return 'PlanMessage(nightId: $nightId, localTime: $localTime, rampMs: $rampMs, snoozeMs: $snoozeMs, maxSnoozes: $maxSnoozes, ringForMs: $ringForMs, text: $text)';
+    return 'PlanMessage(nightId: $nightId, localTime: $localTime, rampMs: $rampMs, snoozeMs: $snoozeMs, maxSnoozes: $maxSnoozes, ringForMs: $ringForMs, vibrate: $vibrate, text: $text)';
   }
 }
 

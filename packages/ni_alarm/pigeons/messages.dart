@@ -63,6 +63,7 @@ class PlanMessage {
     required this.snoozeMs,
     required this.maxSnoozes,
     required this.ringForMs,
+    required this.vibrate,
     required this.text,
   });
 
@@ -74,6 +75,9 @@ class PlanMessage {
   final int snoozeMs;
   final int maxSnoozes;
   final int ringForMs;
+
+  /// Whether it also vibrates once the volume has risen.
+  final bool vibrate;
   final AlarmText text;
 }
 

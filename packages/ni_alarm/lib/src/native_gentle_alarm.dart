@@ -24,6 +24,7 @@ class NativeGentleAlarm implements GentleAlarm {
       snoozeMs: plan.snooze.inMilliseconds,
       maxSnoozes: plan.maxSnoozes,
       ringForMs: plan.ringFor.inMilliseconds,
+      vibrate: plan.vibrate,
       text: plan.text,
     ),
   );
