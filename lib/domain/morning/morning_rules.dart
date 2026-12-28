@@ -84,6 +84,7 @@ abstract final class MorningRules {
       score: score,
       streak: streak.current,
       arrivals: arrivals,
+      inn: state.inn,
     );
     return Morning(
       score: score,

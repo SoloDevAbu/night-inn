@@ -1,0 +1,68 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
+import 'package:night_inn/domain/economy/wallet.dart';
+import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/inn/inn.dart';
+import 'package:night_inn/game/inn/inn_sprites.dart';
+
+import '../../data/telemetry/fake_telemetry_service.dart';
+import '../../support/app_harness.dart';
+
+DecorationCatalog readCatalog() => DecorationCatalog.parse(
+  File('assets/content/items/decorations.json').readAsStringSync(),
+);
+
+/// Only the screens of this feature.
+final economyRoutes = [
+  GoRoute(path: '/', builder: (_, _) => const SizedBox(), routes: [buildRoute]),
+];
+
+/// The app with only the building screens, for a user with [coins].
+Future<ProviderContainer> startEconomy(
+  InnSprites sprites, {
+  int coins = 0,
+  Inn Function(Inn inn)? inn,
+  FakeTelemetryService<AnalyticsEvent>? analytics,
+}) async {
+  final container = await createTestContainer(
+    routes: economyRoutes,
+    preferences: {'telemetry.usage': analytics != null},
+    overrides: [
+      if (analytics != null)
+        analyticsServiceProvider.overrideWithValue(analytics),
+      innSpritesProvider.overrideWith((_) => sprites),
+      decorationCatalogProvider.overrideWith((_) => readCatalog()),
+    ],
+  );
+  if (coins > 0) {
+    await container
+        .read(walletRepositoryProvider)
+        .pay(
+          CoinEntry(
+            id: 'night-1',
+            amount: coins,
+            reason: CoinReason.night,
+            at: DateTime.utc(2026, 12, 27, 2),
+          ),
+        );
+  }
+  final inns = container.read(innRepositoryProvider);
+  await inns.create(Inn.fresh(id: 'inn', name: 'Night Inn', seed: 7));
+  if (inn != null) await inns.change(inn);
+  return container;
+}
+
+/// Lets the database answer.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
