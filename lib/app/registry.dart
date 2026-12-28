@@ -10,7 +10,9 @@ library;
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
+import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
+import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
@@ -36,6 +38,7 @@ final List<RouteBase> featureRoutes = [
   nightRoute,
   bedtimesRoute,
   morningRoute,
+  accountRoute,
   buildRoute,
   progressRoute,
 ];
@@ -63,6 +66,7 @@ final List<SettingsItem> settingsItems = [
   lessMotionItem,
   versionItem,
   licensesItem,
+  accountItem,
   recordingItem,
 ];
 
@@ -78,4 +82,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   ringingPresenterProvider,
   nightBlockingProvider,
   nightKeeperProvider,
+  accountKeeperProvider,
 ];

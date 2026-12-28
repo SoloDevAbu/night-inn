@@ -23,7 +23,18 @@ final class Wallet extends Value {
 }
 
 /// Stored by name, so do not rename.
-enum CoinReason { night, quest, gift, repair, upgrade, area, decoration }
+enum CoinReason {
+  night,
+  quest,
+  gift,
+  repair,
+  upgrade,
+  area,
+  decoration,
+
+  /// Sets the balance when a saved inn is brought back to a phone.
+  restored,
+}
 
 /// One line in the coin history.
 final class CoinEntry extends Value {
