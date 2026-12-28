@@ -54,7 +54,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-3 Guests and stories | next | |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | | |
 | 2C-5 Good nights pay off | | |
-| 2D-1 Schema and row level security | done | PRLINK |
+| 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
 | 2D-2 Sign-in and sync | next | |
 | 2D-3 Morning story function | next | |
 | 2D-4 Analytics and crash reports | next | |
