@@ -37,7 +37,7 @@ at night and monsters wreck it. Android first, offline first.
 | 0 Foundation | done | [#1](https://github.com/SoloDevAbu/night-inn/pull/1) |
 | 1A Models and game rules | done | [#4](https://github.com/SoloDevAbu/night-inn/pull/4) |
 | 1B Database | next | |
-| 1C Pixel design system | next | |
+| 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3) |
 | 1D Native interfaces and fakes | next | |
 | 1E App shell and dependencies | | |
 | 2A-1 Blocking engine | | |
@@ -109,7 +109,7 @@ Flutter app, CI, coding rules and this plan.
 | 1B | 1A | `lib/data/` | Drift tables, DAOs and repositories for all 1A models, one file per area. Exported schema and migration tests. Deleting recordings removes rows and files. An outbox table for sync |
 | 1C | 0 | `lib/design/`, `lib/features/title/`, `assets/fonts/` | Licensed pixel font, palette, button, panel, dialog, list, slider, switch, time picker, progress bar, toast, and sprite sheet loader. Golden tests, 48 dp targets, checked contrast |
 | 1D | 0 | `packages/` | A pub workspace with `ni_blocking`, `ni_night`, `ni_alarm`, `ni_sounds`, `ni_health`, `ni_speech`, `ni_widget` and `ni_media`. Each has a Dart interface, a scriptable fake, contract tests and a minimal Kotlin side that builds. Kotlin unit tests run in the Android CI job |
-| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. The release manifest has `INTERNET`. Release build still passes |
+| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. Startup calls `registerFontLicenses()`. The release manifest has `INTERNET`. Release build still passes |
 
 1D may add the Kotlin unit test step to `ci.yml`.
 
