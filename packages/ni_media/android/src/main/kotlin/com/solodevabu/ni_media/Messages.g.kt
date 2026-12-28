@@ -216,12 +216,19 @@ enum class ExportProblem(val raw: Int) {
   }
 }
 
-/** Generated class from Pigeon that represents data sent in messages. */
+/**
+ * Frames are sent in art pixels, and Android enlarges them. A full-size frame
+ * would be scale * scale times as many bytes.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
 data class VideoFormat (
-  /** Even, because video encoders need it. */
+  /** Of a frame. The video is [scale] times as wide, which must be even. */
   val width: Long,
-  /** Even, because video encoders need it. */
+  /** Of a frame. The video is [scale] times as high, which must be even. */
   val height: Long,
+  /** How many video pixels wide and high each art pixel is, with sharp edges. */
+  val scale: Long,
   val framesPerSecond: Long
 )
  {
@@ -229,14 +236,16 @@ data class VideoFormat (
     fun fromList(pigeonVar_list: List<Any?>): VideoFormat {
       val width = pigeonVar_list[0] as Long
       val height = pigeonVar_list[1] as Long
-      val framesPerSecond = pigeonVar_list[2] as Long
-      return VideoFormat(width, height, framesPerSecond)
+      val scale = pigeonVar_list[2] as Long
+      val framesPerSecond = pigeonVar_list[3] as Long
+      return VideoFormat(width, height, scale, framesPerSecond)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       width,
       height,
+      scale,
       framesPerSecond,
     )
   }
@@ -248,18 +257,19 @@ data class VideoFormat (
       return true
     }
     val other = other as VideoFormat
-    return MessagesPigeonUtils.deepEquals(this.width, other.width) && MessagesPigeonUtils.deepEquals(this.height, other.height) && MessagesPigeonUtils.deepEquals(this.framesPerSecond, other.framesPerSecond)
+    return MessagesPigeonUtils.deepEquals(this.width, other.width) && MessagesPigeonUtils.deepEquals(this.height, other.height) && MessagesPigeonUtils.deepEquals(this.scale, other.scale) && MessagesPigeonUtils.deepEquals(this.framesPerSecond, other.framesPerSecond)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.width)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.height)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.scale)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.framesPerSecond)
     return result
   }
   override fun toString(): String {
-    return "VideoFormat(width=$width, height=$height, framesPerSecond=$framesPerSecond)"
+    return "VideoFormat(width=$width, height=$height, scale=$scale, framesPerSecond=$framesPerSecond)"
   }
 }
 

@@ -8,8 +8,16 @@ class NativeInnWidget implements InnWidget {
   final WidgetHostApi _host;
 
   @override
-  Future<WidgetUpdate> update(InnWidgetContent content) =>
-      _host.update(content);
+  Future<WidgetUpdate> update(List<InnWidgetEntry> entries) async {
+    checkEntries(entries);
+    return await _host.update([
+      for (final entry in entries)
+        EntryMessage(
+          fromMs: entry.from.millisecondsSinceEpoch,
+          content: entry.content,
+        ),
+    ]);
+  }
 
   @override
   Future<bool> canRequestPin() => _host.canRequestPin();

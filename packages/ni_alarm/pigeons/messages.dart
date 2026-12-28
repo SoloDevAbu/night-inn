@@ -32,7 +32,14 @@ enum AlarmScheduling {
   unsupported,
 }
 
-enum AlarmPhase { none, scheduled, ringing, snoozed }
+enum AlarmPhase {
+  /// Nothing will ring. The status says whether the last alarm was stopped or
+  /// missed.
+  none,
+  scheduled,
+  ringing,
+  snoozed,
+}
 
 /// The words on the ringing alarm. They are saved with the plan, so the alarm
 /// works while Flutter is not running.
@@ -55,6 +62,7 @@ class PlanMessage {
     required this.rampMs,
     required this.snoozeMs,
     required this.maxSnoozes,
+    required this.ringForMs,
     required this.text,
   });
 
@@ -65,21 +73,26 @@ class PlanMessage {
   final int rampMs;
   final int snoozeMs;
   final int maxSnoozes;
+  final int ringForMs;
   final AlarmText text;
 }
 
 class StatusMessage {
   const new({
     required this.phase,
+    required this.snoozesLeft,
     this.nightId,
     this.nextRingMs,
     this.stoppedMs,
+    this.missedMs,
   });
 
   final AlarmPhase phase;
+  final int snoozesLeft;
   final String? nightId;
   final int? nextRingMs;
   final int? stoppedMs;
+  final int? missedMs;
 }
 
 @HostApi()

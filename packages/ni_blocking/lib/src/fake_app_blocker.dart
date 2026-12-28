@@ -12,8 +12,8 @@ class FakeAppBlocker implements AppBlocker {
     : apps =
           apps ??
           [
-            BlockableApp(id: 'com.example.chirps', name: 'Chirps'),
-            BlockableApp(id: 'com.example.reels', name: 'Endless Reels'),
+            const BlockableApp(id: 'com.example.chirps', name: 'Chirps'),
+            const BlockableApp(id: 'com.example.reels', name: 'Endless Reels'),
           ];
 
   final DateTime Function() now;
@@ -22,6 +22,12 @@ class FakeAppBlocker implements AppBlocker {
 
   /// What the user does when asked for a permission.
   bool grantsWhenAsked = true;
+
+  /// Set to true to play a phone that shows its own list of apps.
+  bool hasSystemPicker = false;
+
+  /// What the user picks in the system's list, or null to cancel.
+  Set<String>? picks;
 
   /// Set to refuse every start for this reason.
   BlockingStart? startProblem;
@@ -75,12 +81,20 @@ class FakeAppBlocker implements AppBlocker {
   }
 
   @override
-  Future<List<BlockableApp>> blockableApps() async =>
-      [...apps]..sort((a, b) => a.name.compareTo(b.name));
+  Future<bool> usesSystemPicker() async => hasSystemPicker;
+
+  @override
+  Future<Set<String>?> pickApps(Set<String> chosenIds) async =>
+      hasSystemPicker ? picks : null;
+
+  @override
+  Future<List<BlockableApp>> blockableApps() async => hasSystemPicker
+      ? []
+      : ([...apps]..sort((a, b) => a.name.compareTo(b.name)));
 
   @override
   Future<Uint8List?> appIcon(String appId) async =>
-      apps.any((app) => app.id == appId) ? _icon : null;
+      !hasSystemPicker && apps.any((app) => app.id == appId) ? _icon : null;
 
   @override
   Future<BlockingStart> start(BlockingPlan plan) async {
@@ -100,6 +114,7 @@ class FakeAppBlocker implements AppBlocker {
       appIds: appIds,
       until: plan.until.toUtc(),
       screen: plan.screen,
+      notice: plan.notice,
     );
     return BlockingStart.started;
   }

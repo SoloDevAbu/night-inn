@@ -5,11 +5,18 @@ import 'package:ni_alarm/src/messages.g.dart';
 /// seven after the user travels or the clocks change.
 @immutable
 class WallTime {
-  const new(this.year, this.month, this.day, this.hour, this.minute)
-    : assert(month >= 1 && month <= 12, 'No such month'),
-      assert(day >= 1 && day <= 31, 'No such day'),
-      assert(hour >= 0 && hour < 24, 'No such hour'),
-      assert(minute >= 0 && minute < 60, 'No such minute');
+  /// Throws if there is no such day or minute, which Android would refuse.
+  new(this.year, this.month, this.day, this.hour, this.minute) {
+    // DateTime turns 31 February into a day in March.
+    final date = DateTime.utc(year, month, day, hour, minute);
+    if (date.year != year ||
+        date.month != month ||
+        date.day != day ||
+        date.hour != hour ||
+        date.minute != minute) {
+      throw ArgumentError('There is no ${toIso8601()}');
+    }
+  }
 
   final int year;
   final int month;
@@ -44,6 +51,7 @@ class AlarmPlan {
     this.ramp = const Duration(minutes: 1),
     this.snooze = const Duration(minutes: 9),
     this.maxSnoozes = 3,
+    this.ringFor = const Duration(minutes: 10),
   }) : assert(maxSnoozes >= 0, 'Snoozes cannot be negative');
 
   final String nightId;
@@ -54,22 +62,40 @@ class AlarmPlan {
   final Duration ramp;
   final Duration snooze;
   final int maxSnoozes;
+
+  /// How long it rings before it gives up and counts as missed.
+  final Duration ringFor;
 }
 
 @immutable
 class AlarmStatus {
-  const new({required this.phase, this.nightId, this.nextRing, this.stoppedAt});
+  const new({
+    required this.phase,
+    this.nightId,
+    this.nextRing,
+    this.snoozesLeft = 0,
+    this.stoppedAt,
+    this.missedAt,
+  });
 
   final AlarmPhase phase;
 
-  /// The night of the current alarm, or of the last one that was stopped.
+  /// The night of the current alarm, or of the last one that was stopped
+  /// or missed.
   final String? nightId;
 
   /// In UTC. Set while scheduled or snoozed. It moves when the time zone does.
   final DateTime? nextRing;
 
+  /// How often the user may still snooze.
+  final int snoozesLeft;
+
   /// In UTC. When the user stopped the last alarm, until a new one is set.
   final DateTime? stoppedAt;
+
+  /// In UTC. When the last alarm rang, or should have rung, without an answer.
+  /// Set until a new alarm is set.
+  final DateTime? missedAt;
 
   @override
   bool operator ==(Object other) =>
@@ -77,20 +103,25 @@ class AlarmStatus {
       other.phase == phase &&
       other.nightId == nightId &&
       other.nextRing == nextRing &&
-      other.stoppedAt == stoppedAt;
+      other.snoozesLeft == snoozesLeft &&
+      other.stoppedAt == stoppedAt &&
+      other.missedAt == missedAt;
 
   @override
-  int get hashCode => Object.hash(phase, nightId, nextRing, stoppedAt);
+  int get hashCode =>
+      Object.hash(phase, nightId, nextRing, snoozesLeft, stoppedAt, missedAt);
 
   @override
   String toString() =>
-      'AlarmStatus($phase, $nightId, next $nextRing, stopped $stoppedAt)';
+      'AlarmStatus($phase, $nightId, next $nextRing, '
+      '$snoozesLeft snoozes left, stopped $stoppedAt, missed $missedAt)';
 }
 
 /// One alarm that starts silent and slowly gets louder.
 ///
 /// The phone keeps the alarm, not Flutter, so it rings when the app is killed
-/// and after a restart.
+/// and after a restart. If the phone was off at the time, the alarm rings when
+/// it starts within [AlarmPlan.ringFor], and is missed after that.
 abstract interface class GentleAlarm {
   Future<Set<AlarmPermission>> missingPermissions();
 
@@ -108,7 +139,8 @@ abstract interface class GentleAlarm {
   Future<bool> snooze();
 
   /// Stops an alarm that is ringing or snoozed, and notes the time. Does
-  /// nothing in any other phase.
+  /// nothing in any other phase. The button on the ringing alarm does the same
+  /// and opens the app, so that it can end the night.
   Future<void> stop();
 
   /// The current status, then every change.

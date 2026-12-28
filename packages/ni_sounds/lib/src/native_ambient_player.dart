@@ -8,9 +8,12 @@ class NativeAmbientPlayer implements AmbientPlayer {
   final SoundsHostApi _host;
 
   @override
-  Future<AmbientStart> play(Map<AmbientSound, double> volumes) async {
+  Future<AmbientStart> play(
+    Map<AmbientSound, double> volumes, {
+    required AmbientNotice notice,
+  }) async {
     checkVolumes(volumes);
-    return await _host.play(volumes);
+    return await _host.play(volumes, notice);
   }
 
   @override
@@ -21,5 +24,14 @@ class NativeAmbientPlayer implements AmbientPlayer {
   Future<void> stop() => _host.stop();
 
   @override
-  Stream<AmbientState> states() => _host.states();
+  Stream<AmbientStatus> statuses() => _host.statuses().map(
+    (status) => AmbientStatus(
+      state: status.state,
+      volumes: Map.unmodifiable(status.volumes),
+      stopsAt: switch (status.stopsAtMs) {
+        null => null,
+        final ms => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      },
+    ),
+  );
 }

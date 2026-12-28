@@ -20,9 +20,12 @@ class FakeNightRecorder implements NightRecorder {
 
   RecordingPlan? _plan;
   RecorderState _state = RecorderState.idle;
+  DateTime? _pausedAt;
+  final Map<String, RecordingReport> _reports = {};
   final List<NightSound> _sounds = [];
   final _controller = StreamController<RecorderState>.broadcast(sync: true);
   Completer<ClipPlayback>? _playback;
+  String? _playingId;
   int _nextId = 1;
 
   /// The sleeper makes a sound. Returns null if nothing is recording.
@@ -51,7 +54,42 @@ class FakeNightRecorder implements NightRecorder {
   void setInterrupted({required bool interrupted}) {
     tick();
     if (_plan == null) return;
+    if (interrupted) {
+      _pausedAt ??= now();
+    } else {
+      _countPause(now());
+    }
     _setState(interrupted ? RecorderState.paused : RecorderState.recording);
+  }
+
+  /// Recording ends in a way that the user did not choose.
+  void breakOff(RecordingEnd reason) {
+    tick();
+    _finish(reason, now());
+  }
+
+  void _countPause(DateTime until) {
+    final pausedAt = _pausedAt;
+    if (pausedAt == null) return;
+    _pausedAt = null;
+    _change(_plan!.nightId, missed: until.difference(pausedAt));
+  }
+
+  /// Leaves the end out while the night is recorded.
+  void _change(
+    String nightId, {
+    Duration missed = Duration.zero,
+    DateTime? endedAt,
+    RecordingEnd? end,
+  }) {
+    final report = _reports[nightId]!;
+    _reports[nightId] = RecordingReport(
+      nightId: nightId,
+      start: report.start,
+      missed: report.missed + missed,
+      endedAt: endedAt?.toUtc(),
+      end: end,
+    );
   }
 
   /// The clip that is playing reaches its end.
@@ -60,10 +98,16 @@ class FakeNightRecorder implements NightRecorder {
   /// Notices that time has passed.
   void tick() {
     final plan = _plan;
-    if (plan != null && !now().isBefore(plan.until)) _finish();
+    if (plan != null && !now().isBefore(plan.until)) {
+      _finish(RecordingEnd.finished, plan.until);
+    }
   }
 
-  void _finish() {
+  void _finish(RecordingEnd end, DateTime at) {
+    final plan = _plan;
+    if (plan == null) return;
+    _countPause(at);
+    _change(plan.nightId, endedAt: at, end: end);
     _plan = null;
     _setState(RecorderState.idle);
   }
@@ -77,7 +121,17 @@ class FakeNightRecorder implements NightRecorder {
   void _endPlayback(ClipPlayback result) {
     _playback?.complete(result);
     _playback = null;
+    _playingId = null;
   }
+
+  /// Stops the clip if it was deleted.
+  void _stopDeletedClip() {
+    if (!_sounds.any((sound) => sound.id == _playingId && _hasClip(sound))) {
+      _endPlayback(ClipPlayback.stopped);
+    }
+  }
+
+  bool _hasClip(NightSound sound) => sound.clipPath != null;
 
   @override
   Future<MicrophonePermission> microphonePermission() async => permission;
@@ -96,13 +150,30 @@ class FakeNightRecorder implements NightRecorder {
       return RecordingStart.permissionMissing;
     }
     if (!now().isBefore(plan.until)) return RecordingStart.alreadyOver;
+    if (_plan?.nightId != plan.nightId) _finish(RecordingEnd.stopped, now());
+    if (_reports[plan.nightId] case final report?) {
+      final endedAt = report.endedAt;
+      _change(
+        plan.nightId,
+        missed: endedAt == null ? Duration.zero : now().difference(endedAt),
+      );
+    } else {
+      _reports[plan.nightId] = RecordingReport(
+        nightId: plan.nightId,
+        start: now().toUtc(),
+      );
+    }
     _plan = plan;
+    _countPause(now());
     _setState(RecorderState.recording);
     return RecordingStart.started;
   }
 
   @override
-  Future<void> stop() async => _finish();
+  Future<void> stop() async {
+    tick();
+    _finish(RecordingEnd.stopped, now());
+  }
 
   @override
   Future<String?> activeNight() async {
@@ -119,6 +190,12 @@ class FakeNightRecorder implements NightRecorder {
   });
 
   @override
+  Future<RecordingReport?> report(String nightId) async {
+    tick();
+    return _reports[nightId];
+  }
+
+  @override
   Future<List<NightSound>> sounds(String nightId) async => [
     for (final sound in _sounds)
       if (sound.nightId == nightId) sound,
@@ -128,9 +205,10 @@ class FakeNightRecorder implements NightRecorder {
   Future<ClipPlayback> playClip(String soundId) async {
     _endPlayback(ClipPlayback.stopped);
     final hasClip = _sounds.any(
-      (sound) => sound.id == soundId && sound.clipPath != null,
+      (sound) => sound.id == soundId && _hasClip(sound),
     );
     if (!hasClip) return ClipPlayback.missing;
+    _playingId = soundId;
     final playback = _playback = Completer<ClipPlayback>();
     return await playback.future;
   }
@@ -142,7 +220,6 @@ class FakeNightRecorder implements NightRecorder {
   Future<void> deleteClip(String soundId) async {
     final index = _sounds.indexWhere((sound) => sound.id == soundId);
     if (index < 0) return;
-    _endPlayback(ClipPlayback.stopped);
     final sound = _sounds[index];
     _sounds[index] = NightSound(
       id: sound.id,
@@ -152,17 +229,23 @@ class FakeNightRecorder implements NightRecorder {
       duration: sound.duration,
       confidence: sound.confidence,
     );
+    _stopDeletedClip();
   }
 
   @override
   Future<void> deleteNight(String nightId) async {
-    _endPlayback(ClipPlayback.stopped);
+    tick();
+    if (_plan?.nightId == nightId) _finish(RecordingEnd.stopped, now());
+    _reports.remove(nightId);
     _sounds.removeWhere((sound) => sound.nightId == nightId);
+    _stopDeletedClip();
   }
 
   @override
   Future<void> deleteAll() async {
-    _endPlayback(ClipPlayback.stopped);
+    await stop();
+    _reports.clear();
     _sounds.clear();
+    _stopDeletedClip();
   }
 }

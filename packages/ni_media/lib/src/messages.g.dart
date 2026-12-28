@@ -112,23 +112,29 @@ enum ExportProblem {
   unsupported,
 }
 
+/// Frames are sent in art pixels, and Android enlarges them. A full-size frame
+/// would be scale * scale times as many bytes.
 class VideoFormat {
   VideoFormat({
     required this.width,
     required this.height,
+    required this.scale,
     required this.framesPerSecond,
   });
 
-  /// Even, because video encoders need it.
+  /// Of a frame. The video is [scale] times as wide, which must be even.
   int width;
 
-  /// Even, because video encoders need it.
+  /// Of a frame. The video is [scale] times as high, which must be even.
   int height;
+
+  /// How many video pixels wide and high each art pixel is, with sharp edges.
+  int scale;
 
   int framesPerSecond;
 
   List<Object?> _toList() {
-    return <Object?>[width, height, framesPerSecond];
+    return <Object?>[width, height, scale, framesPerSecond];
   }
 
   Object encode() {
@@ -140,7 +146,8 @@ class VideoFormat {
     return VideoFormat(
       width: result[0]! as int,
       height: result[1]! as int,
-      framesPerSecond: result[2]! as int,
+      scale: result[2]! as int,
+      framesPerSecond: result[3]! as int,
     );
   }
 
@@ -155,6 +162,7 @@ class VideoFormat {
     }
     return _deepEquals(width, other.width) &&
         _deepEquals(height, other.height) &&
+        _deepEquals(scale, other.scale) &&
         _deepEquals(framesPerSecond, other.framesPerSecond);
   }
 
@@ -164,7 +172,7 @@ class VideoFormat {
 
   @override
   String toString() {
-    return 'VideoFormat(width: $width, height: $height, framesPerSecond: $framesPerSecond)';
+    return 'VideoFormat(width: $width, height: $height, scale: $scale, framesPerSecond: $framesPerSecond)';
   }
 }
 

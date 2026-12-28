@@ -441,6 +441,10 @@ enum class AlarmScheduling(val raw: Int) {
 }
 
 enum class AlarmPhase(val raw: Int) {
+  /**
+   * Nothing will ring. The status says whether the last alarm was stopped or
+   * missed.
+   */
   NONE(0),
   SCHEDULED(1),
   RINGING(2),
@@ -513,6 +517,7 @@ data class PlanMessage (
   val rampMs: Long,
   val snoozeMs: Long,
   val maxSnoozes: Long,
+  val ringForMs: Long,
   val text: AlarmText
 )
  {
@@ -523,8 +528,9 @@ data class PlanMessage (
       val rampMs = pigeonVar_list[2] as Long
       val snoozeMs = pigeonVar_list[3] as Long
       val maxSnoozes = pigeonVar_list[4] as Long
-      val text = pigeonVar_list[5] as AlarmText
-      return PlanMessage(nightId, localTime, rampMs, snoozeMs, maxSnoozes, text)
+      val ringForMs = pigeonVar_list[5] as Long
+      val text = pigeonVar_list[6] as AlarmText
+      return PlanMessage(nightId, localTime, rampMs, snoozeMs, maxSnoozes, ringForMs, text)
     }
   }
   fun toList(): List<Any?> {
@@ -534,6 +540,7 @@ data class PlanMessage (
       rampMs,
       snoozeMs,
       maxSnoozes,
+      ringForMs,
       text,
     )
   }
@@ -545,7 +552,7 @@ data class PlanMessage (
       return true
     }
     val other = other as PlanMessage
-    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.localTime, other.localTime) && MessagesPigeonUtils.deepEquals(this.rampMs, other.rampMs) && MessagesPigeonUtils.deepEquals(this.snoozeMs, other.snoozeMs) && MessagesPigeonUtils.deepEquals(this.maxSnoozes, other.maxSnoozes) && MessagesPigeonUtils.deepEquals(this.text, other.text)
+    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.localTime, other.localTime) && MessagesPigeonUtils.deepEquals(this.rampMs, other.rampMs) && MessagesPigeonUtils.deepEquals(this.snoozeMs, other.snoozeMs) && MessagesPigeonUtils.deepEquals(this.maxSnoozes, other.maxSnoozes) && MessagesPigeonUtils.deepEquals(this.ringForMs, other.ringForMs) && MessagesPigeonUtils.deepEquals(this.text, other.text)
   }
 
   override fun hashCode(): Int {
@@ -555,37 +562,44 @@ data class PlanMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.rampMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.snoozeMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.maxSnoozes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.ringForMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.text)
     return result
   }
   override fun toString(): String {
-    return "PlanMessage(nightId=$nightId, localTime=$localTime, rampMs=$rampMs, snoozeMs=$snoozeMs, maxSnoozes=$maxSnoozes, text=$text)"
+    return "PlanMessage(nightId=$nightId, localTime=$localTime, rampMs=$rampMs, snoozeMs=$snoozeMs, maxSnoozes=$maxSnoozes, ringForMs=$ringForMs, text=$text)"
   }
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
 data class StatusMessage (
   val phase: AlarmPhase,
+  val snoozesLeft: Long,
   val nightId: String? = null,
   val nextRingMs: Long? = null,
-  val stoppedMs: Long? = null
+  val stoppedMs: Long? = null,
+  val missedMs: Long? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): StatusMessage {
       val phase = pigeonVar_list[0] as AlarmPhase
-      val nightId = pigeonVar_list[1] as String?
-      val nextRingMs = pigeonVar_list[2] as Long?
-      val stoppedMs = pigeonVar_list[3] as Long?
-      return StatusMessage(phase, nightId, nextRingMs, stoppedMs)
+      val snoozesLeft = pigeonVar_list[1] as Long
+      val nightId = pigeonVar_list[2] as String?
+      val nextRingMs = pigeonVar_list[3] as Long?
+      val stoppedMs = pigeonVar_list[4] as Long?
+      val missedMs = pigeonVar_list[5] as Long?
+      return StatusMessage(phase, snoozesLeft, nightId, nextRingMs, stoppedMs, missedMs)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       phase,
+      snoozesLeft,
       nightId,
       nextRingMs,
       stoppedMs,
+      missedMs,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -596,19 +610,21 @@ data class StatusMessage (
       return true
     }
     val other = other as StatusMessage
-    return MessagesPigeonUtils.deepEquals(this.phase, other.phase) && MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.nextRingMs, other.nextRingMs) && MessagesPigeonUtils.deepEquals(this.stoppedMs, other.stoppedMs)
+    return MessagesPigeonUtils.deepEquals(this.phase, other.phase) && MessagesPigeonUtils.deepEquals(this.snoozesLeft, other.snoozesLeft) && MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.nextRingMs, other.nextRingMs) && MessagesPigeonUtils.deepEquals(this.stoppedMs, other.stoppedMs) && MessagesPigeonUtils.deepEquals(this.missedMs, other.missedMs)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.phase)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.snoozesLeft)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.nightId)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.nextRingMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.stoppedMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.missedMs)
     return result
   }
   override fun toString(): String {
-    return "StatusMessage(phase=$phase, nightId=$nightId, nextRingMs=$nextRingMs, stoppedMs=$stoppedMs)"
+    return "StatusMessage(phase=$phase, snoozesLeft=$snoozesLeft, nightId=$nightId, nextRingMs=$nextRingMs, stoppedMs=$stoppedMs, missedMs=$missedMs)"
   }
 }
 private open class MessagesPigeonCodec : StandardMessageCodec() {

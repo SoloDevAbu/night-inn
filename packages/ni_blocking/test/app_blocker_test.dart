@@ -27,6 +27,11 @@ void _contract(AppBlocker Function(FakeAppBlocker phone) create) {
     unlockLabel: 'Emergency',
     imageAsset: 'assets/block.png',
   );
+  final notice = BlockingNotice(
+    title: 'Night Inn',
+    message: 'Your apps are closed until morning',
+    actionLabel: 'Emergency unlock',
+  );
   const reels = 'com.example.reels';
 
   BlockingPlan plan({
@@ -38,6 +43,7 @@ void _contract(AppBlocker Function(FakeAppBlocker phone) create) {
     appIds: appIds,
     until: until ?? morning,
     screen: screen,
+    notice: notice,
   );
 
   setUp(() {
@@ -134,7 +140,7 @@ void _contract(AppBlocker Function(FakeAppBlocker phone) create) {
     expect(await blocker.activePlan(), plan());
   });
 
-  test('needs usage access and the overlay, but not notifications', () async {
+  test('needs usage access and the overlay only', () async {
     phone.granted.clear();
     expect(
       await blocker.missingPermissions(),
@@ -146,6 +152,7 @@ void _contract(AppBlocker Function(FakeAppBlocker phone) create) {
     expect(await blocker.start(plan()), BlockingStart.started);
     expect(await blocker.missingPermissions(), {
       BlockingPermission.notifications,
+      BlockingPermission.unrestrictedBattery,
     });
   });
 
@@ -161,11 +168,35 @@ void _contract(AppBlocker Function(FakeAppBlocker phone) create) {
   });
 
   test('lists apps by name, with icons', () async {
-    phone.apps.insert(0, BlockableApp(id: 'com.example.zap', name: 'Zap'));
+    phone.apps.insert(
+      0,
+      const BlockableApp(id: 'com.example.zap', name: 'Zap'),
+    );
     final apps = await blocker.blockableApps();
     expect(apps.map((app) => app.name), ['Chirps', 'Endless Reels', 'Zap']);
     expect(await blocker.appIcon(apps.first.id), isNotEmpty);
     expect(await blocker.appIcon('com.gone'), isNull);
+  });
+
+  test('leaves the choice to the system where it has its own list', () async {
+    expect(await blocker.usesSystemPicker(), isFalse);
+    expect(await blocker.pickApps({reels}), isNull);
+
+    phone
+      ..hasSystemPicker = true
+      ..picks = {reels};
+    expect(await blocker.usesSystemPicker(), isTrue);
+    expect(await blocker.pickApps({}), {reels});
+    expect(await blocker.blockableApps(), isEmpty);
+    expect(await blocker.appIcon(reels), isNull);
+    phone.picks = null;
+    expect(await blocker.pickApps({reels}), isNull);
+  });
+
+  test('an app does not show its name when it is logged', () async {
+    final app = (await blocker.blockableApps()).first;
+    expect('$app', isNot(contains(app.name)));
+    expect('$app', isNot(contains(app.id)));
   });
 
   test('deletes the events of one night only', () async {
@@ -193,7 +224,17 @@ class _Host extends BlockingHostApi {
       _phone.requestPermission(permission);
 
   @override
-  Future<List<BlockableApp>> blockableApps() => _phone.blockableApps();
+  Future<bool> usesSystemPicker() => _phone.usesSystemPicker();
+
+  @override
+  Future<List<String>?> pickApps(List<String> chosenIds) async =>
+      (await _phone.pickApps(chosenIds.toSet()))?.toList();
+
+  @override
+  Future<List<AppMessage>> blockableApps() async => [
+    for (final app in await _phone.blockableApps())
+      AppMessage(id: app.id, name: app.name),
+  ];
 
   @override
   Future<Uint8List?> appIcon(String appId) => _phone.appIcon(appId);
@@ -205,6 +246,7 @@ class _Host extends BlockingHostApi {
       appIds: plan.appIds.toSet(),
       until: DateTime.fromMillisecondsSinceEpoch(plan.untilMs, isUtc: true),
       screen: plan.screen,
+      notice: plan.notice,
     ),
   );
 
@@ -223,6 +265,7 @@ class _Host extends BlockingHostApi {
       appIds: plan.appIds.toList(),
       untilMs: plan.until.millisecondsSinceEpoch,
       screen: plan.screen,
+      notice: plan.notice,
     );
   }
 

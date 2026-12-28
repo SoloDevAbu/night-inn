@@ -16,6 +16,8 @@ internal class UnsupportedNightRecorder : NightHostApi {
 
     override fun states() = flowOf(RecorderState.IDLE)
 
+    override suspend fun report(nightId: String): ReportMessage? = null
+
     override suspend fun sounds(nightId: String) = emptyList<SoundMessage>()
 
     override suspend fun playClip(soundId: String) = ClipPlayback.UNSUPPORTED

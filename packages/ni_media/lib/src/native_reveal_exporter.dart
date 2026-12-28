@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ni_media/src/messages.g.dart';
@@ -9,9 +10,8 @@ class NativeRevealExporter implements RevealExporter {
 
   final MediaHostApi _host;
 
-  /// Stays true after a cancel until the old frames stop, so that they cannot
-  /// end up in the next video.
-  bool _isExporting = false;
+  /// Completed by [cancelVideo]. Null while no video is made.
+  Completer<void>? _cancel;
 
   @override
   Future<ExportResult> exportVideo(
@@ -20,39 +20,44 @@ class NativeRevealExporter implements RevealExporter {
     List<AudioCue> audio = const [],
   }) async {
     checkFormat(format);
-    if (_isExporting) return const ExportFailed(ExportProblem.busy);
-    _isExporting = true;
+    if (_cancel != null) return const ExportFailed(ExportProblem.busy);
+    final cancel = _cancel = Completer<void>();
     var isOpen = false;
     try {
-      final problem = await _host.beginVideo(format, [
+      final refusal = await _host.beginVideo(format, [
         for (final cue in audio)
           CueMessage(path: cue.path, startMs: cue.start.inMilliseconds),
       ]);
-      if (problem != null) return ExportFailed(problem);
+      if (refusal != null) return ExportFailed(refusal);
       isOpen = true;
-      await for (final frame in frames) {
-        checkFrame(format, frame);
-        final problem = await _host.addFrame(frame);
-        if (problem != null) {
-          isOpen = false;
-          return ExportFailed(problem);
-        }
-      }
+      final problem = await addFrames(
+        format,
+        frames,
+        cancel.future,
+        _host.addFrame,
+      );
+      if (problem != null) return ExportFailed(problem);
       final result = _result(await _host.finishVideo());
       isOpen = false;
       return result;
     } finally {
       try {
-        // Something was thrown, so the half-made file must go.
+        // Also after a problem that Android reported, which is harmless.
         if (isOpen) await _host.cancelVideo();
       } finally {
-        _isExporting = false;
+        _cancel = null;
       }
     }
   }
 
   @override
-  Future<void> cancelVideo() => _host.cancelVideo();
+  Future<void> cancelVideo() async {
+    final cancel = _cancel;
+    if (cancel == null) return;
+    if (!cancel.isCompleted) cancel.complete();
+    // Interrupts a frame or a finish that Android is working on.
+    await _host.cancelVideo();
+  }
 
   @override
   Future<ExportResult> exportImage(Uint8List png) async =>

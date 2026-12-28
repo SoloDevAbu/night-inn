@@ -412,7 +412,12 @@ enum class BlockingPermission(val raw: Int) {
   /** Draws the block screen over other apps. Required. */
   OVERLAY(1),
   /** Shows the notice with the emergency unlock button. Optional. */
-  NOTIFICATIONS(2);
+  NOTIFICATIONS(2),
+  /**
+   * Keeps the phone from ending blocking, recording or the sounds overnight to
+   * save battery. Optional.
+   */
+  UNRESTRICTED_BATTERY(3);
 
   companion object {
     private val pigeonValues = values()
@@ -425,7 +430,7 @@ enum class BlockingPermission(val raw: Int) {
 
 enum class BlockingStart(val raw: Int) {
   STARTED(0),
-  /** Usage access or the overlay is not allowed. */
+  /** A required permission is missing. */
   PERMISSION_MISSING(1),
   /** None of the chosen apps is installed and allowed to be blocked. */
   NOTHING_TO_BLOCK(2),
@@ -465,23 +470,17 @@ enum class BlockingEventKind(val raw: Int) {
   }
 }
 
-/**
- * An app that may be blocked. Apps that must stay usable, such as the phone,
- * settings, the launcher and Night Inn itself, are never offered.
- *
- * Generated class from Pigeon that represents data sent in messages.
- */
-data class BlockableApp (
-  /** The package name on Android. Private: never log it or send it anywhere. */
+/** Generated class from Pigeon that represents data sent in messages. */
+data class AppMessage (
   val id: String,
   val name: String
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): BlockableApp {
+    fun fromList(pigeonVar_list: List<Any?>): AppMessage {
       val id = pigeonVar_list[0] as String
       val name = pigeonVar_list[1] as String
-      return BlockableApp(id, name)
+      return AppMessage(id, name)
     }
   }
   fun toList(): List<Any?> {
@@ -497,7 +496,7 @@ data class BlockableApp (
     if (this === other) {
       return true
     }
-    val other = other as BlockableApp
+    val other = other as AppMessage
     return MessagesPigeonUtils.deepEquals(this.id, other.id) && MessagesPigeonUtils.deepEquals(this.name, other.name)
   }
 
@@ -508,7 +507,57 @@ data class BlockableApp (
     return result
   }
   override fun toString(): String {
-    return "BlockableApp(id=$id, name=$name)"
+    return "AppMessage(id=$id, name=$name)"
+  }
+}
+
+/**
+ * The words on the notice that Android shows while apps are blocked.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class BlockingNotice (
+  val title: String,
+  val message: String,
+  /** Starts the emergency unlock. */
+  val actionLabel: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): BlockingNotice {
+      val title = pigeonVar_list[0] as String
+      val message = pigeonVar_list[1] as String
+      val actionLabel = pigeonVar_list[2] as String
+      return BlockingNotice(title, message, actionLabel)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      title,
+      message,
+      actionLabel,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as BlockingNotice
+    return MessagesPigeonUtils.deepEquals(this.title, other.title) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.actionLabel, other.actionLabel)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.title)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.message)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.actionLabel)
+    return result
+  }
+  override fun toString(): String {
+    return "BlockingNotice(title=$title, message=$message, actionLabel=$actionLabel)"
   }
 }
 
@@ -578,7 +627,8 @@ data class PlanMessage (
   val nightId: String,
   val appIds: List<String>,
   val untilMs: Long,
-  val screen: BlockScreen
+  val screen: BlockScreen,
+  val notice: BlockingNotice
 )
  {
   companion object {
@@ -587,7 +637,8 @@ data class PlanMessage (
       val appIds = pigeonVar_list[1] as List<String>
       val untilMs = pigeonVar_list[2] as Long
       val screen = pigeonVar_list[3] as BlockScreen
-      return PlanMessage(nightId, appIds, untilMs, screen)
+      val notice = pigeonVar_list[4] as BlockingNotice
+      return PlanMessage(nightId, appIds, untilMs, screen, notice)
     }
   }
   fun toList(): List<Any?> {
@@ -596,6 +647,7 @@ data class PlanMessage (
       appIds,
       untilMs,
       screen,
+      notice,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -606,7 +658,7 @@ data class PlanMessage (
       return true
     }
     val other = other as PlanMessage
-    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.appIds, other.appIds) && MessagesPigeonUtils.deepEquals(this.untilMs, other.untilMs) && MessagesPigeonUtils.deepEquals(this.screen, other.screen)
+    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.appIds, other.appIds) && MessagesPigeonUtils.deepEquals(this.untilMs, other.untilMs) && MessagesPigeonUtils.deepEquals(this.screen, other.screen) && MessagesPigeonUtils.deepEquals(this.notice, other.notice)
   }
 
   override fun hashCode(): Int {
@@ -615,10 +667,11 @@ data class PlanMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.appIds)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.untilMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.screen)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.notice)
     return result
   }
   override fun toString(): String {
-    return "PlanMessage(nightId=$nightId, appIds=$appIds, untilMs=$untilMs, screen=$screen)"
+    return "PlanMessage(nightId=$nightId, appIds=$appIds, untilMs=$untilMs, screen=$screen, notice=$notice)"
   }
 }
 
@@ -694,20 +747,25 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BlockableApp.fromList(it)
+          AppMessage.fromList(it)
         }
       }
       133.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BlockScreen.fromList(it)
+          BlockingNotice.fromList(it)
         }
       }
       134.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlanMessage.fromList(it)
+          BlockScreen.fromList(it)
         }
       }
       135.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PlanMessage.fromList(it)
+        }
+      }
+      136.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           EventMessage.fromList(it)
         }
@@ -729,20 +787,24 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is BlockableApp -> {
+      is AppMessage -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is BlockScreen -> {
+      is BlockingNotice -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is PlanMessage -> {
+      is BlockScreen -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is EventMessage -> {
+      is PlanMessage -> {
         stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is EventMessage -> {
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -755,7 +817,9 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface BlockingHostApi {
   suspend fun missingPermissions(): List<BlockingPermission>
   suspend fun requestPermission(permission: BlockingPermission): Boolean
-  suspend fun blockableApps(): List<BlockableApp>
+  suspend fun usesSystemPicker(): Boolean
+  suspend fun pickApps(chosenIds: List<String>): List<String>?
+  suspend fun blockableApps(): List<AppMessage>
   suspend fun appIcon(appId: String): ByteArray?
   suspend fun start(plan: PlanMessage): BlockingStart
   suspend fun stop()
@@ -802,6 +866,42 @@ interface BlockingHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestPermission(permissionArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_blocking.BlockingHostApi.usesSystemPicker$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.usesSystemPicker())
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_blocking.BlockingHostApi.pickApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val chosenIdsArg = args[0] as List<String>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickApps(chosenIdsArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

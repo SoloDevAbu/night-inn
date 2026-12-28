@@ -11,7 +11,14 @@ void main() {
   group('native', () => _contract((phone) => NativeGentleAlarm(_Host(phone))));
 
   test('a wall time is written the way Android reads it', () {
-    expect(const WallTime(2027, 1, 2, 3, 4).toIso8601(), '2027-01-02T03:04');
+    expect(WallTime(2027, 1, 2, 3, 4).toIso8601(), '2027-01-02T03:04');
+  });
+
+  test('a wall time that does not exist is refused', () {
+    expect(() => WallTime(2027, 2, 31, 7, 0), throwsArgumentError);
+    expect(() => WallTime(2027, 2, 29, 7, 0), throwsArgumentError);
+    expect(() => WallTime(2027, 1, 1, 24, 0), throwsArgumentError);
+    expect(WallTime(2028, 2, 29, 7, 0).toIso8601(), '2028-02-29T07:00');
   });
 
   test('the fake reads a wall time in the zone of this computer', () async {
@@ -88,8 +95,13 @@ void _contract(GentleAlarm Function(FakeGentleAlarm phone) create) {
         phase: AlarmPhase.scheduled,
         nightId: 'night-1',
         nextRing: ringAt,
+        snoozesLeft: 2,
       ),
-      const AlarmStatus(phase: AlarmPhase.ringing, nightId: 'night-1'),
+      const AlarmStatus(
+        phase: AlarmPhase.ringing,
+        nightId: 'night-1',
+        snoozesLeft: 2,
+      ),
       AlarmStatus(
         phase: AlarmPhase.none,
         nightId: 'night-1',
@@ -112,11 +124,53 @@ void _contract(GentleAlarm Function(FakeGentleAlarm phone) create) {
       expect(await alarm.snooze(), isTrue);
       final snoozed = await status();
       expect(snoozed.phase, AlarmPhase.snoozed);
+      expect(snoozed.snoozesLeft, 1 - i);
       expect(snoozed.nextRing, now.add(const Duration(minutes: 5)));
       now = snoozed.nextRing!;
     }
     expect(await alarm.snooze(), isFalse);
     expect((await status()).phase, AlarmPhase.ringing);
+  });
+
+  test('gives up when nobody answers', () async {
+    await ring();
+    now = ringAt.add(const Duration(minutes: 9));
+    expect((await status()).phase, AlarmPhase.ringing);
+    now = ringAt.add(const Duration(minutes: 10));
+    final missed = AlarmStatus(
+      phase: AlarmPhase.none,
+      nightId: 'night-1',
+      missedAt: ringAt,
+    );
+    expect(await status(), missed);
+    await alarm.stop();
+    expect(await alarm.snooze(), isFalse);
+    expect(await status(), missed);
+  });
+
+  test('gives up after a snooze too', () async {
+    await ring();
+    await alarm.snooze();
+    now = ringAt.add(const Duration(hours: 1));
+    expect((await status()).missedAt, ringAt.add(const Duration(minutes: 5)));
+  });
+
+  test('rings late if the phone starts in time', () async {
+    await alarm.schedule(_plan());
+    now = ringAt.add(const Duration(minutes: 9));
+    expect((await status()).phase, AlarmPhase.ringing);
+    now = ringAt.add(const Duration(minutes: 10));
+    expect((await status()).missedAt, ringAt);
+  });
+
+  test('is missed if the phone starts too late', () async {
+    await alarm.schedule(_plan());
+    now = ringAt.add(const Duration(hours: 3));
+    expect((await status()).phase, AlarmPhase.none);
+    expect((await status()).missedAt, ringAt);
+    now = DateTime.utc(2026, 12, 28, 17);
+    await alarm.schedule(_plan(nightId: 'night-2'));
+    expect((await status()).missedAt, isNull);
   });
 
   test('can be stopped while snoozed', () async {
@@ -225,6 +279,7 @@ class _Host extends AlarmHostApi {
         text: plan.text,
         snooze: Duration(milliseconds: plan.snoozeMs),
         maxSnoozes: plan.maxSnoozes,
+        ringFor: Duration(milliseconds: plan.ringForMs),
       ),
     );
   }
@@ -242,9 +297,11 @@ class _Host extends AlarmHostApi {
   Stream<StatusMessage> statuses() => _phone.statuses().map(
     (status) => StatusMessage(
       phase: status.phase,
+      snoozesLeft: status.snoozesLeft,
       nightId: status.nightId,
       nextRingMs: status.nextRing?.millisecondsSinceEpoch,
       stoppedMs: status.stoppedAt?.millisecondsSinceEpoch,
+      missedMs: status.missedAt?.millisecondsSinceEpoch,
     ),
   );
 }

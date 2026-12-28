@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ni_media/src/messages.g.dart';
@@ -20,8 +21,7 @@ class FakeRevealExporter implements RevealExporter {
   /// The sounds that the last video got.
   List<AudioCue> audio = const [];
 
-  bool _isEncoding = false;
-  bool _isCancelled = false;
+  Completer<void>? _cancel;
   int _nextId = 1;
 
   @override
@@ -31,27 +31,27 @@ class FakeRevealExporter implements RevealExporter {
     List<AudioCue> audio = const [],
   }) async {
     checkFormat(format);
-    if (_isEncoding) return const ExportFailed(ExportProblem.busy);
+    if (_cancel != null) return const ExportFailed(ExportProblem.busy);
     if (problem case final problem?) return ExportFailed(problem);
-    _isEncoding = true;
-    _isCancelled = false;
+    final cancel = _cancel = Completer<void>();
     frameCount = 0;
     this.audio = audio;
     try {
-      await for (final frame in frames) {
-        checkFrame(format, frame);
-        if (_isCancelled) break;
+      final problem = await addFrames(format, frames, cancel.future, (_) async {
         frameCount++;
-      }
-      if (_isCancelled) return const ExportFailed(ExportProblem.cancelled);
+        return null;
+      });
+      if (problem != null) return ExportFailed(problem);
       return _save('mp4', 'video/mp4');
     } finally {
-      _isEncoding = false;
+      _cancel = null;
     }
   }
 
   @override
-  Future<void> cancelVideo() async => _isCancelled = true;
+  Future<void> cancelVideo() async {
+    if (_cancel case final cancel? when !cancel.isCompleted) cancel.complete();
+  }
 
   @override
   Future<ExportResult> exportImage(Uint8List png) async {

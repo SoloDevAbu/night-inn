@@ -318,12 +318,16 @@ enum BlockingPermission {
 
   /// Shows the notice with the emergency unlock button. Optional.
   notifications,
+
+  /// Keeps the phone from ending blocking, recording or the sounds overnight to
+  /// save battery. Optional.
+  unrestrictedBattery,
 }
 
 enum BlockingStart {
   started,
 
-  /// Usage access or the overlay is not allowed.
+  /// A required permission is missing.
   permissionMissing,
 
   /// None of the chosen apps is installed and allowed to be blocked.
@@ -351,12 +355,9 @@ enum BlockingEventKind {
   finished,
 }
 
-/// An app that may be blocked. Apps that must stay usable, such as the phone,
-/// settings, the launcher and Night Inn itself, are never offered.
-class BlockableApp {
-  BlockableApp({required this.id, required this.name});
+class AppMessage {
+  AppMessage({required this.id, required this.name});
 
-  /// The package name on Android. Private: never log it or send it anywhere.
   String id;
 
   String name;
@@ -369,15 +370,15 @@ class BlockableApp {
     return _toList();
   }
 
-  static BlockableApp decode(Object result) {
+  static AppMessage decode(Object result) {
     result as List<Object?>;
-    return BlockableApp(id: result[0]! as String, name: result[1]! as String);
+    return AppMessage(id: result[0]! as String, name: result[1]! as String);
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! BlockableApp || other.runtimeType != runtimeType) {
+    if (other is! AppMessage || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
@@ -392,7 +393,63 @@ class BlockableApp {
 
   @override
   String toString() {
-    return 'BlockableApp(id: $id, name: $name)';
+    return 'AppMessage(id: $id, name: $name)';
+  }
+}
+
+/// The words on the notice that Android shows while apps are blocked.
+class BlockingNotice {
+  BlockingNotice({
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+  });
+
+  String title;
+
+  String message;
+
+  /// Starts the emergency unlock.
+  String actionLabel;
+
+  List<Object?> _toList() {
+    return <Object?>[title, message, actionLabel];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static BlockingNotice decode(Object result) {
+    result as List<Object?>;
+    return BlockingNotice(
+      title: result[0]! as String,
+      message: result[1]! as String,
+      actionLabel: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BlockingNotice || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(title, other.title) &&
+        _deepEquals(message, other.message) &&
+        _deepEquals(actionLabel, other.actionLabel);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BlockingNotice(title: $title, message: $message, actionLabel: $actionLabel)';
   }
 }
 
@@ -471,6 +528,7 @@ class PlanMessage {
     required this.appIds,
     required this.untilMs,
     required this.screen,
+    required this.notice,
   });
 
   String nightId;
@@ -481,8 +539,10 @@ class PlanMessage {
 
   BlockScreen screen;
 
+  BlockingNotice notice;
+
   List<Object?> _toList() {
-    return <Object?>[nightId, appIds, untilMs, screen];
+    return <Object?>[nightId, appIds, untilMs, screen, notice];
   }
 
   Object encode() {
@@ -496,6 +556,7 @@ class PlanMessage {
       appIds: (result[1]! as List<Object?>).cast<String>(),
       untilMs: result[2]! as int,
       screen: result[3]! as BlockScreen,
+      notice: result[4]! as BlockingNotice,
     );
   }
 
@@ -511,7 +572,8 @@ class PlanMessage {
     return _deepEquals(nightId, other.nightId) &&
         _deepEquals(appIds, other.appIds) &&
         _deepEquals(untilMs, other.untilMs) &&
-        _deepEquals(screen, other.screen);
+        _deepEquals(screen, other.screen) &&
+        _deepEquals(notice, other.notice);
   }
 
   @override
@@ -520,7 +582,7 @@ class PlanMessage {
 
   @override
   String toString() {
-    return 'PlanMessage(nightId: $nightId, appIds: $appIds, untilMs: $untilMs, screen: $screen)';
+    return 'PlanMessage(nightId: $nightId, appIds: $appIds, untilMs: $untilMs, screen: $screen, notice: $notice)';
   }
 }
 
@@ -604,17 +666,20 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is BlockingEventKind) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is BlockableApp) {
+    } else if (value is AppMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is BlockScreen) {
+    } else if (value is BlockingNotice) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is PlanMessage) {
+    } else if (value is BlockScreen) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is EventMessage) {
+    } else if (value is PlanMessage) {
       buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    } else if (value is EventMessage) {
+      buffer.putUint8(136);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -634,12 +699,14 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : BlockingEventKind.values[value];
       case 132:
-        return BlockableApp.decode(readValue(buffer)!);
+        return AppMessage.decode(readValue(buffer)!);
       case 133:
-        return BlockScreen.decode(readValue(buffer)!);
+        return BlockingNotice.decode(readValue(buffer)!);
       case 134:
-        return PlanMessage.decode(readValue(buffer)!);
+        return BlockScreen.decode(readValue(buffer)!);
       case 135:
+        return PlanMessage.decode(readValue(buffer)!);
+      case 136:
         return EventMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -702,7 +769,45 @@ class BlockingHostApi {
     return pigeonVar_replyValue! as bool;
   }
 
-  Future<List<BlockableApp>> blockableApps() async {
+  Future<bool> usesSystemPicker() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_blocking.BlockingHostApi.usesSystemPicker$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<List<String>?> pickApps(List<String> chosenIds) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_blocking.BlockingHostApi.pickApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[chosenIds],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return (pigeonVar_replyValue as List<Object?>?)?.cast<String>();
+  }
+
+  Future<List<AppMessage>> blockableApps() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.ni_blocking.BlockingHostApi.blockableApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -717,7 +822,7 @@ class BlockingHostApi {
       pigeonVar_channelName,
       isNullValid: false,
     );
-    return (pigeonVar_replyValue! as List<Object?>).cast<BlockableApp>();
+    return (pigeonVar_replyValue! as List<Object?>).cast<AppMessage>();
   }
 
   Future<Uint8List?> appIcon(String appId) async {

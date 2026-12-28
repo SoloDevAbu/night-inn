@@ -218,7 +218,10 @@ data class InnWidgetContent (
   val message: String,
   /** Describes the picture to a screen reader. */
   val imageLabel: String,
-  /** A PNG in the app's private storage. */
+  /**
+   * A PNG in the app's private storage. The widget keeps a copy, so the file
+   * may change or go once the update is done.
+   */
   val imagePath: String? = null
 )
  {
@@ -262,6 +265,47 @@ data class InnWidgetContent (
     return "InnWidgetContent(title=$title, message=$message, imageLabel=$imageLabel, imagePath=$imagePath)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class EntryMessage (
+  val fromMs: Long,
+  val content: InnWidgetContent
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): EntryMessage {
+      val fromMs = pigeonVar_list[0] as Long
+      val content = pigeonVar_list[1] as InnWidgetContent
+      return EntryMessage(fromMs, content)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      fromMs,
+      content,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as EntryMessage
+    return MessagesPigeonUtils.deepEquals(this.fromMs, other.fromMs) && MessagesPigeonUtils.deepEquals(this.content, other.content)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.fromMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.content)
+    return result
+  }
+  override fun toString(): String {
+    return "EntryMessage(fromMs=$fromMs, content=$content)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -273,6 +317,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       130.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           InnWidgetContent.fromList(it)
+        }
+      }
+      131.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          EntryMessage.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -288,6 +337,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(130)
         writeValue(stream, value.toList())
       }
+      is EntryMessage -> {
+        stream.write(131)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -296,7 +349,7 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface WidgetHostApi {
-  suspend fun update(content: InnWidgetContent): WidgetUpdate
+  suspend fun update(entries: List<EntryMessage>): WidgetUpdate
   suspend fun canRequestPin(): Boolean
   suspend fun requestPin(): Boolean
 
@@ -314,10 +367,10 @@ interface WidgetHostApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val contentArg = args[0] as InnWidgetContent
+            val entriesArg = args[0] as List<EntryMessage>
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.update(contentArg))
+                listOf(api.update(entriesArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

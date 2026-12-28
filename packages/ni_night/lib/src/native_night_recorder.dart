@@ -20,6 +20,7 @@ class NativeNightRecorder implements NightRecorder {
       nightId: plan.nightId,
       untilMs: plan.until.millisecondsSinceEpoch,
       maxClipBytes: plan.maxClipBytes,
+      notice: plan.notice,
     ),
   );
 
@@ -33,13 +34,29 @@ class NativeNightRecorder implements NightRecorder {
   Stream<RecorderState> states() => _host.states();
 
   @override
+  Future<RecordingReport?> report(String nightId) async {
+    final report = await _host.report(nightId);
+    if (report == null) return null;
+    return RecordingReport(
+      nightId: report.nightId,
+      start: _instant(report.startMs),
+      missed: Duration(milliseconds: report.missedMs),
+      endedAt: switch (report.endMs) {
+        null => null,
+        final ms => _instant(ms),
+      },
+      end: report.end,
+    );
+  }
+
+  @override
   Future<List<NightSound>> sounds(String nightId) async => [
     for (final sound in await _host.sounds(nightId))
       NightSound(
         id: sound.id,
         nightId: sound.nightId,
         kind: sound.kind,
-        start: DateTime.fromMillisecondsSinceEpoch(sound.startMs, isUtc: true),
+        start: _instant(sound.startMs),
         duration: Duration(milliseconds: sound.durationMs),
         confidence: sound.confidence,
         clipPath: sound.clipPath,
@@ -60,4 +77,7 @@ class NativeNightRecorder implements NightRecorder {
 
   @override
   Future<void> deleteAll() => _host.deleteAll();
+
+  DateTime _instant(int ms) =>
+      DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
 }

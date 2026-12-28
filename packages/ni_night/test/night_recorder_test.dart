@@ -27,6 +27,11 @@ void _contract(NightRecorder Function(FakeNightRecorder phone) create) {
         nightId: nightId,
         until: until ?? morning,
         maxClipBytes: 1000000,
+        notice: RecordingNotice(
+          title: 'Night Inn',
+          message: 'Listening for sleep talk',
+          actionLabel: 'Stop',
+        ),
       );
 
   setUp(() {
@@ -121,6 +126,87 @@ void _contract(NightRecorder Function(FakeNightRecorder phone) create) {
     expect(phone.hear(SoundKind.speech), isNull);
   });
 
+  group('the report', () {
+    test('is missing for a night that was not recorded', () async {
+      expect(await recorder.report('night-1'), isNull);
+    });
+
+    test('is open while recording and says how it ended', () async {
+      await recorder.start(plan());
+      expect(
+        await recorder.report('night-1'),
+        RecordingReport(nightId: 'night-1', start: bedtime),
+      );
+      now = morning.add(const Duration(hours: 1));
+      expect(
+        await recorder.report('night-1'),
+        RecordingReport(
+          nightId: 'night-1',
+          start: bedtime,
+          endedAt: morning,
+          end: RecordingEnd.finished,
+        ),
+      );
+    });
+
+    test('tells a recording that broke off from a quiet night', () async {
+      await recorder.start(plan());
+      now = bedtime.add(const Duration(hours: 1));
+      phone.breakOff(RecordingEnd.interrupted);
+      final report = (await recorder.report('night-1'))!;
+      expect(report.end, RecordingEnd.interrupted);
+      expect(report.endedAt, now);
+    });
+
+    test('goes on when the same night is started again', () async {
+      await recorder.start(plan());
+      now = bedtime.add(const Duration(hours: 1));
+      phone.breakOff(RecordingEnd.interrupted);
+      now = bedtime.add(const Duration(hours: 3));
+      await recorder.start(plan());
+      expect(
+        await recorder.report('night-1'),
+        RecordingReport(
+          nightId: 'night-1',
+          start: bedtime,
+          missed: const Duration(hours: 2),
+        ),
+      );
+    });
+
+    test('counts the time without a microphone', () async {
+      await recorder.start(plan());
+      phone.setInterrupted(interrupted: true);
+      now = bedtime.add(const Duration(minutes: 10));
+      phone.setInterrupted(interrupted: false);
+      now = bedtime.add(const Duration(minutes: 20));
+      phone.setInterrupted(interrupted: true);
+      now = bedtime.add(const Duration(minutes: 25));
+      await recorder.stop();
+      final report = (await recorder.report('night-1'))!;
+      expect(report.missed, const Duration(minutes: 15));
+      expect(report.end, RecordingEnd.stopped);
+    });
+
+    test('ends when another night begins', () async {
+      await recorder.start(plan());
+      await recorder.start(plan(nightId: 'night-2'));
+      expect((await recorder.report('night-1'))!.end, RecordingEnd.stopped);
+      expect((await recorder.report('night-2'))!.end, isNull);
+    });
+
+    test('is deleted with its night', () async {
+      await recorder.start(plan());
+      await recorder.start(plan(nightId: 'night-2'));
+      await recorder.deleteNight('night-1');
+      expect(await recorder.report('night-1'), isNull);
+      expect(await recorder.activeNight(), 'night-2');
+      await recorder.deleteAll();
+      expect(await recorder.report('night-2'), isNull);
+      expect(await recorder.activeNight(), isNull);
+    });
+  });
+
   group('clips', () {
     late NightSound first;
     late NightSound second;
@@ -156,6 +242,26 @@ void _contract(NightRecorder Function(FakeNightRecorder phone) create) {
       expect(sound.clipPath, isNull);
       expect(sound.start, first.start);
       expect(await recorder.playClip(first.id), ClipPlayback.missing);
+    });
+
+    test('go on playing when others are deleted', () async {
+      final playback = recorder.playClip(first.id);
+      await pumpEventQueue();
+      await recorder.deleteClip(second.id);
+      await recorder.deleteNight('night-2');
+      phone.finishClip();
+      expect(await playback, ClipPlayback.finished);
+    });
+
+    test('stop when they are deleted', () async {
+      final one = recorder.playClip(first.id);
+      await pumpEventQueue();
+      await recorder.deleteClip(first.id);
+      expect(await one, ClipPlayback.stopped);
+      final two = recorder.playClip(second.id);
+      await pumpEventQueue();
+      await recorder.deleteNight('night-2');
+      expect(await two, ClipPlayback.stopped);
     });
 
     test('can be deleted by night', () async {
@@ -194,6 +300,7 @@ class _Host extends NightHostApi {
       nightId: plan.nightId,
       until: DateTime.fromMillisecondsSinceEpoch(plan.untilMs, isUtc: true),
       maxClipBytes: plan.maxClipBytes,
+      notice: plan.notice,
     ),
   );
 
@@ -205,6 +312,19 @@ class _Host extends NightHostApi {
 
   @override
   Stream<RecorderState> states() => _phone.states();
+
+  @override
+  Future<ReportMessage?> report(String nightId) async {
+    final report = await _phone.report(nightId);
+    if (report == null) return null;
+    return ReportMessage(
+      nightId: report.nightId,
+      startMs: report.start.millisecondsSinceEpoch,
+      missedMs: report.missed.inMilliseconds,
+      endMs: report.endedAt?.millisecondsSinceEpoch,
+      end: report.end,
+    );
+  }
 
   @override
   Future<List<SoundMessage>> sounds(String nightId) async => [

@@ -9,7 +9,11 @@ internal class UnsupportedAppBlocker : BlockingHostApi {
 
     override suspend fun requestPermission(permission: BlockingPermission) = false
 
-    override suspend fun blockableApps() = emptyList<BlockableApp>()
+    override suspend fun usesSystemPicker() = false
+
+    override suspend fun pickApps(chosenIds: List<String>): List<String>? = null
+
+    override suspend fun blockableApps() = emptyList<AppMessage>()
 
     override suspend fun appIcon(appId: String): ByteArray? = null
 

@@ -10,7 +10,9 @@ class UnsupportedAmbientPlayerTest {
 
     @Test
     fun `playing says that sounds are unsupported and stays silent`() = runBlocking<Unit> {
-        assertEquals(AmbientStart.UNSUPPORTED, host.play(mapOf(AmbientSound.RAIN to 1.0)))
-        assertEquals(AmbientState.STOPPED, host.states().first())
+        val notice = AmbientNotice("Night Inn", "Rain", "Stop")
+
+        assertEquals(AmbientStart.UNSUPPORTED, host.play(mapOf(AmbientSound.RAIN to 1.0), notice))
+        assertEquals(AmbientState.STOPPED, host.statuses().first().state)
     }
 }

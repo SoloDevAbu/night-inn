@@ -3,6 +3,10 @@ import 'package:ni_widget/src/messages.g.dart';
 
 /// A widget that only remembers its [content].
 class FakeInnWidget implements InnWidget {
+  new({required this.now});
+
+  final DateTime Function() now;
+
   /// Set to false to play a phone without widgets.
   bool isSupported = true;
 
@@ -15,14 +19,19 @@ class FakeInnWidget implements InnWidget {
   /// What the user answers when the widget is offered.
   bool acceptsPin = true;
 
-  InnWidgetContent? _content;
+  List<InnWidgetEntry> _entries = const [];
 
-  InnWidgetContent? get content => _content;
+  /// What the widget shows now.
+  InnWidgetContent? get content =>
+      (_entries.where((entry) => !entry.from.isAfter(now())).lastOrNull ??
+              _entries.firstOrNull)
+          ?.content;
 
   @override
-  Future<WidgetUpdate> update(InnWidgetContent content) async {
+  Future<WidgetUpdate> update(List<InnWidgetEntry> entries) async {
+    checkEntries(entries);
     if (!isSupported) return WidgetUpdate.unsupported;
-    _content = content;
+    _entries = List.of(entries);
     return isPlaced ? WidgetUpdate.updated : WidgetUpdate.notPlaced;
   }
 

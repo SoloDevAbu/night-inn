@@ -23,6 +23,7 @@ class NativeGentleAlarm implements GentleAlarm {
       rampMs: plan.ramp.inMilliseconds,
       snoozeMs: plan.snooze.inMilliseconds,
       maxSnoozes: plan.maxSnoozes,
+      ringForMs: plan.ringFor.inMilliseconds,
       text: plan.text,
     ),
   );
@@ -42,7 +43,9 @@ class NativeGentleAlarm implements GentleAlarm {
       phase: status.phase,
       nightId: status.nightId,
       nextRing: _instant(status.nextRingMs),
+      snoozesLeft: status.snoozesLeft,
       stoppedAt: _instant(status.stoppedMs),
+      missedAt: _instant(status.missedMs),
     ),
   );
 

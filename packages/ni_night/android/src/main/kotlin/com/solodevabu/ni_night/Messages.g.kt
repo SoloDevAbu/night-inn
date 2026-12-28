@@ -456,6 +456,26 @@ enum class RecorderState(val raw: Int) {
   }
 }
 
+enum class RecordingEnd(val raw: Int) {
+  /** The night was over. */
+  FINISHED(0),
+  /** The app or the user stopped it, or another night began. */
+  STOPPED(1),
+  /** Android or the phone's maker killed it, or the phone was off. */
+  INTERRUPTED(2),
+  /** The user took the microphone permission away. */
+  PERMISSION_LOST(3),
+  STORAGE_FULL(4);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): RecordingEnd? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class SoundKind(val raw: Int) {
   SNORING(0),
   SPEECH(1);
@@ -485,11 +505,62 @@ enum class ClipPlayback(val raw: Int) {
   }
 }
 
+/**
+ * The words on the notice that Android shows while the night is recorded.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class RecordingNotice (
+  val title: String,
+  val message: String,
+  /** Stops recording. */
+  val actionLabel: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): RecordingNotice {
+      val title = pigeonVar_list[0] as String
+      val message = pigeonVar_list[1] as String
+      val actionLabel = pigeonVar_list[2] as String
+      return RecordingNotice(title, message, actionLabel)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      title,
+      message,
+      actionLabel,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as RecordingNotice
+    return MessagesPigeonUtils.deepEquals(this.title, other.title) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.actionLabel, other.actionLabel)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.title)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.message)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.actionLabel)
+    return result
+  }
+  override fun toString(): String {
+    return "RecordingNotice(title=$title, message=$message, actionLabel=$actionLabel)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class PlanMessage (
   val nightId: String,
   val untilMs: Long,
-  val maxClipBytes: Long
+  val maxClipBytes: Long,
+  val notice: RecordingNotice
 )
  {
   companion object {
@@ -497,7 +568,8 @@ data class PlanMessage (
       val nightId = pigeonVar_list[0] as String
       val untilMs = pigeonVar_list[1] as Long
       val maxClipBytes = pigeonVar_list[2] as Long
-      return PlanMessage(nightId, untilMs, maxClipBytes)
+      val notice = pigeonVar_list[3] as RecordingNotice
+      return PlanMessage(nightId, untilMs, maxClipBytes, notice)
     }
   }
   fun toList(): List<Any?> {
@@ -505,6 +577,7 @@ data class PlanMessage (
       nightId,
       untilMs,
       maxClipBytes,
+      notice,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -515,7 +588,7 @@ data class PlanMessage (
       return true
     }
     val other = other as PlanMessage
-    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.untilMs, other.untilMs) && MessagesPigeonUtils.deepEquals(this.maxClipBytes, other.maxClipBytes)
+    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.untilMs, other.untilMs) && MessagesPigeonUtils.deepEquals(this.maxClipBytes, other.maxClipBytes) && MessagesPigeonUtils.deepEquals(this.notice, other.notice)
   }
 
   override fun hashCode(): Int {
@@ -523,10 +596,64 @@ data class PlanMessage (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.nightId)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.untilMs)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.maxClipBytes)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.notice)
     return result
   }
   override fun toString(): String {
-    return "PlanMessage(nightId=$nightId, untilMs=$untilMs, maxClipBytes=$maxClipBytes)"
+    return "PlanMessage(nightId=$nightId, untilMs=$untilMs, maxClipBytes=$maxClipBytes, notice=$notice)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class ReportMessage (
+  val nightId: String,
+  val startMs: Long,
+  val missedMs: Long,
+  val endMs: Long? = null,
+  val end: RecordingEnd? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ReportMessage {
+      val nightId = pigeonVar_list[0] as String
+      val startMs = pigeonVar_list[1] as Long
+      val missedMs = pigeonVar_list[2] as Long
+      val endMs = pigeonVar_list[3] as Long?
+      val end = pigeonVar_list[4] as RecordingEnd?
+      return ReportMessage(nightId, startMs, missedMs, endMs, end)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      nightId,
+      startMs,
+      missedMs,
+      endMs,
+      end,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ReportMessage
+    return MessagesPigeonUtils.deepEquals(this.nightId, other.nightId) && MessagesPigeonUtils.deepEquals(this.startMs, other.startMs) && MessagesPigeonUtils.deepEquals(this.missedMs, other.missedMs) && MessagesPigeonUtils.deepEquals(this.endMs, other.endMs) && MessagesPigeonUtils.deepEquals(this.end, other.end)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.nightId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.startMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.missedMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.endMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.end)
+    return result
+  }
+  override fun toString(): String {
+    return "ReportMessage(nightId=$nightId, startMs=$startMs, missedMs=$missedMs, endMs=$endMs, end=$end)"
   }
 }
 
@@ -610,20 +737,35 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SoundKind.ofRaw(it.toInt())
+          RecordingEnd.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          ClipPlayback.ofRaw(it.toInt())
+          SoundKind.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
+        (readValue(buffer) as Long?)?.let {
+          ClipPlayback.ofRaw(it.toInt())
+        }
+      }
+      135.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          RecordingNotice.fromList(it)
+        }
+      }
+      136.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           PlanMessage.fromList(it)
         }
       }
-      135.toByte() -> {
+      137.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ReportMessage.fromList(it)
+        }
+      }
+      138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SoundMessage.fromList(it)
         }
@@ -645,20 +787,32 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is SoundKind -> {
+      is RecordingEnd -> {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is ClipPlayback -> {
+      is SoundKind -> {
         stream.write(133)
         writeValue(stream, value.raw.toLong())
       }
-      is PlanMessage -> {
+      is ClipPlayback -> {
         stream.write(134)
+        writeValue(stream, value.raw.toLong())
+      }
+      is RecordingNotice -> {
+        stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is PlanMessage -> {
+        stream.write(136)
+        writeValue(stream, value.toList())
+      }
+      is ReportMessage -> {
+        stream.write(137)
         writeValue(stream, value.toList())
       }
       is SoundMessage -> {
-        stream.write(135)
+        stream.write(138)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -675,6 +829,7 @@ interface NightHostApi {
   suspend fun stop()
   suspend fun activeNight(): String?
   fun states(): Flow<RecorderState>
+  suspend fun report(nightId: String): ReportMessage?
   suspend fun sounds(nightId: String): List<SoundMessage>
   suspend fun playClip(soundId: String): ClipPlayback
   suspend fun stopClip()
@@ -789,6 +944,25 @@ interface NightHostApi {
           api.states()
         },
       )
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_night.NightHostApi.report$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val nightIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.report(nightIdArg))
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
       run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_night.NightHostApi.sounds$separatedMessageChannelSuffix", codec)
         if (api != null) {

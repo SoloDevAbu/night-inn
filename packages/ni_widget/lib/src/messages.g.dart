@@ -122,7 +122,8 @@ class InnWidgetContent {
   /// Describes the picture to a screen reader.
   String imageLabel;
 
-  /// A PNG in the app's private storage.
+  /// A PNG in the app's private storage. The widget keeps a copy, so the file
+  /// may change or go once the update is done.
   String? imagePath;
 
   List<Object?> _toList() {
@@ -168,6 +169,52 @@ class InnWidgetContent {
   }
 }
 
+class EntryMessage {
+  EntryMessage({required this.fromMs, required this.content});
+
+  int fromMs;
+
+  InnWidgetContent content;
+
+  List<Object?> _toList() {
+    return <Object?>[fromMs, content];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static EntryMessage decode(Object result) {
+    result as List<Object?>;
+    return EntryMessage(
+      fromMs: result[0]! as int,
+      content: result[1]! as InnWidgetContent,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EntryMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fromMs, other.fromMs) &&
+        _deepEquals(content, other.content);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EntryMessage(fromMs: $fromMs, content: $content)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -180,6 +227,9 @@ class _PigeonCodec extends StandardMessageCodec {
       writeValue(buffer, value.index);
     } else if (value is InnWidgetContent) {
       buffer.putUint8(130);
+      writeValue(buffer, value.encode());
+    } else if (value is EntryMessage) {
+      buffer.putUint8(131);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -194,6 +244,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : WidgetUpdate.values[value];
       case 130:
         return InnWidgetContent.decode(readValue(buffer)!);
+      case 131:
+        return EntryMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -217,7 +269,7 @@ class WidgetHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<WidgetUpdate> update(InnWidgetContent content) async {
+  Future<WidgetUpdate> update(List<EntryMessage> entries) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.ni_widget.WidgetHostApi.update$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -226,7 +278,7 @@ class WidgetHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[content],
+      <Object?>[entries],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(

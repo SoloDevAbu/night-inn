@@ -21,6 +21,7 @@ final class TranscriptionFailed extends Transcription {
 /// Turns sleep talk into text without the internet.
 abstract interface class SpeechToText {
   /// Clips are handled one after another, in the order they were asked for.
+  /// They have the format that `NightSound.clipPath` in ni_night describes.
   /// [languageCode] is a code such as `en`. Leave it out to detect it.
   Future<Transcription> transcribe(String clipPath, {String? languageCode});
 

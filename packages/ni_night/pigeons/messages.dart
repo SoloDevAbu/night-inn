@@ -41,20 +41,68 @@ enum RecorderState {
   paused,
 }
 
+enum RecordingEnd {
+  /// The night was over.
+  finished,
+
+  /// The app or the user stopped it, or another night began.
+  stopped,
+
+  /// Android or the phone's maker killed it, or the phone was off.
+  interrupted,
+
+  /// The user took the microphone permission away.
+  permissionLost,
+  storageFull,
+}
+
 enum SoundKind { snoring, speech }
 
 enum ClipPlayback { finished, stopped, missing, failed, unsupported }
+
+/// The words on the notice that Android shows while the night is recorded.
+class RecordingNotice {
+  const new({
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+  });
+
+  final String title;
+  final String message;
+
+  /// Stops recording.
+  final String actionLabel;
+}
 
 class PlanMessage {
   const new({
     required this.nightId,
     required this.untilMs,
     required this.maxClipBytes,
+    required this.notice,
   });
 
   final String nightId;
   final int untilMs;
   final int maxClipBytes;
+  final RecordingNotice notice;
+}
+
+class ReportMessage {
+  const new({
+    required this.nightId,
+    required this.startMs,
+    required this.missedMs,
+    this.endMs,
+    this.end,
+  });
+
+  final String nightId;
+  final int startMs;
+  final int missedMs;
+  final int? endMs;
+  final RecordingEnd? end;
 }
 
 class SoundMessage {
@@ -95,6 +143,9 @@ abstract class NightHostApi {
   String? activeNight();
 
   Stream<RecorderState> states();
+
+  @async
+  ReportMessage? report(String nightId);
 
   @async
   List<SoundMessage> sounds(String nightId);

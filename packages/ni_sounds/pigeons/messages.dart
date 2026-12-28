@@ -28,10 +28,33 @@ enum AmbientState {
   paused,
 }
 
+/// The words on the notice that Android shows while sounds play.
+class AmbientNotice {
+  const new({
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+  });
+
+  final String title;
+  final String message;
+
+  /// Stops the sounds.
+  final String actionLabel;
+}
+
+class StatusMessage {
+  const new({required this.state, required this.volumes, this.stopsAtMs});
+
+  final AmbientState state;
+  final Map<AmbientSound, double> volumes;
+  final int? stopsAtMs;
+}
+
 @HostApi()
 abstract class SoundsHostApi {
   @async
-  AmbientStart play(Map<AmbientSound, double> volumes);
+  AmbientStart play(Map<AmbientSound, double> volumes, AmbientNotice notice);
 
   @async
   void setSleepTimer(int? stopAfterMs);
@@ -39,5 +62,5 @@ abstract class SoundsHostApi {
   @async
   void stop();
 
-  Stream<AmbientState> states();
+  Stream<StatusMessage> statuses();
 }

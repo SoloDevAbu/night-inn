@@ -17,7 +17,7 @@ void main() {
     test('sends when each sound starts', () async {
       final host = _Host(FakeRevealExporter());
       await NativeRevealExporter(host).exportVideo(
-        VideoFormat(width: 2, height: 4, framesPerSecond: 30),
+        VideoFormat(width: 2, height: 4, scale: 1, framesPerSecond: 30),
         const Stream.empty(),
         audio: const [
           AudioCue(path: '/1.wav', start: Duration(milliseconds: 1500)),
@@ -30,12 +30,34 @@ void main() {
       final host = _Host(FakeRevealExporter())..isBroken = true;
       await expectLater(
         NativeRevealExporter(host).exportVideo(
-          VideoFormat(width: 2, height: 4, framesPerSecond: 30),
+          VideoFormat(width: 2, height: 4, scale: 1, framesPerSecond: 30),
           Stream.value(Uint8List(32)),
         ),
         throwsA(isA<PlatformException>()),
       );
       expect(host.isOpen, isFalse);
+    });
+
+    test('is cancelled while Android is still opening the video', () async {
+      final phone = FakeRevealExporter();
+      final host = _Host(phone)..opening = Completer();
+      final exporter = NativeRevealExporter(host);
+      final video = exporter.exportVideo(
+        VideoFormat(width: 2, height: 4, scale: 1, framesPerSecond: 30),
+        Stream.value(Uint8List(32)),
+      );
+      await exporter.cancelVideo();
+      host.opening!.complete();
+      expect(
+        await video,
+        isA<ExportFailed>().having(
+          (result) => result.problem,
+          'problem',
+          ExportProblem.cancelled,
+        ),
+      );
+      expect(host.isOpen, isFalse);
+      expect(phone.files, isEmpty);
     });
   });
 }
@@ -44,7 +66,12 @@ void _contract(RevealExporter Function(FakeRevealExporter phone) create) {
   late FakeRevealExporter phone;
   late RevealExporter exporter;
 
-  final format = VideoFormat(width: 2, height: 4, framesPerSecond: 30);
+  final format = VideoFormat(
+    width: 2,
+    height: 4,
+    scale: 1,
+    framesPerSecond: 30,
+  );
   final frame = Uint8List(2 * 4 * 4);
 
   setUp(() {
@@ -102,13 +129,46 @@ void _contract(RevealExporter Function(FakeRevealExporter phone) create) {
       await exporter.exportVideo(format, Stream.value(frame)),
       failedWith(ExportProblem.busy),
     );
+    // No further frame comes, and the stream stays open.
     await exporter.cancelVideo();
-    frames.add(frame);
     expect(await first, failedWith(ExportProblem.cancelled));
     expect(phone.files, isEmpty);
 
     expect(
       await exporter.exportVideo(format, Stream.value(frame)),
+      isA<ExportedFile>(),
+    );
+  });
+
+  test('is cancelled right after it starts', () async {
+    final video = exporter.exportVideo(format, Stream.value(frame));
+    await exporter.cancelVideo();
+    expect(await video, failedWith(ExportProblem.cancelled));
+    expect(phone.files, isEmpty);
+  });
+
+  test('a stuck frame generator cannot block the next video', () async {
+    Stream<Uint8List> stuck() async* {
+      yield frame;
+      await Completer<void>().future;
+    }
+
+    final first = exporter.exportVideo(format, stuck());
+    await pumpEventQueue();
+    await exporter.cancelVideo();
+    expect(await first, failedWith(ExportProblem.cancelled));
+    expect(
+      await exporter.exportVideo(format, Stream.value(frame)),
+      isA<ExportedFile>(),
+    );
+  });
+
+  test('takes odd frames if the enlarged video is even', () async {
+    expect(
+      await exporter.exportVideo(
+        VideoFormat(width: 3, height: 5, scale: 4, framesPerSecond: 30),
+        Stream.value(Uint8List(3 * 5 * 4)),
+      ),
       isA<ExportedFile>(),
     );
   });
@@ -134,17 +194,19 @@ void _contract(RevealExporter Function(FakeRevealExporter phone) create) {
   });
 
   test('refuses sizes that no encoder takes', () async {
-    for (final (width, height, framesPerSecond) in [
-      (3, 4, 30),
-      (2, 5, 30),
-      (0, 4, 30),
-      (2, 4, 0),
+    for (final (width, height, scale, framesPerSecond) in [
+      (3, 4, 1, 30),
+      (2, 5, 3, 30),
+      (0, 4, 1, 30),
+      (2, 4, 0, 30),
+      (2, 4, 1, 0),
     ]) {
       await expectLater(
         exporter.exportVideo(
           VideoFormat(
             width: width,
             height: height,
+            scale: scale,
             framesPerSecond: framesPerSecond,
           ),
           Stream.value(frame),
@@ -172,6 +234,9 @@ class _Host extends MediaHostApi {
   bool isBroken = false;
   List<CueMessage> audio = [];
 
+  /// Keeps beginVideo waiting until it completes.
+  Completer<void>? opening;
+
   bool get isOpen => _frames != null;
 
   @override
@@ -179,6 +244,7 @@ class _Host extends MediaHostApi {
     VideoFormat format,
     List<CueMessage> audio,
   ) async {
+    await opening?.future;
     if (isOpen) return ExportProblem.busy;
     if (_phone.problem case final problem?) return problem;
     this.audio = audio;

@@ -32,14 +32,22 @@ class InnWidgetContent {
   /// Describes the picture to a screen reader.
   final String imageLabel;
 
-  /// A PNG in the app's private storage.
+  /// A PNG in the app's private storage. The widget keeps a copy, so the file
+  /// may change or go once the update is done.
   final String? imagePath;
+}
+
+class EntryMessage {
+  const new({required this.fromMs, required this.content});
+
+  final int fromMs;
+  final InnWidgetContent content;
 }
 
 @HostApi()
 abstract class WidgetHostApi {
   @async
-  WidgetUpdate update(InnWidgetContent content);
+  WidgetUpdate update(List<EntryMessage> entries);
 
   @async
   bool canRequestPin();

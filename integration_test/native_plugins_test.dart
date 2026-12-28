@@ -21,7 +21,7 @@ void main() {
     'ni_health': () => NativeSleepHealth().availability(),
     'ni_media': () => NativeRevealExporter().deleteExports(),
     'ni_night': () => NativeNightRecorder().states().first,
-    'ni_sounds': () => NativeAmbientPlayer().states().first,
+    'ni_sounds': () => NativeAmbientPlayer().statuses().first,
     'ni_speech': () => NativeSpeechToText().transcribe('/no/such/clip.wav'),
     'ni_widget': () => NativeInnWidget().canRequestPin(),
   };

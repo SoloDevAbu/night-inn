@@ -332,7 +332,14 @@ enum AlarmScheduling {
   unsupported,
 }
 
-enum AlarmPhase { none, scheduled, ringing, snoozed }
+enum AlarmPhase {
+  /// Nothing will ring. The status says whether the last alarm was stopped or
+  /// missed.
+  none,
+  scheduled,
+  ringing,
+  snoozed,
+}
 
 /// The words on the ringing alarm. They are saved with the plan, so the alarm
 /// works while Flutter is not running.
@@ -397,6 +404,7 @@ class PlanMessage {
     required this.rampMs,
     required this.snoozeMs,
     required this.maxSnoozes,
+    required this.ringForMs,
     required this.text,
   });
 
@@ -411,10 +419,20 @@ class PlanMessage {
 
   int maxSnoozes;
 
+  int ringForMs;
+
   AlarmText text;
 
   List<Object?> _toList() {
-    return <Object?>[nightId, localTime, rampMs, snoozeMs, maxSnoozes, text];
+    return <Object?>[
+      nightId,
+      localTime,
+      rampMs,
+      snoozeMs,
+      maxSnoozes,
+      ringForMs,
+      text,
+    ];
   }
 
   Object encode() {
@@ -429,7 +447,8 @@ class PlanMessage {
       rampMs: result[2]! as int,
       snoozeMs: result[3]! as int,
       maxSnoozes: result[4]! as int,
-      text: result[5]! as AlarmText,
+      ringForMs: result[5]! as int,
+      text: result[6]! as AlarmText,
     );
   }
 
@@ -447,6 +466,7 @@ class PlanMessage {
         _deepEquals(rampMs, other.rampMs) &&
         _deepEquals(snoozeMs, other.snoozeMs) &&
         _deepEquals(maxSnoozes, other.maxSnoozes) &&
+        _deepEquals(ringForMs, other.ringForMs) &&
         _deepEquals(text, other.text);
   }
 
@@ -456,19 +476,23 @@ class PlanMessage {
 
   @override
   String toString() {
-    return 'PlanMessage(nightId: $nightId, localTime: $localTime, rampMs: $rampMs, snoozeMs: $snoozeMs, maxSnoozes: $maxSnoozes, text: $text)';
+    return 'PlanMessage(nightId: $nightId, localTime: $localTime, rampMs: $rampMs, snoozeMs: $snoozeMs, maxSnoozes: $maxSnoozes, ringForMs: $ringForMs, text: $text)';
   }
 }
 
 class StatusMessage {
   StatusMessage({
     required this.phase,
+    required this.snoozesLeft,
     this.nightId,
     this.nextRingMs,
     this.stoppedMs,
+    this.missedMs,
   });
 
   AlarmPhase phase;
+
+  int snoozesLeft;
 
   String? nightId;
 
@@ -476,8 +500,17 @@ class StatusMessage {
 
   int? stoppedMs;
 
+  int? missedMs;
+
   List<Object?> _toList() {
-    return <Object?>[phase, nightId, nextRingMs, stoppedMs];
+    return <Object?>[
+      phase,
+      snoozesLeft,
+      nightId,
+      nextRingMs,
+      stoppedMs,
+      missedMs,
+    ];
   }
 
   Object encode() {
@@ -488,9 +521,11 @@ class StatusMessage {
     result as List<Object?>;
     return StatusMessage(
       phase: result[0]! as AlarmPhase,
-      nightId: result[1] as String?,
-      nextRingMs: result[2] as int?,
-      stoppedMs: result[3] as int?,
+      snoozesLeft: result[1]! as int,
+      nightId: result[2] as String?,
+      nextRingMs: result[3] as int?,
+      stoppedMs: result[4] as int?,
+      missedMs: result[5] as int?,
     );
   }
 
@@ -504,9 +539,11 @@ class StatusMessage {
       return true;
     }
     return _deepEquals(phase, other.phase) &&
+        _deepEquals(snoozesLeft, other.snoozesLeft) &&
         _deepEquals(nightId, other.nightId) &&
         _deepEquals(nextRingMs, other.nextRingMs) &&
-        _deepEquals(stoppedMs, other.stoppedMs);
+        _deepEquals(stoppedMs, other.stoppedMs) &&
+        _deepEquals(missedMs, other.missedMs);
   }
 
   @override
@@ -515,7 +552,7 @@ class StatusMessage {
 
   @override
   String toString() {
-    return 'StatusMessage(phase: $phase, nightId: $nightId, nextRingMs: $nextRingMs, stoppedMs: $stoppedMs)';
+    return 'StatusMessage(phase: $phase, snoozesLeft: $snoozesLeft, nightId: $nightId, nextRingMs: $nextRingMs, stoppedMs: $stoppedMs, missedMs: $missedMs)';
   }
 }
 

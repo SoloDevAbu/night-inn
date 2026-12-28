@@ -21,7 +21,8 @@ class FakeGentleAlarm implements GentleAlarm {
   AlarmScheduling? scheduleProblem;
 
   AlarmPlan? _plan;
-  int _snoozes = 0;
+  int _snoozesLeft = 0;
+  DateTime? _ringingSince;
   AlarmStatus _status = const AlarmStatus(phase: AlarmPhase.none);
   final _controller = StreamController<AlarmStatus>.broadcast(sync: true);
 
@@ -33,16 +34,30 @@ class FakeGentleAlarm implements GentleAlarm {
     if (_status.phase == AlarmPhase.scheduled) {
       _set(AlarmPhase.scheduled, nextRing: toInstant(_plan!.wakeAt));
     }
-    final nextRing = _status.nextRing;
-    if (nextRing != null && !now().isBefore(nextRing)) _set(AlarmPhase.ringing);
+    final since = _ringingSince ?? _status.nextRing;
+    if (since == null || now().isBefore(since)) return;
+    if (now().isBefore(since.add(_plan!.ringFor))) {
+      _set(AlarmPhase.ringing);
+      _ringingSince = since;
+    } else {
+      _set(AlarmPhase.none, missedAt: since);
+    }
   }
 
-  void _set(AlarmPhase phase, {DateTime? nextRing, DateTime? stoppedAt}) {
+  void _set(
+    AlarmPhase phase, {
+    DateTime? nextRing,
+    DateTime? stoppedAt,
+    DateTime? missedAt,
+  }) {
+    _ringingSince = null;
     final status = AlarmStatus(
       phase: phase,
       nightId: _plan?.nightId,
       nextRing: nextRing?.toUtc(),
+      snoozesLeft: phase == AlarmPhase.none ? 0 : _snoozesLeft,
       stoppedAt: stoppedAt?.toUtc(),
+      missedAt: missedAt?.toUtc(),
     );
     if (status == _status) return;
     _status = status;
@@ -68,13 +83,14 @@ class FakeGentleAlarm implements GentleAlarm {
     final nextRing = toInstant(plan.wakeAt);
     if (!now().isBefore(nextRing)) return AlarmScheduling.alreadyPassed;
     _plan = plan;
-    _snoozes = 0;
+    _snoozesLeft = plan.maxSnoozes;
     _set(AlarmPhase.scheduled, nextRing: nextRing);
     return AlarmScheduling.scheduled;
   }
 
   @override
   Future<void> cancel() async {
+    tick();
     if (_status.phase == AlarmPhase.none) return;
     _plan = null;
     _set(AlarmPhase.none);
@@ -86,10 +102,10 @@ class FakeGentleAlarm implements GentleAlarm {
     final plan = _plan;
     if (_status.phase != AlarmPhase.ringing ||
         plan == null ||
-        _snoozes >= plan.maxSnoozes) {
+        _snoozesLeft == 0) {
       return false;
     }
-    _snoozes++;
+    _snoozesLeft--;
     _set(AlarmPhase.snoozed, nextRing: now().add(plan.snooze));
     return true;
   }

@@ -16,5 +16,5 @@ internal class UnsupportedGentleAlarm : AlarmHostApi {
 
     override suspend fun stop() = Unit
 
-    override fun statuses() = flowOf(StatusMessage(AlarmPhase.NONE))
+    override fun statuses() = flowOf(StatusMessage(AlarmPhase.NONE, snoozesLeft = 0))
 }

@@ -12,7 +12,9 @@ class UnsupportedAppBlockerTest {
     @Test
     fun `starting says that blocking is unsupported and leaves no plan`() = runBlocking<Unit> {
         val screen = BlockScreen("Closed", "Sleep well", "Back", "Unlock")
-        val plan = PlanMessage("night-1", listOf("com.example.reels"), Long.MAX_VALUE, screen)
+        val notice = BlockingNotice("Night Inn", "Your apps are closed", "Unlock")
+        val plan =
+            PlanMessage("night-1", listOf("com.example.reels"), Long.MAX_VALUE, screen, notice)
 
         assertEquals(BlockingStart.UNSUPPORTED, host.start(plan))
         assertNull(host.activePlan())

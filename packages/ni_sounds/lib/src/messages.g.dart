@@ -245,6 +245,69 @@ Stream<T> _pigeonChannelStream<T>({
   return controller.stream;
 }
 
+bool _deepEquals(Object? a, Object? b) {
+  if (identical(a, b)) {
+    return true;
+  }
+  if (a is double && b is double) {
+    if (a.isNaN && b.isNaN) {
+      return true;
+    }
+    return a == b;
+  }
+  if (a is List && b is List) {
+    return a.length == b.length &&
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
+  }
+  if (a is Map && b is Map) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (final MapEntry<Object?, Object?> entryA in a.entries) {
+      bool found = false;
+      for (final MapEntry<Object?, Object?> entryB in b.entries) {
+        if (_deepEquals(entryA.key, entryB.key)) {
+          if (_deepEquals(entryA.value, entryB.value)) {
+            found = true;
+            break;
+          } else {
+            return false;
+          }
+        }
+      }
+      if (!found) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return a == b;
+}
+
+int _deepHash(Object? value) {
+  if (value is List) {
+    return Object.hashAll(value.map(_deepHash));
+  }
+  if (value is Map) {
+    int result = 0;
+    for (final MapEntry<Object?, Object?> entry in value.entries) {
+      result += (_deepHash(entry.key) * 31) ^ _deepHash(entry.value);
+    }
+    return result;
+  }
+  if (value is double && value.isNaN) {
+    // Normalize NaN to a consistent hash.
+    return 0x7FF8000000000000.hashCode;
+  }
+  if (value is double && value == 0.0) {
+    // Normalize -0.0 to 0.0 so they have the same hash code.
+    return 0.0.hashCode;
+  }
+  return value.hashCode;
+}
+
 enum AmbientSound { rain, fireplace }
 
 enum AmbientStart {
@@ -265,6 +328,113 @@ enum AmbientState {
   paused,
 }
 
+/// The words on the notice that Android shows while sounds play.
+class AmbientNotice {
+  AmbientNotice({
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+  });
+
+  String title;
+
+  String message;
+
+  /// Stops the sounds.
+  String actionLabel;
+
+  List<Object?> _toList() {
+    return <Object?>[title, message, actionLabel];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AmbientNotice decode(Object result) {
+    result as List<Object?>;
+    return AmbientNotice(
+      title: result[0]! as String,
+      message: result[1]! as String,
+      actionLabel: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AmbientNotice || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(title, other.title) &&
+        _deepEquals(message, other.message) &&
+        _deepEquals(actionLabel, other.actionLabel);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AmbientNotice(title: $title, message: $message, actionLabel: $actionLabel)';
+  }
+}
+
+class StatusMessage {
+  StatusMessage({required this.state, required this.volumes, this.stopsAtMs});
+
+  AmbientState state;
+
+  Map<AmbientSound, double> volumes;
+
+  int? stopsAtMs;
+
+  List<Object?> _toList() {
+    return <Object?>[state, volumes, stopsAtMs];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static StatusMessage decode(Object result) {
+    result as List<Object?>;
+    return StatusMessage(
+      state: result[0]! as AmbientState,
+      volumes: (result[1]! as Map<Object?, Object?>)
+          .cast<AmbientSound, double>(),
+      stopsAtMs: result[2] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StatusMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(state, other.state) &&
+        _deepEquals(volumes, other.volumes) &&
+        _deepEquals(stopsAtMs, other.stopsAtMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StatusMessage(state: $state, volumes: $volumes, stopsAtMs: $stopsAtMs)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -281,6 +451,12 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is AmbientState) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
+    } else if (value is AmbientNotice) {
+      buffer.putUint8(132);
+      writeValue(buffer, value.encode());
+    } else if (value is StatusMessage) {
+      buffer.putUint8(133);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -298,6 +474,10 @@ class _PigeonCodec extends StandardMessageCodec {
       case 131:
         final value = readValue(buffer) as int?;
         return value == null ? null : AmbientState.values[value];
+      case 132:
+        return AmbientNotice.decode(readValue(buffer)!);
+      case 133:
+        return StatusMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -321,7 +501,10 @@ class SoundsHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<AmbientStart> play(Map<AmbientSound, double> volumes) async {
+  Future<AmbientStart> play(
+    Map<AmbientSound, double> volumes,
+    AmbientNotice notice,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.ni_sounds.SoundsHostApi.play$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -330,7 +513,7 @@ class SoundsHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[volumes],
+      <Object?>[volumes, notice],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -377,16 +560,16 @@ class SoundsHostApi {
     );
   }
 
-  Stream<AmbientState> states() {
+  Stream<StatusMessage> statuses() {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.ni_sounds.SoundsHostApi.states$pigeonVar_messageChannelSuffix';
-    return _pigeonChannelStream<AmbientState>(
+        'dev.flutter.pigeon.ni_sounds.SoundsHostApi.statuses$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<StatusMessage>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
       arguments: const <Object?>[],
       decodeEvent: (Object? pigeonVar_event) =>
-          pigeonVar_event! as AmbientState,
+          pigeonVar_event! as StatusMessage,
     );
   }
 }

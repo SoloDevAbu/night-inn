@@ -23,18 +23,24 @@ enum ExportProblem {
   unsupported,
 }
 
+/// Frames are sent in art pixels, and Android enlarges them. A full-size frame
+/// would be scale * scale times as many bytes.
 class VideoFormat {
   const new({
     required this.width,
     required this.height,
+    required this.scale,
     required this.framesPerSecond,
   });
 
-  /// Even, because video encoders need it.
+  /// Of a frame. The video is [scale] times as wide, which must be even.
   final int width;
 
-  /// Even, because video encoders need it.
+  /// Of a frame. The video is [scale] times as high, which must be even.
   final int height;
+
+  /// How many video pixels wide and high each art pixel is, with sharp edges.
+  final int scale;
   final int framesPerSecond;
 }
 

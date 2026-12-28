@@ -1,6 +1,27 @@
 import 'package:flutter/foundation.dart';
 import 'package:ni_blocking/src/messages.g.dart';
 
+/// An app that may be blocked. Apps that must stay usable, such as the phone,
+/// settings, the launcher and Night Inn itself, are never offered.
+///
+/// It has no toString, so that it cannot end up in a log by accident.
+@immutable
+class BlockableApp {
+  const new({required this.id, required this.name});
+
+  /// Means nothing outside this plugin. Private: never log it or send it
+  /// anywhere.
+  final String id;
+  final String name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BlockableApp && other.id == id && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(id, name);
+}
+
 /// Which apps to block, and until when.
 @immutable
 class BlockingPlan {
@@ -9,12 +30,19 @@ class BlockingPlan {
     required this.appIds,
     required this.until,
     required this.screen,
+    required this.notice,
   });
 
   final String nightId;
   final Set<String> appIds;
+
+  /// An instant, although the alarm rings at a wall time. If the time zone
+  /// changes in the night, the app starts the plan again with the new end when
+  /// it is next opened. It opens at the latest when the user stops the alarm,
+  /// and then ends the night with [AppBlocker.stop].
   final DateTime until;
   final BlockScreen screen;
+  final BlockingNotice notice;
 
   @override
   bool operator ==(Object other) =>
@@ -22,7 +50,8 @@ class BlockingPlan {
       other.nightId == nightId &&
       setEquals(other.appIds, appIds) &&
       other.until.isAtSameMomentAs(until) &&
-      other.screen == screen;
+      other.screen == screen &&
+      other.notice == notice;
 
   @override
   int get hashCode => Object.hash(
@@ -30,6 +59,7 @@ class BlockingPlan {
     Object.hashAllUnordered(appIds),
     until.millisecondsSinceEpoch,
     screen,
+    notice,
   );
 }
 
@@ -74,16 +104,27 @@ class BlockingEvent {
 /// The phone does the blocking, not Flutter, so it goes on when the app is
 /// killed. That is why events are kept on the phone until [deleteEvents].
 abstract interface class AppBlocker {
+  /// Which permissions exist and which are required depends on the platform.
+  /// Only [start] decides whether blocking can work.
   Future<Set<BlockingPermission>> missingPermissions();
 
   /// Opens the system question or settings page. Returns false if there is
   /// none. Check [missingPermissions] again when the app is back in front.
   Future<bool> requestPermission(BlockingPermission permission);
 
-  /// The installed apps that the user may choose, sorted by name.
+  /// Whether the system shows its own list of apps. iOS does, and then tells
+  /// no names or icons. Use [pickApps] if so, and [blockableApps] if not.
+  Future<bool> usesSystemPicker();
+
+  /// Opens the system's list with [chosenIds] selected. Returns the new choice,
+  /// or null if the user cancelled or there is no such list.
+  Future<Set<String>?> pickApps(Set<String> chosenIds);
+
+  /// The installed apps that the user may choose, sorted by name. Empty if
+  /// [usesSystemPicker].
   Future<List<BlockableApp>> blockableApps();
 
-  /// A PNG, or null if the app is gone.
+  /// A PNG, or null if the app is gone or its icon is not known.
   Future<Uint8List?> appIcon(String appId);
 
   /// Starts blocking. A running plan is replaced only if this one starts.

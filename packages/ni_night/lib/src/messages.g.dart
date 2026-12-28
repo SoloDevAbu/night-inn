@@ -341,15 +341,87 @@ enum RecorderState {
   paused,
 }
 
+enum RecordingEnd {
+  /// The night was over.
+  finished,
+
+  /// The app or the user stopped it, or another night began.
+  stopped,
+
+  /// Android or the phone's maker killed it, or the phone was off.
+  interrupted,
+
+  /// The user took the microphone permission away.
+  permissionLost,
+  storageFull,
+}
+
 enum SoundKind { snoring, speech }
 
 enum ClipPlayback { finished, stopped, missing, failed, unsupported }
+
+/// The words on the notice that Android shows while the night is recorded.
+class RecordingNotice {
+  RecordingNotice({
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+  });
+
+  String title;
+
+  String message;
+
+  /// Stops recording.
+  String actionLabel;
+
+  List<Object?> _toList() {
+    return <Object?>[title, message, actionLabel];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static RecordingNotice decode(Object result) {
+    result as List<Object?>;
+    return RecordingNotice(
+      title: result[0]! as String,
+      message: result[1]! as String,
+      actionLabel: result[2]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! RecordingNotice || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(title, other.title) &&
+        _deepEquals(message, other.message) &&
+        _deepEquals(actionLabel, other.actionLabel);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'RecordingNotice(title: $title, message: $message, actionLabel: $actionLabel)';
+  }
+}
 
 class PlanMessage {
   PlanMessage({
     required this.nightId,
     required this.untilMs,
     required this.maxClipBytes,
+    required this.notice,
   });
 
   String nightId;
@@ -358,8 +430,10 @@ class PlanMessage {
 
   int maxClipBytes;
 
+  RecordingNotice notice;
+
   List<Object?> _toList() {
-    return <Object?>[nightId, untilMs, maxClipBytes];
+    return <Object?>[nightId, untilMs, maxClipBytes, notice];
   }
 
   Object encode() {
@@ -372,6 +446,7 @@ class PlanMessage {
       nightId: result[0]! as String,
       untilMs: result[1]! as int,
       maxClipBytes: result[2]! as int,
+      notice: result[3]! as RecordingNotice,
     );
   }
 
@@ -386,7 +461,8 @@ class PlanMessage {
     }
     return _deepEquals(nightId, other.nightId) &&
         _deepEquals(untilMs, other.untilMs) &&
-        _deepEquals(maxClipBytes, other.maxClipBytes);
+        _deepEquals(maxClipBytes, other.maxClipBytes) &&
+        _deepEquals(notice, other.notice);
   }
 
   @override
@@ -395,7 +471,71 @@ class PlanMessage {
 
   @override
   String toString() {
-    return 'PlanMessage(nightId: $nightId, untilMs: $untilMs, maxClipBytes: $maxClipBytes)';
+    return 'PlanMessage(nightId: $nightId, untilMs: $untilMs, maxClipBytes: $maxClipBytes, notice: $notice)';
+  }
+}
+
+class ReportMessage {
+  ReportMessage({
+    required this.nightId,
+    required this.startMs,
+    required this.missedMs,
+    this.endMs,
+    this.end,
+  });
+
+  String nightId;
+
+  int startMs;
+
+  int missedMs;
+
+  int? endMs;
+
+  RecordingEnd? end;
+
+  List<Object?> _toList() {
+    return <Object?>[nightId, startMs, missedMs, endMs, end];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ReportMessage decode(Object result) {
+    result as List<Object?>;
+    return ReportMessage(
+      nightId: result[0]! as String,
+      startMs: result[1]! as int,
+      missedMs: result[2]! as int,
+      endMs: result[3] as int?,
+      end: result[4] as RecordingEnd?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ReportMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(nightId, other.nightId) &&
+        _deepEquals(startMs, other.startMs) &&
+        _deepEquals(missedMs, other.missedMs) &&
+        _deepEquals(endMs, other.endMs) &&
+        _deepEquals(end, other.end);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ReportMessage(nightId: $nightId, startMs: $startMs, missedMs: $missedMs, endMs: $endMs, end: $end)';
   }
 }
 
@@ -497,17 +637,26 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is RecorderState) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is SoundKind) {
+    } else if (value is RecordingEnd) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is ClipPlayback) {
+    } else if (value is SoundKind) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is PlanMessage) {
+    } else if (value is ClipPlayback) {
       buffer.putUint8(134);
+      writeValue(buffer, value.index);
+    } else if (value is RecordingNotice) {
+      buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    } else if (value is PlanMessage) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
+    } else if (value is ReportMessage) {
+      buffer.putUint8(137);
       writeValue(buffer, value.encode());
     } else if (value is SoundMessage) {
-      buffer.putUint8(135);
+      buffer.putUint8(138);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -528,13 +677,20 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : RecorderState.values[value];
       case 132:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SoundKind.values[value];
+        return value == null ? null : RecordingEnd.values[value];
       case 133:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ClipPlayback.values[value];
+        return value == null ? null : SoundKind.values[value];
       case 134:
-        return PlanMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : ClipPlayback.values[value];
       case 135:
+        return RecordingNotice.decode(readValue(buffer)!);
+      case 136:
+        return PlanMessage.decode(readValue(buffer)!);
+      case 137:
+        return ReportMessage.decode(readValue(buffer)!);
+      case 138:
         return SoundMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -661,6 +817,26 @@ class NightHostApi {
       decodeEvent: (Object? pigeonVar_event) =>
           pigeonVar_event! as RecorderState,
     );
+  }
+
+  Future<ReportMessage?> report(String nightId) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_night.NightHostApi.report$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[nightId],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as ReportMessage?;
   }
 
   Future<List<SoundMessage>> sounds(String nightId) async {

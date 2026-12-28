@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:ni_sounds/src/ambient_player.dart';
 import 'package:ni_sounds/src/messages.g.dart';
 
-/// Plays in silence. [volumes] shows what the user would hear.
+/// Plays in silence.
 class FakeAmbientPlayer implements AmbientPlayer {
   new({required this.now});
 
@@ -12,63 +12,80 @@ class FakeAmbientPlayer implements AmbientPlayer {
   /// Set to refuse every start for this reason.
   AmbientStart? startProblem;
 
-  Map<AmbientSound, double> _volumes = const {};
-  DateTime? _stopAt;
-  AmbientState _state = AmbientState.stopped;
-  final _controller = StreamController<AmbientState>.broadcast(sync: true);
+  /// The words that the user would see while sounds play.
+  AmbientNotice? notice;
 
-  /// The mix that is playing, or empty.
-  Map<AmbientSound, double> get volumes => _volumes;
+  AmbientStatus _status = _stopped;
+  final _controller = StreamController<AmbientStatus>.broadcast(sync: true);
+
+  static const _stopped = AmbientStatus(state: AmbientState.stopped);
 
   /// A call starts or ends.
   void setInterrupted({required bool interrupted}) {
     tick();
-    if (_state == AmbientState.stopped) return;
-    _setState(interrupted ? AmbientState.paused : AmbientState.playing);
+    if (_status.state == AmbientState.stopped) return;
+    _set(
+      AmbientStatus(
+        state: interrupted ? AmbientState.paused : AmbientState.playing,
+        volumes: _status.volumes,
+        stopsAt: _status.stopsAt,
+      ),
+    );
   }
 
   /// Notices that time has passed.
   void tick() {
-    final stopAt = _stopAt;
-    if (stopAt != null && !now().isBefore(stopAt)) _finish();
+    final stopsAt = _status.stopsAt;
+    if (stopsAt != null && !now().isBefore(stopsAt)) _set(_stopped);
   }
 
-  void _finish() {
-    _volumes = const {};
-    _stopAt = null;
-    _setState(AmbientState.stopped);
-  }
-
-  void _setState(AmbientState state) {
-    if (state == _state) return;
-    _state = state;
-    _controller.add(state);
+  void _set(AmbientStatus status) {
+    if (status == _status) return;
+    _status = status;
+    _controller.add(status);
   }
 
   @override
-  Future<AmbientStart> play(Map<AmbientSound, double> volumes) async {
+  Future<AmbientStart> play(
+    Map<AmbientSound, double> volumes, {
+    required AmbientNotice notice,
+  }) async {
     checkVolumes(volumes);
     tick();
     if (startProblem case final problem?) return problem;
-    _volumes = Map.unmodifiable(volumes);
-    if (_state == AmbientState.stopped) _setState(AmbientState.playing);
+    this.notice = notice;
+    _set(
+      AmbientStatus(
+        state: _status.state == AmbientState.paused
+            ? AmbientState.paused
+            : AmbientState.playing,
+        volumes: Map.unmodifiable(volumes),
+        stopsAt: _status.stopsAt,
+      ),
+    );
     return AmbientStart.playing;
   }
 
   @override
   Future<void> setSleepTimer(Duration? stopAfter) async {
     tick();
-    if (_state == AmbientState.stopped) return;
-    _stopAt = stopAfter == null ? null : now().add(stopAfter);
+    if (_status.state == AmbientState.stopped) return;
+    _set(
+      AmbientStatus(
+        state: _status.state,
+        volumes: _status.volumes,
+        stopsAt: stopAfter == null ? null : now().add(stopAfter).toUtc(),
+      ),
+    );
   }
 
   @override
-  Future<void> stop() async => _finish();
+  Future<void> stop() async => _set(_stopped);
 
   @override
-  Stream<AmbientState> states() => Stream.multi((listener) {
+  Stream<AmbientStatus> statuses() => Stream.multi((listener) {
     tick();
-    listener.add(_state);
+    listener.add(_status);
     final changes = _controller.stream.listen(listener.add);
     listener.onCancel = changes.cancel;
   });

@@ -19,12 +19,16 @@ enum BlockingPermission {
 
   /// Shows the notice with the emergency unlock button. Optional.
   notifications,
+
+  /// Keeps the phone from ending blocking, recording or the sounds overnight to
+  /// save battery. Optional.
+  unrestrictedBattery,
 }
 
 enum BlockingStart {
   started,
 
-  /// Usage access or the overlay is not allowed.
+  /// A required permission is missing.
   permissionMissing,
 
   /// None of the chosen apps is installed and allowed to be blocked.
@@ -52,14 +56,26 @@ enum BlockingEventKind {
   finished,
 }
 
-/// An app that may be blocked. Apps that must stay usable, such as the phone,
-/// settings, the launcher and Night Inn itself, are never offered.
-class BlockableApp {
+class AppMessage {
   const new({required this.id, required this.name});
 
-  /// The package name on Android. Private: never log it or send it anywhere.
   final String id;
   final String name;
+}
+
+/// The words on the notice that Android shows while apps are blocked.
+class BlockingNotice {
+  const new({
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+  });
+
+  final String title;
+  final String message;
+
+  /// Starts the emergency unlock.
+  final String actionLabel;
 }
 
 /// The words and picture on the block screen. They are saved with the plan, so
@@ -92,12 +108,14 @@ class PlanMessage {
     required this.appIds,
     required this.untilMs,
     required this.screen,
+    required this.notice,
   });
 
   final String nightId;
   final List<String> appIds;
   final int untilMs;
   final BlockScreen screen;
+  final BlockingNotice notice;
 }
 
 class EventMessage {
@@ -125,7 +143,13 @@ abstract class BlockingHostApi {
   bool requestPermission(BlockingPermission permission);
 
   @async
-  List<BlockableApp> blockableApps();
+  bool usesSystemPicker();
+
+  @async
+  List<String>? pickApps(List<String> chosenIds);
+
+  @async
+  List<AppMessage> blockableApps();
 
   @async
   Uint8List? appIcon(String appId);

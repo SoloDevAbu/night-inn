@@ -7,6 +7,7 @@ class RecordingPlan {
     required this.nightId,
     required this.until,
     required this.maxClipBytes,
+    required this.notice,
   }) : assert(maxClipBytes > 0, 'There must be room for clips');
 
   final String nightId;
@@ -15,6 +16,48 @@ class RecordingPlan {
   /// The most space that the clips of all nights together may use. The oldest
   /// clips make room for new ones.
   final int maxClipBytes;
+  final RecordingNotice notice;
+}
+
+/// How much of a night was recorded, so that a recording that broke off is not
+/// taken for a quiet night.
+@immutable
+class RecordingReport {
+  const new({
+    required this.nightId,
+    required this.start,
+    this.missed = Duration.zero,
+    this.endedAt,
+    this.end,
+  });
+
+  final String nightId;
+
+  /// In UTC.
+  final DateTime start;
+
+  /// How long nothing was heard after [start], because something else had the
+  /// microphone or recording broke off and was started again.
+  final Duration missed;
+
+  /// In UTC. Null while the night is recorded. After an interruption, the last
+  /// time that recording is known to have worked.
+  final DateTime? endedAt;
+
+  /// Null while the night is recorded.
+  final RecordingEnd? end;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RecordingReport &&
+      other.nightId == nightId &&
+      other.start == start &&
+      other.missed == missed &&
+      other.endedAt == endedAt &&
+      other.end == end;
+
+  @override
+  int get hashCode => Object.hash(nightId, start, missed, endedAt, end);
 }
 
 /// Snoring or speech that was heard in a night.
@@ -42,6 +85,8 @@ class NightSound {
   final double confidence;
 
   /// A file in the app's private storage, or null once the audio is deleted.
+  /// It is a WAV file with 16 kHz mono signed 16-bit little-endian PCM, which
+  /// ni_speech and ni_media rely on.
   /// The file must never leave the phone unless the user shares it.
   final String? clipPath;
 
@@ -73,7 +118,9 @@ abstract interface class NightRecorder {
 
   /// Starts recording. A running plan is replaced only if this one starts.
   /// The app must be in front, because Android refuses the microphone to a
-  /// service that starts in the background.
+  /// service that starts in the background. So a recording that broke off stays
+  /// off until the app opens and starts the same night again, which continues
+  /// its [report].
   Future<RecordingStart> start(RecordingPlan plan);
 
   Future<void> stop();
@@ -84,6 +131,9 @@ abstract interface class NightRecorder {
   /// The current state, then every change.
   Stream<RecorderState> states();
 
+  /// How the recording of a night went, or null if it never started.
+  Future<RecordingReport?> report(String nightId);
+
   /// What was heard in a night, oldest first.
   Future<List<NightSound>> sounds(String nightId);
 
@@ -92,12 +142,15 @@ abstract interface class NightRecorder {
 
   Future<void> stopClip();
 
-  /// Deletes the audio of one sound and keeps when it was heard.
+  /// Deletes the audio of one sound and keeps when it was heard. A clip that is
+  /// playing stops if it is deleted, here and below.
   Future<void> deleteClip(String soundId);
 
-  /// Deletes the sounds and audio of one night.
+  /// Deletes the sounds, audio and report of one night. If it is being
+  /// recorded, that stops first.
   Future<void> deleteNight(String nightId);
 
-  /// Deletes the sounds and audio of every night.
+  /// Deletes the sounds, audio and report of every night. A recording that is
+  /// running stops first.
   Future<void> deleteAll();
 }

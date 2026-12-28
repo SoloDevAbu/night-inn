@@ -18,7 +18,17 @@ class NativeAppBlocker implements AppBlocker {
       _host.requestPermission(permission);
 
   @override
-  Future<List<BlockableApp>> blockableApps() => _host.blockableApps();
+  Future<bool> usesSystemPicker() => _host.usesSystemPicker();
+
+  @override
+  Future<Set<String>?> pickApps(Set<String> chosenIds) async =>
+      (await _host.pickApps(chosenIds.toList()))?.toSet();
+
+  @override
+  Future<List<BlockableApp>> blockableApps() async => [
+    for (final app in await _host.blockableApps())
+      BlockableApp(id: app.id, name: app.name),
+  ];
 
   @override
   Future<Uint8List?> appIcon(String appId) => _host.appIcon(appId);
@@ -30,6 +40,7 @@ class NativeAppBlocker implements AppBlocker {
       appIds: plan.appIds.toList(),
       untilMs: plan.until.millisecondsSinceEpoch,
       screen: plan.screen,
+      notice: plan.notice,
     ),
   );
 
@@ -48,6 +59,7 @@ class NativeAppBlocker implements AppBlocker {
       appIds: plan.appIds.toSet(),
       until: DateTime.fromMillisecondsSinceEpoch(plan.untilMs, isUtc: true),
       screen: plan.screen,
+      notice: plan.notice,
     );
   }
 

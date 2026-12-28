@@ -11,10 +11,12 @@ class UnsupportedNightRecorderTest {
 
     @Test
     fun `starting says that recording is unsupported and records nothing`() = runBlocking<Unit> {
-        val plan = PlanMessage("night-1", untilMs = Long.MAX_VALUE, maxClipBytes = 1_000_000)
+        val notice = RecordingNotice("Night Inn", "Listening for sleep talk", "Stop")
+        val plan = PlanMessage("night-1", Long.MAX_VALUE, maxClipBytes = 1_000_000, notice)
 
         assertEquals(RecordingStart.UNSUPPORTED, host.start(plan))
         assertNull(host.activeNight())
+        assertNull(host.report("night-1"))
         assertEquals(RecorderState.IDLE, host.states().first())
         assertEquals(emptyList(), host.sounds("night-1"))
     }

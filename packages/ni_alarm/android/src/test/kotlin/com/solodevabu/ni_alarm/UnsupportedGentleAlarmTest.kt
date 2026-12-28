@@ -18,11 +18,12 @@ class UnsupportedGentleAlarmTest {
                 rampMs = 60_000,
                 snoozeMs = 540_000,
                 maxSnoozes = 3,
+                ringForMs = 600_000,
                 text = AlarmText("Good morning", "Stop", "Snooze"),
             )
 
         assertEquals(AlarmScheduling.UNSUPPORTED, host.schedule(plan))
-        assertEquals(StatusMessage(AlarmPhase.NONE), host.statuses().first())
+        assertEquals(StatusMessage(AlarmPhase.NONE, snoozesLeft = 0), host.statuses().first())
         assertFalse(host.snooze())
     }
 
