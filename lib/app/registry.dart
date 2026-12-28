@@ -10,6 +10,8 @@ library;
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
+import 'package:night_inn/data/remote/account_keeper.dart';
+import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
@@ -21,6 +23,7 @@ final List<RouteBase> featureRoutes = [
   nightRoute,
   bedtimesRoute,
   morningRoute,
+  accountRoute,
 ];
 
 /// The buttons on the home screen, in order.
@@ -38,6 +41,7 @@ final List<SettingsItem> settingsItems = [
   lessMotionItem,
   versionItem,
   licensesItem,
+  accountItem,
 ];
 
 /// What must run from the start, even if no screen uses it, such as ending the
@@ -46,4 +50,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   firstInnProvider,
   nightKeeperProvider,
+  accountKeeperProvider,
 ];
