@@ -45,9 +45,12 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   Future<void> _last = Future.value();
   Future<void>? _waiting;
 
-  /// When the user unlocked their apps, until that is saved in the night. The
-  /// apps must stay open even if saving fails.
-  DateTime? _unlockedAt;
+  /// The night that was open when the app last looked.
+  String? _openNightId;
+
+  /// An unlock that is not saved in its night yet. The apps must stay open even
+  /// if saving fails. The night is null if the app did not know of one.
+  ({DateTime at, String? nightId})? _unsavedUnlock;
 
   /// Nights that may still be discarded, which leaves their events behind.
   final Set<String> _seenNights = {};
@@ -62,10 +65,13 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
         .watchOpen()
         .map((night) => (night?.id, night?.stretches.length))
         .distinct()
-        .listen((_) => sync(), onError: _report);
+        .listen((night) {
+          _openNightId = night.$1;
+          unawaited(sync());
+        }, onError: _report);
     final events = ref.watch(appBlockerProvider).newEvents().listen((event) {
       if (event.kind == BlockingEventKind.emergencyUnlock) {
-        _unlockedAt = event.at;
+        _unsavedUnlock = (at: event.at, nightId: event.nightId);
       }
       unawaited(sync());
     }, onError: _report);
@@ -94,7 +100,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   /// Opens every app at once and says whether that worked. Never causes damage.
   Future<bool> emergencyUnlock() async {
     // Noted before anything can fail, so that nothing blocks the apps again.
-    _unlockedAt = ref.read(clockProvider)();
+    _unsavedUnlock = (at: ref.read(clockProvider)(), nightId: _openNightId);
     var isOpen = false;
     try {
       // Does not wait for its turn: nothing may delay an emergency.
@@ -150,16 +156,17 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
     // Shown before anything else can fail, because it brings the unlock button.
     if (isRunning && ref.mounted) state = NightBlocking.on;
     try {
-      if (isRunning && _unlockedAt != null) {
+      if (isRunning && _hasUnsavedUnlock(active.nightId)) {
         await _blocker.stop();
         isRunning = false;
       }
       final night = await _nightToBlock();
-      if (isRunning && active!.nightId != night?.id) {
+      if (isRunning && active?.nightId != night?.id) {
         await _blocker.stop();
         isRunning = false;
       }
       final unread = await _saveAllEvents();
+      await _saveUnlock();
       if (night == null) return NightBlocking.off;
       if (await _isUnlocked(night.id)) {
         if (isRunning) await _blocker.stop();
@@ -172,7 +179,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
     } on Object catch (error, stack) {
       _report(error, stack);
       if (isRunning) return NightBlocking.on;
-      return _unlockedAt == null
+      return _unsavedUnlock == null
           ? NightBlocking.unknown
           : NightBlocking.unlocked;
     }
@@ -182,36 +189,50 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   Future<Night?> _nightToBlock() async {
     final now = ref.read(clockProvider)();
     final open = await _nights.loadOpen();
-    final night =
-        open == null ||
+    _openNightId = open?.id;
+    return open == null ||
             open.isFromWrongClock(now) ||
             !now.isBefore(open.plan.wakeTime)
         ? null
         : open;
-    // An unlock is for one night only.
-    if (_unlockedAt case final at?
-        when night == null || night.openedAt.isAfter(at)) {
-      _unlockedAt = null;
-    }
-    return night;
   }
 
-  /// Also saves an unlock that the phone did not note, such as when its plan
+  /// Saves an unlock that the phone may not have noted, such as when its plan
   /// was lost already.
-  ///
-  /// It holds even if the night was closed and opened again. Locking someone
-  /// out of their phone a second time could be dangerous.
-  Future<bool> _isUnlocked(String nightId) async {
-    final at = _unlockedAt;
-    if (at != null) {
+  Future<void> _saveUnlock() async {
+    final unlock = _unsavedUnlock;
+    if (unlock == null) return;
+    // Its own night, which may be closed by now. The time cannot tell which one
+    // that is, because the clock can be changed.
+    final nightId = unlock.nightId ?? _openNightId;
+    var isDone = true;
+    if (nightId != null) {
       try {
-        await _addEvents(nightId, [EmergencyUnlocked(at)]);
-        _unlockedAt = null;
+        final record = await _nights.load(nightId);
+        if (record != null && record.result == null) {
+          await _addEvents(nightId, [EmergencyUnlocked(unlock.at)]);
+        }
       } on Object catch (error, stack) {
         _report(error, stack);
+        // No use to anyone once another night is open.
+        isDone = _openNightId != null && _openNightId != nightId;
       }
-      return true;
     }
+    // The user may have unlocked again in the meantime.
+    if (_unsavedUnlock == unlock) {
+      _unsavedUnlock = isDone ? null : (at: unlock.at, nightId: nightId);
+    }
+  }
+
+  bool _hasUnsavedUnlock(String nightId) => switch (_unsavedUnlock) {
+    null => false,
+    final unlock => unlock.nightId == null || unlock.nightId == nightId,
+  };
+
+  /// An unlock holds even if the night was closed and opened again. Locking
+  /// someone out of their phone a second time could be dangerous.
+  Future<bool> _isUnlocked(String nightId) async {
+    if (_hasUnsavedUnlock(nightId)) return true;
     final record = await _nights.load(nightId);
     return record?.night.events.any(_isUnlock) ?? false;
   }
@@ -229,7 +250,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
       ),
     );
     // The user may have unlocked while the phone was starting.
-    if (_unlockedAt != null) {
+    if (_hasUnsavedUnlock(night.id)) {
       await _blocker.stop();
       return NightBlocking.unlocked;
     }

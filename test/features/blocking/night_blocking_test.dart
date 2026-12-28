@@ -256,6 +256,45 @@ void main() {
       expect((await container.savedNight()).events, [EmergencyUnlocked(now)]);
     });
 
+    for (final refuses in [false, true]) {
+      test('an unlock holds after the clock was set back, '
+          '${refuses ? 'refused by the phone' : 'without a plan'}', () async {
+        now = now.subtract(const Duration(minutes: 10));
+        if (refuses) {
+          phone.broken.add('emergencyUnlock');
+        } else {
+          await phone.stop();
+        }
+        expect(await unlock(), isTrue);
+        expect(await settled(container), NightBlocking.unlocked);
+        expect(phone.openApp(reels), isFalse);
+        expect((await container.savedNight()).events, [EmergencyUnlocked(now)]);
+      });
+    }
+
+    test('an unlock is saved in a night that closes right after', () async {
+      await phone.stop();
+      final unlocked = unlock();
+      await container.closeInn();
+      expect(await unlocked, isTrue);
+      expect(await settled(container), NightBlocking.off);
+
+      now = now.add(const Duration(minutes: 5));
+      await container.openInn(id: 'ignored');
+      expect(await settled(container), NightBlocking.unlocked);
+      expect(phone.openApp(reels), isFalse);
+    });
+
+    test('an unlock holds in a night closed before it was saved', () async {
+      await breakNights();
+      await phone.stop();
+      await unlock();
+      await container.closeInn();
+      expect(await settled(container), NightBlocking.off);
+      await container.openInn(id: 'ignored');
+      expect(await settled(container), NightBlocking.unlocked);
+    });
+
     test('an unlock holds if it cannot be saved', () async {
       await breakNights();
       await phone.stop();
