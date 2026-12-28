@@ -204,5 +204,5 @@ in small pull requests. 5G comes last.
 | Google Play reviews usage access, overlay and foreground service use closely | No accessibility service, no broad package query, each permission explained in the app. 5C drafts the declarations |
 | Some phone makers kill background services overnight | Recover from saved state, guide the user to battery settings, and list the real-phone checks |
 | Speech model size and battery use | Smallest model that works, run after the night. The exact choice is measured in 3B-1 |
-| The Android SDK cannot be downloaded in the development container | Kotlin, APK and emulator work is checked in GitHub Actions |
+| The development container cannot run an emulator | Kotlin and APK builds work there once the Android SDK is installed. Emulator tests run in GitHub Actions |
 | Many open branches must each be up to date before merging | Small pull requests, clear ownership, merged one at a time |
