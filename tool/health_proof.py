@@ -32,10 +32,13 @@ for x in (.15,.3,.45,.6,.8):
     if 'ViewPermission' in top(): break
 time.sleep(6); note('3 privacy page')
 log=sh('logcat','-d','-v','brief')
-keep=[l for l in log.splitlines() if re.search(r'flutter|Dart|AndroidRuntime|FATAL|sentry',l,re.I)]
+keep=[l for l in log.splitlines() if re.search(r'flutter|dart|AndroidRuntime|FATAL|ANR|ni_health|PrivacyActivity|Permission.Activity',l,re.I)]
 print('::notice title=log::'+' %0A'.join(l[:220] for l in keep[-25:]),flush=True)
 if 'ViewPermission' in top(): sh('input','keyevent','4'); time.sleep(4)
 note('4 back')
+subprocess.run(['adb','root'],capture_output=True); time.sleep(4)
+trace=sh('sh','-c','"cat /data/anr/* 2>/dev/null"')
+at=trace.find('"main" prio'); print('::notice title=trace::'+trace[at:at+3500].replace('\n','%0A') if at>=0 else '::notice title=trace::none',flush=True)
 tap('^Allow all|^Sleep$'); tap('^Allow$'); note('5 allowed')
 print('::notice title=6 grants::'+' '.join(re.findall(r'health\.\w+: granted=\w+',sh('dumpsys','package','com.solodevabu.nightinn'))),flush=True)
 
@@ -46,4 +49,4 @@ def reopen():
     if not any('Save my nights' in t for t,_,_ in nodes()): tap('^Settings'); tap('^Health Connect')
 reopen(); note('8 taken back')
 sh('pm','grant','com.solodevabu.nightinn','android.permission.health.WRITE_SLEEP')
-sh('am','force-stop','com.solodevabu.nightinn'); reopen(); note('9 given again')
+sh('am','force-stop','com.solodevabu.nightinn'); reopen(); print('step 9',flush=True); note('9 given again')
