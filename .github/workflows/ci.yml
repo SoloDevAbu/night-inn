@@ -23,6 +23,7 @@ jobs:
     outputs:
       app: ${{ steps.diff.outputs.app }}
       full: ${{ steps.diff.outputs.full }}
+      supabase: ${{ steps.diff.outputs.supabase }}
     steps:
       # Depth 2 includes the first parent: the base branch for a pull request's
       # merge commit, or the previous commit on main.

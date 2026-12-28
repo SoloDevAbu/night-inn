@@ -3,6 +3,7 @@
         android:label="Night Inn"
         android:name="${applicationName}"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher">
         <activity
             android:name=".MainActivity"

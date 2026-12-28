@@ -9,22 +9,24 @@ at night and monsters wreck it. Android first, offline first.
 - **Owns** lists the only files a task may change, plus its matching folders
   under `test/` and `integration_test/`. Tasks that can run at the same time own
   different files.
-- The pull request that finishes a task also sets its own status row to `done`
-  and links itself, so this file is current after every merge. Change no other
-  row.
-- Status is `next`, `in progress`, `blocked` or `done`. An empty status means the
-  task is waiting for what it needs.
+- The pull request that finishes a task sets its own status row to `done`, links
+  itself, and sets every task that it unblocks to `next`. That keeps this file
+  current after every merge. Change no other row.
+- `in progress` is set by the first pull request of a task that takes several.
+  The thread working on a task sets it to `blocked`, with the reason, in a small
+  pull request of its own.
+- An empty status means the task is waiting for what it needs.
 - A task may be split into several small pull requests.
 
 ### Shared files
 
 | File | Rule |
 | --- | --- |
-| `pubspec.yaml`, `pubspec.lock` | 1E adds every dependency that the app needs in Phases 2 and 3. Native plugins declare their own in `packages/ni_*/`. A later addition gets its own small pull request, merged first |
+| `pubspec.yaml`, `pubspec.lock` | 1E adds every dependency that the app needs in Phases 2 and 3. Native plugins declare their own in `packages/ni_*/`. A later dependency gets its own small pull request, merged first. Each task adds the asset folders it owns to the `assets` list itself, in alphabetical order |
 | `lib/app/` | 1E owns it. Later tasks add one line to the route or provider list |
 | `lib/data/db/` | 1B creates all tables. A later schema change is its own small pull request with a migration and a migration test |
-| `android/app/` | Only 5F. Permissions and services go in each plugin's manifest |
-| `.github/`, `tool/ci_changes.sh` | 0 and 5A. 2D-1 adds its own `supabase.yml` |
+| `android/app/` | 1E makes the host app changes that Phases 2 and 3 need, starting with the `INTERNET` permission, and 5F owns release signing. All other permissions and services go in each plugin's manifest. A later host change is its own small pull request |
+| `.github/`, `tool/ci_changes.sh` | 0 and 5A. 2D-1 adds `supabase.yml` as a reusable workflow, calls it from `ci.yml` when the `supabase` output is true, and adds it to the `needs` of `ci-ok`, so its failures block merging |
 | `lib/domain/` | 1A creates it. A later task may add new files, but changes existing ones in a separate small pull request |
 | `docs/NEEDS_FROM_OWNER.md`, `docs/DEVICE_TESTS.md`, `docs/ASSET_LICENSES.md` | Add your own rows only |
 
@@ -32,11 +34,11 @@ at night and monsters wreck it. Android first, offline first.
 
 | Task | Status | Pull request |
 | --- | --- | --- |
-| 0 Foundation | in progress | |
-| 1A Models and game rules | | |
+| 0 Foundation | done | [#1](https://github.com/SoloDevAbu/night-inn/pull/1) |
+| 1A Models and game rules | next | |
 | 1B Database | | |
-| 1C Pixel design system | | |
-| 1D Native interfaces and fakes | | |
+| 1C Pixel design system | next | |
+| 1D Native interfaces and fakes | next | |
 | 1E App shell and dependencies | | |
 | 2A-1 Blocking engine | | |
 | 2A-2 App picker, block screen, emergency unlock | | |
@@ -50,6 +52,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-2 Inn scene | | |
 | 2C-3 Guests and stories | | |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | | |
+| 2C-5 Good nights pay off | | |
 | 2D-1 Schema and row level security | | |
 | 2D-2 Sign-in and sync | | |
 | 2D-3 Morning story function | | |
@@ -88,6 +91,7 @@ flowchart LR
   B2 & C2 & D2 --> B3[3B Sleep talk and story]
   C2 & D2 --> C3[3C Friends] & E3[3E Payments]
   B2 & C2 --> D3[3D Widget and sharing]
+  B3 --> D3
   A3 & B3 & C3 & D3 & E3 --> P4[4 Polish] --> P5[5 Production]
 ```
 
@@ -104,8 +108,8 @@ Flutter app, CI, coding rules and this plan.
 | 1A | 0 | `lib/domain/` | Pure Dart models for nights, guests, inn, damage, coins, streaks, quests, events and entitlements. Rules for scoring a night, arrivals by rarity, damage, repairs and streaks, all with injected clock and seed. Property tests prove that guests never die and progress never drops to zero |
 | 1B | 1A | `lib/data/` | Drift tables, DAOs and repositories for all 1A models, one file per area. Exported schema and migration tests. Deleting recordings removes rows and files. An outbox table for sync |
 | 1C | 0 | `lib/design/`, `lib/features/title/`, `assets/fonts/` | Licensed pixel font, palette, button, panel, dialog, list, slider, switch, time picker, progress bar, toast, and sprite sheet loader. Golden tests, 48 dp targets, checked contrast |
-| 1D | 0 | `packages/` | A pub workspace with `ni_blocking`, `ni_night`, `ni_alarm`, `ni_health`, `ni_speech`, `ni_widget` and `ni_media`. Each has a Dart interface, a scriptable fake, contract tests and a minimal Kotlin side that builds. Kotlin unit tests run in the Android CI job |
-| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. Release build still passes |
+| 1D | 0 | `packages/` | A pub workspace with `ni_blocking`, `ni_night`, `ni_alarm`, `ni_sounds`, `ni_health`, `ni_speech`, `ni_widget` and `ni_media`. Each has a Dart interface, a scriptable fake, contract tests and a minimal Kotlin side that builds. Kotlin unit tests run in the Android CI job |
+| 1E | 1A to 1D | `lib/app/`, `lib/main.dart`, `lib/features/settings/`, `pubspec.*`, `android/app/` | Routes, dependency wiring with real or fake services, settings, and all dependencies for Phases 2 and 3 locked. The release manifest has `INTERNET`. Release build still passes |
 
 1D may add the Kotlin unit test step to `ci.yml`.
 
@@ -127,7 +131,7 @@ All four tracks run at the same time once Phase 1 is done.
 | 2B-1 | 1E | `lib/features/sleep/` | Bedtime and wake time per weekday, Open the Inn night mode, time slept, recovery after a restart, morning result |
 | 2B-2 | 1E | `packages/ni_night/`, `lib/features/recording/`, `assets/models/yamnet/` | Opt-in microphone foreground service. YAMNet finds snoring and speech, only short clips are kept, and there is a storage cap. Clips can be played and deleted one by one or all at once |
 | 2B-3 | 1E | `packages/ni_alarm/`, `lib/features/alarm/` | Exact alarm with a gradual volume rise, snooze, a lock screen view, and rescheduling after reboot, clock change and time zone change |
-| 2B-4 | 1E | `lib/features/sounds/`, `assets/audio/ambient/`, `tool/audio/` | Seamless rain and fireplace loops made for this project, a mixer and a sleep timer, playing in the background |
+| 2B-4 | 1E | `packages/ni_sounds/`, `lib/features/sounds/`, `assets/audio/ambient/`, `tool/audio/` | Seamless rain and fireplace loops made for this project, a mixer and a sleep timer, playing from a media playback foreground service |
 | 2B-5 | 1E | `packages/ni_health/`, `lib/features/health/` | Reads and writes sleep sessions in Health Connect after consent, without duplicates, and handles it being missing or denied |
 | 2B-6 | 2B-1 | `lib/features/progress/` | Streaks with a forgiving rule, weekly progress charts in pixel art |
 
@@ -139,12 +143,13 @@ All four tracks run at the same time once Phase 1 is done.
 | 2C-2 | 1E | `lib/game/inn/`, `lib/features/inn/` | Flame inn with rooms, walking guests, day and night, damage states, camera pan and zoom |
 | 2C-3 | 1E | `lib/features/guests/`, `assets/content/guests/` | At least 60 guests from common to legendary, each with an original story, a collection book, and tests that check the content |
 | 2C-4 | 1E, 2C-2 | `lib/features/economy/`, `assets/content/items/` | Coins, repairs, upgrades, decoration placement, and the kitchen, garden, tower and secret basement |
+| 2C-5 | 2B-1, 2C-2, 2C-3, 2C-4 | `lib/features/arrivals/` | A finished good night makes guests arrive and pays coins, saved in one transaction and exactly once even if the app is killed or restarted midway. An emulator test covers it from opening the inn to the new guest in the morning |
 
 ### 2D Backend
 
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
-| 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.toml`, `.github/workflows/supabase.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase |
+| 2D-1 | 1E | `supabase/migrations/`, `supabase/tests/`, `supabase/config.toml`, `.github/workflows/supabase.yml`, its job in `.github/workflows/ci.yml` | Tables for profiles, friends, gifts, shared inns, challenges and entitlements. Row level security on all of them. CI runs denied-access tests on a local Supabase, and a failure turns `CI OK` red |
 | 2D-2 | 2D-1 | `lib/data/remote/`, `lib/features/account/` | Anonymous start, account upgrade, sign out, account deletion, and outbox sync. The phone wins for the solo inn and the server wins for shared data |
 | 2D-3 | 2D-1 | `supabase/functions/morning_story/` | Accepts sleep stats only, through a strict schema. Rate limit, timeout and a prewritten story when the AI is unavailable |
 | 2D-4 | 1E | `lib/data/telemetry/` | PostHog and Sentry behind one interface with a fixed list of events. Tests prove that private data is refused |
@@ -161,7 +166,7 @@ A task starts as soon as its own needs are met.
 | 3C-1 | 2C, 2D | `lib/features/friends/`, `supabase/migrations/*_friends*`, `supabase/functions/friends_*/` | Invite codes, visits, gifts, guest and prank sending, help with repairs, block and report. Pranks cannot cause real loss |
 | 3C-2 | 3C-1 | `lib/features/shared_inn/`, `lib/features/challenges/`, `supabase/migrations/*_challenges*` | One inn shared with a partner, including leaving it, and weekly group challenges |
 | 3D-1 | 2B-1, 2C | `packages/ni_widget/`, `lib/features/home_widget/` | Glance widget with the live inn state, refreshed without draining the battery |
-| 3D-2 | 2B, 2C | `packages/ni_media/`, `lib/features/share/` | Morning reveal exported as a vertical video through MediaCodec, or as an image. Sleep talk is left out unless the user adds it each time |
+| 3D-2 | 2B, 2C, 3B-2 | `packages/ni_media/`, `lib/features/share/` | Morning reveal exported as a vertical video through MediaCodec, or as an image. Sleep talk is left out unless the user adds it each time |
 | 3E-1 | 2C, 2D | `lib/features/paywall/`, `supabase/functions/revenuecat_webhook/`, `supabase/migrations/*_billing*` | Free trial, monthly and yearly plans through RevenueCat, restore, offline grace, a webhook with a checked signature. A fake store without keys |
 | 3E-2 | 3E-1 | `lib/features/decor_packs/`, `assets/content/packs/` | Decoration packs that can be bought and restored. No ads anywhere |
 

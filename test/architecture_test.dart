@@ -32,6 +32,16 @@ void main() {
       expect(check(path, 'dart:ui'), hasLength(1));
       expect(check(path, 'package:night_inn/domain/guest.dart'), isEmpty);
       expect(check(path, 'package:meta/meta.dart'), isEmpty);
+      expect(check(path, 'dart:math'), isEmpty);
+      for (final banned in [
+        'dart:io',
+        'package:flame/game.dart',
+        'package:drift/drift.dart',
+        'package:supabase_flutter/supabase_flutter.dart',
+        'package:ni_blocking/ni_blocking.dart',
+      ]) {
+        expect(check(path, banned), hasLength(1), reason: banned);
+      }
     });
 
     test('keeps design free of app code', () {
@@ -61,6 +71,23 @@ void main() {
       );
     });
 
+    test('lets only features and app use native plugins', () {
+      const plugin = 'package:ni_blocking/ni_blocking.dart';
+      expect(check('lib/design/button.dart', plugin), hasLength(1));
+      expect(check('lib/game/inn.dart', plugin), hasLength(1));
+      expect(check('lib/data/db.dart', plugin), hasLength(1));
+      expect(check('lib/features/blocking/blocking.dart', plugin), isEmpty);
+    });
+
+    test('checks every branch of a conditional import', () {
+      const source = '''
+import 'package:night_inn/domain/a.dart'
+    if (dart.library.io) 'package:night_inn/data/b.dart'
+    if (dart.library.js_interop == 'true') 'package:night_inn/data/c.dart';
+''';
+      expect(findViolations('lib/domain/x.dart', source), hasLength(2));
+    });
+
     test('catches exports and relative imports', () {
       expect(
         findViolations(
@@ -83,10 +110,22 @@ const _allowedLayers = <String, Set<String>>{
   'features': {'domain', 'design', 'data', 'game'},
 };
 
-final _directive = RegExp(
-  r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
-  multiLine: true,
-);
+/// The only libraries outside lib/domain/ that domain may use. An allowlist, so
+/// a new dependency is refused until someone decides that it is pure Dart.
+const _domainLibraries = {
+  'dart:async',
+  'dart:collection',
+  'dart:convert',
+  'dart:math',
+  'dart:typed_data',
+  'package:collection/collection.dart',
+  'package:meta/meta.dart',
+};
+
+final _directive = RegExp(r'^\s*(?:import|export)\s[^;]*;', multiLine: true);
+
+/// Quoted strings, except the value that a conditional import compares with.
+final _uri = RegExp(r'''(?<!==\s*)(['"])([^'"]+)\1''');
 
 List<String> findViolations(String path, String source) {
   final segments = path.split('/');
@@ -95,19 +134,20 @@ List<String> findViolations(String path, String source) {
   if (allowed == null) return const [];
 
   final violations = <String>[];
-  for (final match in _directive.allMatches(source)) {
-    final uri = match.group(1)!;
+  final uris = [
+    for (final directive in _directive.allMatches(source))
+      for (final match in _uri.allMatches(directive.group(0)!)) match.group(2)!,
+  ];
+  for (final uri in uris) {
     if (!uri.contains(':')) {
       violations.add('$path: use a package: import instead of $uri');
       continue;
     }
     if (!uri.startsWith('package:night_inn/')) {
-      final needsFlutter =
-          uri == 'dart:ui' ||
-          uri.startsWith('package:flutter/') ||
-          uri.startsWith('package:flutter_');
-      if (layer == 'domain' && needsFlutter) {
+      if (layer == 'domain' && !_domainLibraries.contains(uri)) {
         violations.add('$path: domain must be pure Dart, found $uri');
+      } else if (layer != 'features' && uri.startsWith('package:ni_')) {
+        violations.add('$path: only features and app may use $uri');
       }
       continue;
     }

@@ -4,7 +4,7 @@
 
 | Folder | Holds | May import |
 | --- | --- | --- |
-| `lib/domain/` | Models and game rules in pure Dart | nothing else |
+| `lib/domain/` | Models and game rules in pure Dart | nothing else, apart from the short list in `test/architecture_test.dart` |
 | `lib/design/` | Pixel-art UI kit | nothing else |
 | `lib/data/` | Drift database, repositories, sync | `domain` |
 | `lib/game/` | Flame scenes | `domain`, `design` |
@@ -15,6 +15,7 @@
 - Features may import another feature only through its public file,
   `lib/features/<name>/<name>.dart`. `test/architecture_test.dart` enforces all
   of the `lib/` rules above.
+- Only features and `lib/app/` may use the native plugins.
 - Native code lives in its own plugin package with its own manifest. Android
   merges the manifests, so parallel tasks never edit the same one.
 - Every native feature sits behind a Dart interface with a fake. Swift can then
@@ -71,8 +72,10 @@
 - A thread that did not write the pull request reviews it for bugs, security,
   privacy, performance and missing tests. Fix each finding or explain in the
   pull request why it is wrong, then have it reviewed again.
-- Merge only when the review is clean, `CI OK` is green and the branch is up to
+- Merge only when the review is clean on the latest commit, `CI OK` is green and the branch is up to
   date with `main`. If `main` breaks, fixing it comes first.
+- Every CI job must be in the `needs` of `ci-ok` in `ci.yml`, because `CI OK` is
+  the only check that merging requires.
 - Pin GitHub Actions to a commit, and give workflows the least access they need.
 - Anything that needs a real phone goes in `DEVICE_TESTS.md`. Never say that a
   device test passed unless someone ran it.
