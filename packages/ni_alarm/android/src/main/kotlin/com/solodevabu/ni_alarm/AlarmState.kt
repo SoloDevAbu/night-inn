@@ -17,10 +17,13 @@ internal data class AlarmState(
     val dueMs: Long? = null,
     val stoppedMs: Long? = null,
     val missedMs: Long? = null,
+    /** Whether it was missed without ringing, so that a corrected clock brings it back. */
+    val canReturn: Boolean = false,
 ) {
     /** Brings the alarm up to date with the clock and the time zone. */
     fun settle(nowMs: Long, zone: ZoneId): AlarmState {
         val plan = plan ?: return this
+        if (canReturn) return scheduled(plan, zone).takeIf { nowMs < it.dueMs!! } ?: this
         val before = dueMs ?: return this
         val due =
             when (phase) {
@@ -37,7 +40,7 @@ internal data class AlarmState(
         return when {
             nowMs < due -> copy(dueMs = due)
             nowMs < due + plan.ringForMs -> copy(phase = AlarmPhase.RINGING, dueMs = due)
-            else -> missed(due)
+            else -> missed(due).copy(canReturn = phase == AlarmPhase.SCHEDULED)
         }
     }
 
@@ -60,7 +63,8 @@ internal data class AlarmState(
             this
         }
 
-    fun cancel(): AlarmState = if (phase == AlarmPhase.NONE) this else AlarmState()
+    fun cancel(): AlarmState = 
+        if (phase == AlarmPhase.NONE) copy(canReturn = false) else AlarmState()
 
     /** Nobody answered. */
     fun giveUp(): AlarmState = if (phase == AlarmPhase.RINGING) missed(dueMs!!) else this

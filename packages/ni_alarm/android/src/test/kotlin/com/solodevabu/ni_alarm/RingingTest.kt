@@ -9,8 +9,10 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.media.AudioManager
 import android.os.Looper
 import android.os.SystemClock
 import android.os.Vibrator
@@ -26,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -214,7 +217,114 @@ class RingingTest {
         assertNull(channel.sound)
         // The stop button has to open a screen, because only that may open the app.
         assertTrue(shadowOf(notification.actions[1].actionIntent).isActivityIntent)
+    }
+
+    @Test
+    fun `an ended app comes back while it rings, and not after`() {
+        ring()
+        val backUp = alarms.scheduledAlarms.single()
+        assertEquals(AlarmCenter.nowMs() + AlarmCenter.BACK_UP_MS, backUp.triggerAtMs)
+        assertNull(backUp.alarmClockInfo)
+
+        AlarmCenter.forget()
+        waitMinutes(1)
+        receive()
+        val restart = shadowOf(app).nextStartedService
+        assertEquals(AlarmService::class.java.name, restart.component?.className)
+        assertEquals(
+            AlarmCenter.nowMs() + AlarmCenter.BACK_UP_MS,
+            alarms.scheduledAlarms.single().triggerAtMs,
+        )
+
+        center.stop()
         assertTrue(alarms.scheduledAlarms.isEmpty())
+    }
+
+    @Test
+    fun `giving up removes the back-up`() {
+        ring()
+        center.giveUp()
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+    }
+
+    private val preferencesFolder =
+        File(app.createDeviceProtectedStorageContext().dataDir, "shared_prefs")
+
+    /** Plays a phone without any space left. */
+    private fun fillPhone() {
+        // Even a test that runs as root cannot write into a folder that is a file.
+        preferencesFolder.deleteRecursively()
+        preferencesFolder.writeText("")
+    }
+
+    @Test
+    fun `a full phone still rings, snoozes and stops`() {
+        center.schedule(planIn(minutes = 5))
+        fillPhone()
+        waitMinutes(5)
+        receive()
+        startService()
+        assertEquals(AlarmPhase.RINGING, center.state.value.phase)
+        receive(AlarmReceiver.ACTION_SNOOZE)
+        assertEquals(AlarmPhase.SNOOZED, center.state.value.phase)
+        center.stop()
+        assertNotNull(center.state.value.stoppedMs)
+
+        // Saved as soon as there is space again.
+        preferencesFolder.delete()
+        val stopped = center.state.value
+        center.refresh()
+        AlarmCenter.forget()
+        assertEquals(stopped, center.state.value)
+    }
+
+    @Test
+    fun `a full phone says that it cannot set an alarm`() {
+        fillPhone()
+        assertFailsWith<IllegalStateException> { center.schedule(planIn(minutes = 5)) }
+        assertEquals(AlarmPhase.NONE, center.state.value.phase)
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun `rings as media once the permission is gone`() {
+        ring()
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
+            service.get().foregroundServiceType,
+        )
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        service.startCommand(0, 2)
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            service.get().foregroundServiceType,
+        )
+    }
+
+    @Test
+    fun `survives when Android refuses the service`() {
+        center.schedule(planIn(minutes = 5))
+        waitMinutes(5)
+        receive()
+        val refused = service.create().get()
+        shadowOf(refused).setThrowInStartForeground(IllegalStateException("Not now"))
+        service.startCommand(0, 1)
+        assertTrue(shadowOf(refused).isStoppedBySelf)
+        assertEquals(AlarmPhase.RINGING, center.state.value.phase)
+        assertEquals(1, alarms.scheduledAlarms.size)
+    }
+
+    @Test
+    fun `knows when the phone would keep it silent`() = runBlocking {
+        val host = GentleAlarmHost(app) { null }
+        val audio = app.getSystemService(AudioManager::class.java)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 4, 0)
+        assertEquals(emptyList(), host.silences())
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, 0, 0)
+        app.getSystemService(NotificationManager::class.java)
+            .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
+        assertEquals(AlarmSilence.entries.toList(), host.silences())
     }
 
     @Test

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ni_alarm/ni_alarm.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/alarm/alarm_choices.dart';
+import 'package:night_inn/features/alarm/alarm_keeper.dart';
 import 'package:night_inn/features/alarm/alarm_status.dart';
 import 'package:night_inn/features/alarm/alarm_strings.dart';
 import 'package:night_inn/features/alarm/alarm_time.dart';
@@ -17,6 +18,8 @@ class AlarmNotice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(alarmStatusProvider).value;
+    final keeper = ref.watch(alarmKeeperProvider);
+    final silences = ref.watch(alarmSilencesProvider).value ?? const {};
     final missing = ref.watch(missingAlarmPermissionsProvider).value;
     String at(DateTime instant) => clockText(context, ref, instant);
 
@@ -51,10 +54,31 @@ class AlarmNotice extends ConsumerWidget {
         detail: AlarmStrings.noticeBlockedDetail,
         icon: PixelGlyph.warning,
       ),
+      _ when keeper.hasError => row(
+        AlarmStrings.noticeFailed,
+        detail: AlarmStrings.noticeFailedDetail,
+        icon: PixelGlyph.warning,
+      ),
       AlarmStatus(phase: AlarmPhase.scheduled, :final nextRing?) => row(
         AlarmStrings.ringsAt(at(nextRing)),
+        detail: silences.isEmpty ? null : AlarmStrings.silence(silences.first),
+        icon: silences.isEmpty ? PixelGlyph.bell : PixelGlyph.warning,
       ),
-      _ => row(AlarmStrings.noticeReady),
+      // No night is open, so nothing should be set yet.
+      _ when keeper.value == null => row(AlarmStrings.noticeReady),
+      AlarmStatus(:final missedAt?) => row(
+        AlarmStrings.noticeMissed(at(missedAt)),
+        icon: PixelGlyph.warning,
+      ),
+      AlarmStatus(stoppedAt: _?) => row(
+        AlarmStrings.noticeDone,
+        icon: PixelGlyph.check,
+      ),
+      _ => row(
+        AlarmStrings.noticeFailed,
+        detail: AlarmStrings.noticeFailedDetail,
+        icon: PixelGlyph.warning,
+      ),
     };
   }
 }

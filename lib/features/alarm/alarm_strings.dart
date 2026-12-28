@@ -22,7 +22,14 @@ abstract final class AlarmStrings {
   };
 
   static const volumeHint =
-      "The music follows your phone's alarm volume, even on silent.";
+      "The music follows your phone's alarm volume, even on silent. If you use "
+      'Do Not Disturb, let it allow alarms.';
+  static const silenced = 'Your phone is too quiet';
+  static String silence(AlarmSilence silence) => switch (silence) {
+    AlarmSilence.volume => 'The alarm volume is at zero. Turn it up.',
+    AlarmSilence.totalSilence =>
+      'Do Not Disturb is on total silence. Let it allow alarms.',
+  };
 
   static const permissions = 'Needs your OK';
   static String permission(AlarmPermission permission) => switch (permission) {
@@ -56,5 +63,10 @@ abstract final class AlarmStrings {
   static const noticeOff = 'Alarm is off';
   static const noticeBlocked = 'The alarm cannot ring yet';
   static const noticeBlockedDetail = 'Tap to allow it';
+  static const noticeFailed = 'The alarm is not set';
+  static const noticeFailedDetail = 'Use another alarm for this night';
+  static String noticeMissed(String time) =>
+      'Nobody answered the alarm at $time';
+  static const noticeDone = 'The alarm is done for this night';
   static const noticeRinging = 'The alarm is ringing';
 }

@@ -34,8 +34,10 @@ internal class AlarmService : Service() {
         val center = AlarmCenter.of(this)
         // Android demands this after every start, even if the alarm was stopped in between.
         val state = center.state.value
-        show(AlarmNotification.of(this, state))
-        if (state.phase != AlarmPhase.RINGING) {
+        if (!show(AlarmNotification.of(this, state))) {
+            // The alarm that backs this one up tries again.
+            stopSelf()
+        } else if (state.phase != AlarmPhase.RINGING) {
             stopSelf()
         } else if (ringer == null) {
             start(state)
@@ -47,12 +49,29 @@ internal class AlarmService : Service() {
         return START_STICKY
     }
 
-    private fun show(notification: Notification) {
+    /** Returns false if Android refuses, which it does at some moments in the background. */
+    private fun show(notification: Notification): Boolean =
+        try {
+            startInFront(notification)
+            true
+        } catch (_: RuntimeException) {
+            getSystemService(NotificationManager::class.java)
+                .notify(AlarmNotification.ID, notification)
+            false
+        }
+
+    private fun startInFront(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 AlarmNotification.ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
+                // Only apps that may set exact alarms can use the first type. The second one works
+                // without, but not right after a restart.
+                if (AlarmCenter.of(this).canSchedule) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+                } else {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                },
             )
         } else {
             startForeground(AlarmNotification.ID, notification)
@@ -117,6 +136,7 @@ internal object AlarmNotification {
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
+                .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setContentIntent(screen)
                 .setFullScreenIntent(screen, true)

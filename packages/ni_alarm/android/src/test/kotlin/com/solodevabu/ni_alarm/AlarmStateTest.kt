@@ -67,6 +67,17 @@ class AlarmStateTest {
     }
 
     @Test
+    fun `comes back when a wrong clock is corrected, unless it rang or was cancelled`() {
+        val missed = scheduled.settle(ringAt + minutes(180), india)
+        val now = ringAt - minutes(60)
+        assertEquals(scheduled, missed.settle(now, india))
+        val cancelled = missed.cancel()
+        assertEquals(cancelled, cancelled.settle(now, india))
+        val rang = scheduled.settle(ringAt, india).settle(ringAt + minutes(10), india)
+        assertEquals(rang, rang.settle(now, india))
+    }
+
+    @Test
     fun `follows daylight saving like the app does`() {
         val berlin = ZoneId.of("Europe/Berlin")
         assertEquals(ms("2027-03-28T01:30:00Z"), plan("2027-03-28T02:30").instantIn(berlin))

@@ -184,6 +184,37 @@ void _contract(GentleAlarm Function(FakeGentleAlarm phone) create) {
     expect((await status()).missedAt, isNull);
   });
 
+  test('comes back when a wrong clock is corrected', () async {
+    await alarm.schedule(_plan());
+    final before = await status();
+    now = ringAt.add(const Duration(hours: 4));
+    expect((await status()).missedAt, ringAt);
+    now = ringAt.subtract(const Duration(hours: 1));
+    expect(await status(), before);
+  });
+
+  test('stays ended after it rang, whatever the clock does', () async {
+    await ring();
+    now = ringAt.add(const Duration(minutes: 10));
+    final missed = await status();
+    now = ringAt.subtract(const Duration(hours: 1));
+    expect(await status(), missed);
+  });
+
+  test('stays ended when it was cancelled after a wrong clock', () async {
+    await alarm.schedule(_plan());
+    now = ringAt.add(const Duration(hours: 4));
+    await alarm.cancel();
+    now = ringAt.subtract(const Duration(hours: 1));
+    expect((await status()).phase, AlarmPhase.none);
+  });
+
+  test('tells what would keep it silent', () async {
+    expect(await alarm.silences(), isEmpty);
+    phone.silencedBy.addAll(AlarmSilence.values);
+    expect(await alarm.silences(), AlarmSilence.values.toSet());
+  });
+
   test('can be stopped while snoozed', () async {
     await ring();
     await alarm.snooze();
@@ -271,6 +302,10 @@ class _Host extends AlarmHostApi {
   @override
   Future<bool> requestPermission(AlarmPermission permission) =>
       _phone.requestPermission(permission);
+
+  @override
+  Future<List<AlarmSilence>> silences() async =>
+      (await _phone.silences()).toList();
 
   @override
   Future<AlarmScheduling> schedule(PlanMessage plan) {

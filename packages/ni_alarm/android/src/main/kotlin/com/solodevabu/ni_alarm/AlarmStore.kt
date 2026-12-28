@@ -18,17 +18,22 @@ internal class AlarmStore(context: Context) {
             dueMs = long("dueMs"),
             stoppedMs = long("stoppedMs"),
             missedMs = long("missedMs"),
+            canReturn = preferences.getBoolean("canReturn", false),
         )
     }
 
-    /** Written at once, because the process may end right after an alarm. */
-    fun save(state: AlarmState) {
+    /**
+     * Written at once, because the process may end right after an alarm. Returns false if the phone
+     * could not, such as when its storage is full.
+     */
+    fun save(state: AlarmState): Boolean {
         val editor =
             preferences
                 .edit()
                 .clear()
                 .putString("phase", state.phase.name)
                 .putLong("snoozesLeft", state.snoozesLeft)
+                .putBoolean("canReturn", state.canReturn)
         state.dueMs?.let { editor.putLong("dueMs", it) }
         state.stoppedMs?.let { editor.putLong("stoppedMs", it) }
         state.missedMs?.let { editor.putLong("missedMs", it) }
@@ -45,7 +50,7 @@ internal class AlarmStore(context: Context) {
                 .putString("stopLabel", it.text.stopLabel)
                 .putString("snoozeLabel", it.text.snoozeLabel)
         }
-        check(editor.commit()) { "The phone could not save the alarm" }
+        return editor.commit()
     }
 
     private fun loadPlan(): PlanMessage? {

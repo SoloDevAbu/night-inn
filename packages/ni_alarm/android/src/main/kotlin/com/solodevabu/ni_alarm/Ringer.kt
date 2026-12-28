@@ -105,10 +105,12 @@ internal class Ringer(
 
     private fun adjust() {
         val elapsed = SystemClock.elapsedRealtime() - startedAt
-        val volume = loudness(elapsed, rampMs, inCall = audio.mode != AudioManager.MODE_NORMAL)
+        val inCall = audio.mode != AudioManager.MODE_NORMAL
+        val volume = loudness(elapsed, rampMs, inCall)
         player?.setVolume(volume, volume)
         val isRising = elapsed < rampMs
-        if (!isRising && vibrate) vibrateNow()
+        // The soft sound alone would not wake anybody who fell asleep on the phone.
+        if (!isRising && (vibrate || inCall)) vibrateNow()
         handler.postDelayed(tick, if (isRising) RISING_TICK_MS else STEADY_TICK_MS)
     }
 

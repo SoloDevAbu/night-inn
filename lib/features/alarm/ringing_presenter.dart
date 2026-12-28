@@ -17,22 +17,25 @@ final ringingPresenterProvider = Provider<void>((ref) {
 
   void show() {
     // At startup there is no screen yet to put it on.
-    if (delegate.currentConfiguration.isEmpty) return;
-    delegate.removeListener(show);
+    if (!ref.mounted || delegate.currentConfiguration.isEmpty) return;
     final status = ref.read(alarmStatusProvider).value;
     if (status?.phase != AlarmPhase.ringing || isRingingOnTop(router)) return;
     unawaited(router.push<void>(ringingLocation));
   }
 
+  // Another feature may open its own screen at the same time, so this looks
+  // again after every move, once that move is over.
+  void showSoon() => scheduleMicrotask(show);
+
   ref
-    ..onDispose(() => delegate.removeListener(show))
+    ..onDispose(() => delegate.removeListener(showSoon))
     ..listen(alarmStatusProvider.select((status) => status.value?.phase), (
       _,
       phase,
     ) {
-      delegate.removeListener(show);
+      delegate.removeListener(showSoon);
       if (phase != AlarmPhase.ringing) return;
-      delegate.addListener(show);
+      delegate.addListener(showSoon);
       show();
     }, fireImmediately: true);
 });

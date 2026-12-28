@@ -32,6 +32,15 @@ enum AlarmScheduling {
   unsupported,
 }
 
+/// Why the phone would keep the alarm silent.
+enum AlarmSilence {
+  /// The alarm volume is at zero.
+  volume,
+
+  /// Do Not Disturb is set to total silence.
+  totalSilence,
+}
+
 enum AlarmPhase {
   /// Nothing will ring. The status says whether the last alarm was stopped or
   /// missed.
@@ -106,6 +115,9 @@ abstract class AlarmHostApi {
 
   @async
   bool requestPermission(AlarmPermission permission);
+
+  @async
+  List<AlarmSilence> silences();
 
   @async
   AlarmScheduling schedule(PlanMessage plan);

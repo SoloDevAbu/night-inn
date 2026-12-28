@@ -126,7 +126,8 @@ class AlarmStatus {
 /// The phone keeps the alarm, not Flutter, so it rings when the app is killed
 /// and after a restart. If the phone was off at the time, the alarm rings when
 /// it starts within [AlarmPlan.ringFor], and is missed after that. If a new
-/// time zone jumps past the wall time, the alarm rings at once.
+/// time zone jumps past the wall time, the alarm rings at once. If a wrong
+/// clock made it count as missed, it is set again once the clock is right.
 abstract interface class GentleAlarm {
   Future<Set<AlarmPermission>> missingPermissions();
 
@@ -134,7 +135,12 @@ abstract interface class GentleAlarm {
   /// none. Check [missingPermissions] again when the app is back in front.
   Future<bool> requestPermission(AlarmPermission permission);
 
-  /// Sets the alarm. The one before is replaced only if this one is set.
+  /// What would keep the alarm silent if it rang now. Do Not Disturb can also
+  /// be set up to hold back alarms alone, which Android does not tell apps.
+  Future<Set<AlarmSilence>> silences();
+
+  /// Sets the alarm. The one before is replaced only if this one is set. Throws
+  /// if the phone cannot save it, such as when its storage is full.
   Future<AlarmScheduling> schedule(AlarmPlan plan);
 
   /// Forgets the alarm, ringing or not. Keeps when the last one was stopped or

@@ -17,3 +17,7 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2B-3-5 | Set an alarm, then change the time zone in the phone's settings | The phone's alarm icon shows the same wall-clock time as before, and it rings then | Not run |
 | 2B-3-6 | Let it ring while using the phone unlocked, once in the app and once in another app | A screen in the app, or a notification in the other app, offers to snooze and stop | Not run |
 | 2B-3-7 | Let it ring for 10 minutes without touching it, and once more during a phone call | It ends by itself after 10 minutes, and stays soft during the call | Not run |
+| 2B-3-8 | Let it ring three times: with the phone on silent, with Do Not Disturb on, and with Do Not Disturb on total silence | You hear it the first two times. For total silence, the app warned you on the alarm screen beforehand | Not run |
+| 2B-3-9 | Set an alarm for an hour ahead, set the phone's clock five hours ahead, then back to the right time | The alarm icon comes back, and it rings at the right time | Not run |
+| 2B-3-10 | Set an alarm a few minutes ahead, turn off "Alarms & reminders" for Night Inn in the phone's settings, and open the app a minute after the wake time | The app does not crash. It rings, and its screen can stop the music | Not run |
+| 2B-3-11 | While it rings, end the app with `adb shell am crash com.solodevabu.nightinn` | It rings again within about a minute, and stops for good after "I'm up" | Not run |

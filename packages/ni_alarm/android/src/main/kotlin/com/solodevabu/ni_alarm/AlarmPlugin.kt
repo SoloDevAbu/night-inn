@@ -50,6 +50,8 @@ internal class GentleAlarmHost(context: Context, private val activity: () -> Act
     override suspend fun requestPermission(permission: AlarmPermission) =
         activity()?.let { permissions.request(permission, it) } ?: false
 
+    override suspend fun silences() = permissions.silences()
+
     override suspend fun schedule(plan: PlanMessage) = center.schedule(plan)
 
     override suspend fun cancel() = center.cancel()

@@ -15,6 +15,7 @@ class AlarmScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isOn = ref.watch(alarmOnProvider);
     final missing = ref.watch(missingAlarmPermissionsProvider).value ?? {};
+    final silences = ref.watch(alarmSilencesProvider).value ?? {};
     return PixelScreen(
       title: AlarmStrings.title,
       child: ListView(
@@ -32,6 +33,19 @@ class AlarmScreen extends ConsumerWidget {
             if (missing.isNotEmpty) ...[
               const SizedBox(height: PixelMetrics.gap),
               _MissingPermissions(missing),
+            ],
+            if (silences.isNotEmpty) ...[
+              const SizedBox(height: PixelMetrics.gap),
+              PixelPanel(
+                title: AlarmStrings.silenced,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final silence in silences)
+                      PixelText(AlarmStrings.silence(silence)),
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: PixelMetrics.gap),
             const _Choices(),

@@ -16,6 +16,10 @@ class NativeGentleAlarm implements GentleAlarm {
       _host.requestPermission(permission);
 
   @override
+  Future<Set<AlarmSilence>> silences() async =>
+      (await _host.silences()).toSet();
+
+  @override
   Future<AlarmScheduling> schedule(AlarmPlan plan) => _host.schedule(
     PlanMessage(
       nightId: plan.nightId,

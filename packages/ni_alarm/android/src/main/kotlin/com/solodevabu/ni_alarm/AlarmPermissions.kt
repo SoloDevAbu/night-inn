@@ -7,12 +7,14 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 
 internal class AlarmPermissions(private val context: Context) {
     private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val audio = context.getSystemService(AudioManager::class.java)
     private val asked = context.getSharedPreferences("ni_alarm_asked", Context.MODE_PRIVATE)
 
     fun missing(): List<AlarmPermission> = AlarmPermission.entries.filterNot(::has)
@@ -30,6 +32,14 @@ internal class AlarmPermissions(private val context: Context) {
     private fun isChannelOff() =
         notifications.getNotificationChannel(AlarmNotification.CHANNEL)?.importance ==
             NotificationManager.IMPORTANCE_NONE
+
+    fun silences(): List<AlarmSilence> = buildList {
+        if (audio.getStreamVolume(AudioManager.STREAM_ALARM) == 0) add(AlarmSilence.VOLUME)
+        val filter = notifications.currentInterruptionFilter
+        if (filter == NotificationManager.INTERRUPTION_FILTER_NONE) {
+            add(AlarmSilence.TOTAL_SILENCE)
+        }
+    }
 
     fun request(permission: AlarmPermission, activity: Activity): Boolean =
         when (permission) {

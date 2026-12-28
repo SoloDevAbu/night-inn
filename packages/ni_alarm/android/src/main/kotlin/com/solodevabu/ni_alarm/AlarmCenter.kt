@@ -20,6 +20,9 @@ internal class AlarmCenter private constructor(private val context: Context) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val current = MutableStateFlow(store.load())
 
+    /** Whether the last change is still only in memory. */
+    private var isUnsaved = false
+
     val state: StateFlow<AlarmState> = current.asStateFlow()
 
     val canSchedule: Boolean
@@ -36,6 +39,8 @@ internal class AlarmCenter private constructor(private val context: Context) {
         if (!canSchedule) return AlarmScheduling.PERMISSION_MISSING
         val next = AlarmState.scheduled(plan, ZoneId.systemDefault())
         if (next.dueMs!! <= nowMs()) return AlarmScheduling.ALREADY_PASSED
+        // Only here can the user still do something about it.
+        check(store.save(next)) { "The phone could not save the alarm" }
         change { next }
         return AlarmScheduling.SCHEDULED
     }
@@ -56,14 +61,16 @@ internal class AlarmCenter private constructor(private val context: Context) {
     private fun change(edit: (AlarmState) -> AlarmState) {
         val before = current.value
         val next = edit(before.settle(nowMs(), ZoneId.systemDefault()))
-        if (next != before) store.save(next)
+        // A full phone must neither keep the alarm from ringing nor from being stopped, so this goes
+        // on without saving and tries again at the next change.
+        if (next != before || isUnsaved) isUnsaved = !store.save(next)
         current.value = next
         when (next.phase) {
             AlarmPhase.NONE -> alarms.cancel(wakeUp())
             AlarmPhase.SCHEDULED,
             AlarmPhase.SNOOZED -> setFor(next.dueMs!!)
             AlarmPhase.RINGING -> {
-                alarms.cancel(wakeUp())
+                backUp()
                 ring()
             }
         }
@@ -74,6 +81,19 @@ internal class AlarmCenter private constructor(private val context: Context) {
         // calls AlarmReceiver, which comes back here.
         if (!canSchedule) return
         alarms.setAlarmClock(AlarmManager.AlarmClockInfo(ms, openApp()), wakeUp())
+    }
+
+    /**
+     * If the phone ends the app while it rings, this starts it again. Renewed every time it goes off,
+     * and replaced or removed when the ringing ends.
+     */
+    private fun backUp() {
+        if (!canSchedule) return
+        alarms.setExactAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            nowMs() + BACK_UP_MS,
+            wakeUp(),
+        )
     }
 
     private fun ring() {
@@ -108,6 +128,7 @@ internal class AlarmCenter private constructor(private val context: Context) {
     companion object {
         private const val START_MS = 10_000L
         private const val RETRY_MS = 1_000L
+        const val BACK_UP_MS = 60_000L
 
         /** The phone's clock. Only tests replace it. */
         var nowMs: () -> Long = { System.currentTimeMillis() }

@@ -187,6 +187,65 @@ void main() {
     );
   });
 
+  group('the notice', () {
+    Future<void> openNight(WidgetTester tester) async {
+      await pumpApp(tester, container);
+      await letRun(tester, open());
+    }
+
+    testWidgets('promises an alarm while no night is open', (tester) async {
+      await create();
+      await pumpApp(tester, container);
+      await settle(tester);
+      expect(find.text('Alarm at your wake time'), findsOneWidget);
+    });
+
+    testWidgets('says when the phone refuses the alarm', (tester) async {
+      await create();
+      phone.scheduleProblem = AlarmScheduling.unsupported;
+      await openNight(tester);
+      expect(find.text('The alarm is not set'), findsOneWidget);
+    });
+
+    testWidgets('says when setting it fails', (tester) async {
+      await create();
+      phone.scheduleError = Exception('The phone is full');
+      final report = FlutterError.onError;
+      FlutterError.onError = (_) {};
+      await openNight(tester);
+      FlutterError.onError = report;
+      expect(find.text('The alarm is not set'), findsOneWidget);
+      phone.scheduleError = null;
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+      expect(find.text('Alarm at 7:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('says when it was missed', (tester) async {
+      await create();
+      await openNight(tester);
+      now = _wakeTime.add(const Duration(minutes: 20));
+      phone.tick();
+      await settle(tester);
+      expect(find.text('Nobody answered the alarm at 7:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('warns when the phone would keep it silent', (tester) async {
+      await create();
+      phone.silencedBy.add(AlarmSilence.volume);
+      comeBack(tester);
+      await openNight(tester);
+      expect(find.text('Alarm at 7:00 AM'), findsOneWidget);
+      expect(
+        find.text('The alarm volume is at zero. Turn it up.'),
+        findsOneWidget,
+      );
+      container.read(routerProvider).go('/alarm');
+      await settle(tester);
+      expect(find.text('Your phone is too quiet'), findsOneWidget);
+    });
+  });
+
   group('while it rings', () {
     Future<void> ring(WidgetTester tester) async {
       await create();
@@ -214,7 +273,7 @@ void main() {
       await tester.tap(find.text("I'm up"));
       await settle(tester);
       expect(status().stoppedAt, now);
-      expect(find.byType(AlarmNotice), findsOneWidget);
+      expect(find.text('The alarm is done for this night'), findsOneWidget);
     });
 
     testWidgets('going back does not hide the stop button', (tester) async {
@@ -248,6 +307,17 @@ void main() {
         container.read(routerProvider).go('/morning');
       });
       addTearDown(subscription.cancel);
+      await tester.tap(find.text("I'm up"));
+      await settle(tester);
+      expect(find.text('The morning'), findsOneWidget);
+    });
+
+    testWidgets('it comes back when another screen opens', (tester) async {
+      await ring(tester);
+      container.read(routerProvider).go('/morning');
+      await settle(tester);
+      expect(find.text("I'm up"), findsOneWidget);
+
       await tester.tap(find.text("I'm up"));
       await settle(tester);
       expect(find.text('The morning'), findsOneWidget);

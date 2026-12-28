@@ -332,6 +332,15 @@ enum AlarmScheduling {
   unsupported,
 }
 
+/// Why the phone would keep the alarm silent.
+enum AlarmSilence {
+  /// The alarm volume is at zero.
+  volume,
+
+  /// Do Not Disturb is set to total silence.
+  totalSilence,
+}
+
 enum AlarmPhase {
   /// Nothing will ring. The status says whether the last alarm was stopped or
   /// missed.
@@ -576,17 +585,20 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is AlarmScheduling) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is AlarmPhase) {
+    } else if (value is AlarmSilence) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is AlarmText) {
+    } else if (value is AlarmPhase) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    } else if (value is PlanMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is AlarmText) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is StatusMessage) {
+    } else if (value is PlanMessage) {
       buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    } else if (value is StatusMessage) {
+      buffer.putUint8(135);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -604,12 +616,15 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : AlarmScheduling.values[value];
       case 131:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AlarmPhase.values[value];
+        return value == null ? null : AlarmSilence.values[value];
       case 132:
-        return AlarmText.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : AlarmPhase.values[value];
       case 133:
-        return PlanMessage.decode(readValue(buffer)!);
+        return AlarmText.decode(readValue(buffer)!);
       case 134:
+        return PlanMessage.decode(readValue(buffer)!);
+      case 135:
         return StatusMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -670,6 +685,24 @@ class AlarmHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as bool;
+  }
+
+  Future<List<AlarmSilence>> silences() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_alarm.AlarmHostApi.silences$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<AlarmSilence>();
   }
 
   Future<AlarmScheduling> schedule(PlanMessage plan) async {

@@ -14,7 +14,18 @@ final alarmStatusProvider = StreamProvider<AlarmStatus>(
 final missingAlarmPermissionsProvider = FutureProvider<Set<AlarmPermission>>((
   ref,
 ) {
-  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(lifecycle.dispose);
+  _refreshOnResume(ref);
   return ref.watch(gentleAlarmProvider).missingPermissions();
 });
+
+/// Looked up again whenever the app comes back to the front, like the
+/// permissions.
+final alarmSilencesProvider = FutureProvider<Set<AlarmSilence>>((ref) {
+  _refreshOnResume(ref);
+  return ref.watch(gentleAlarmProvider).silences();
+});
+
+void _refreshOnResume(Ref ref) {
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
+}
