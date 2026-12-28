@@ -38,7 +38,7 @@ at night and monsters wreck it. Android first, offline first.
 | 1A Models and game rules | next | |
 | 1B Database | | |
 | 1C Pixel design system | next | |
-| 1D Native interfaces and fakes | done | [#PR](https://github.com/SoloDevAbu/night-inn/pull/PR) |
+| 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
 | 1E App shell and dependencies | | |
 | 2A-1 Blocking engine | | |
 | 2A-2 App picker, block screen, emergency unlock | | |
