@@ -15,8 +15,22 @@ class FakeNightRecorder implements NightRecorder {
   /// What the user answers when asked for the microphone.
   MicrophonePermission answer = MicrophonePermission.granted;
 
+  bool noticeAllowed = true;
+
+  /// What the user answers when asked for notices.
+  bool noticeAnswer = true;
+
   /// Set to refuse every start for this reason.
   RecordingStart? startProblem;
+
+  /// The sound that is playing, if any.
+  String? get playingId => _playingId;
+
+  /// Whether the app sent the user to the phone's settings.
+  bool settingsOpened = false;
+
+  /// Where the clips of [hear] are said to be.
+  String clipFolder = '/fake/clips';
 
   RecordingPlan? _plan;
   RecorderState _state = RecorderState.idle;
@@ -44,7 +58,7 @@ class FakeNightRecorder implements NightRecorder {
       start: now().toUtc(),
       duration: duration,
       confidence: confidence,
-      clipPath: '/fake/clips/$id.wav',
+      clipPath: '$clipFolder/$id.wav',
     );
     _sounds.add(sound);
     return sound;
@@ -143,12 +157,22 @@ class FakeNightRecorder implements NightRecorder {
   }
 
   @override
+  Future<bool> canShowNotice() async => noticeAllowed;
+
+  @override
+  Future<bool> requestNotice() async => noticeAllowed = noticeAnswer;
+
+  @override
+  Future<void> openAppSettings() async => settingsOpened = true;
+
+  @override
   Future<RecordingStart> start(RecordingPlan plan) async {
     tick();
     if (startProblem case final problem?) return problem;
     if (permission != MicrophonePermission.granted) {
       return RecordingStart.permissionMissing;
     }
+    if (!noticeAllowed) return RecordingStart.noticeHidden;
     if (!now().isBefore(plan.until)) return RecordingStart.alreadyOver;
     if (_plan?.nightId != plan.nightId) _finish(RecordingEnd.stopped, now());
     if (_reports[plan.nightId] case final report?) {
