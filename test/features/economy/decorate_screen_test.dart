@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
@@ -10,6 +11,7 @@ import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
+import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../game/inn/support.dart';
 import '../../support/app_harness.dart';
 import 'support.dart';
@@ -295,5 +297,42 @@ void main() {
     expect(await texts(isOpen: false), isNot(contains('Cellar Crystals')));
     await tap(tester, 'Coffin Bed');
     expect(find.text('Open the tower first.'), findsOneWidget);
+  });
+
+  testWidgets('counts what was built, and nothing else about it', (
+    tester,
+  ) async {
+    final analytics = FakeTelemetryService<AnalyticsEvent>();
+    final container = await startEconomy(
+      sprites,
+      coins: 200,
+      inn: (inn) => inn.hurt(AreaId.lobby, 10),
+      analytics: analytics,
+    );
+    await container.read(decorationRepositoryProvider).save(tank);
+    await pumpApp(
+      tester,
+      container,
+      location: '/build',
+      size: const Size(360, 3400),
+    );
+    await settle(tester);
+    await tap(tester, 'Repair for 10 coins');
+    await tap(tester, 'Open for 150 coins');
+    await tester.tap(find.text('Open for 150 coins').last);
+    await settle(tester);
+    await tap(tester, 'Lovely');
+    await tap(tester, 'Decorate the kitchen');
+    await tap(tester, 'Bonefish Tank');
+    await tap(tester, 'Put it here');
+    await tap(tester, 'Bonefish Tank');
+    await tap(tester, 'Put in storage');
+    expect(analytics.sent, [
+      const AnalyticsEvent.appOpened(),
+      const AnalyticsEvent.damageRepaired(),
+      AnalyticsEvent.areaOpened(AreaId.kitchen),
+      const AnalyticsEvent.decorationPlaced(),
+    ]);
+    await tester.pump(const Duration(seconds: 5));
   });
 }

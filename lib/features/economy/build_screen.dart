@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/balance/building_prices.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
@@ -86,9 +88,12 @@ class _OpenArea extends ConsumerWidget {
   final EconomyData data;
 
   Future<void> _repair(BuildContext context, WidgetRef ref) async {
+    final telemetry = ref.read(telemetryProvider);
     final result = await ref.read(innBuilderProvider).repair(room.id);
     // Refused means that a first tap repaired everything already.
-    if (result is! Repaired || !context.mounted) return;
+    if (result is! Repaired) return;
+    telemetry.track(const AnalyticsEvent.damageRepaired());
+    if (!context.mounted) return;
     final isWhole = result.inn.areas[room.id]!.damage == 0;
     showPixelToast(
       context,
@@ -108,7 +113,7 @@ class _OpenArea extends ConsumerWidget {
         confirmLabel: EconomyStrings.upgrade(price),
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
     final result = await ref.read(innBuilderProvider).upgrade(room);
     if (!context.mounted) return;
     if (result == BuildResult.done) {
@@ -217,12 +222,19 @@ class _ClosedArea extends ConsumerWidget {
         confirmLabel: _priceLabel(price),
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
+    final telemetry = ref.read(telemetryProvider);
+    // This card is gone as soon as the area is open.
+    final navigator = Navigator.of(context);
     final result = await ref.read(innBuilderProvider).open(area);
-    if (!context.mounted) return;
-    if (result != BuildResult.done) return _explain(context, result);
+    if (result != BuildResult.done) {
+      if (context.mounted) _explain(context, result);
+      return;
+    }
+    telemetry.track(AnalyticsEvent.areaOpened(area));
+    if (!navigator.mounted) return;
     await showPixelDialog<void>(
-      context: context,
+      context: navigator.context,
       builder: (context) => PixelDialog(
         title: EconomyStrings.openedTitle(area),
         actions: [

@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
+import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../support/app_harness.dart';
 
 DecorationCatalog readCatalog() => DecorationCatalog.parse(
@@ -27,10 +30,14 @@ Future<ProviderContainer> startEconomy(
   InnSprites sprites, {
   int coins = 0,
   Inn Function(Inn inn)? inn,
+  FakeTelemetryService<AnalyticsEvent>? analytics,
 }) async {
   final container = await createTestContainer(
     routes: economyRoutes,
+    preferences: {'telemetry.usage': analytics != null},
     overrides: [
+      if (analytics != null)
+        analyticsServiceProvider.overrideWithValue(analytics),
       innSpritesProvider.overrideWith((_) => sprites),
       decorationCatalogProvider.overrideWith((_) => readCatalog()),
     ],

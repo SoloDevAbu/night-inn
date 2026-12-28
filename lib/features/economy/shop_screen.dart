@@ -123,7 +123,7 @@ class _Item extends ConsumerWidget {
         ),
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
     final piece = await ref.read(innBuilderProvider).buy(item.decoration);
     if (!context.mounted) return;
     if (piece == null) {

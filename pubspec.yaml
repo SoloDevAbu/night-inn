@@ -57,12 +57,9 @@ dev_dependencies:
 
 flutter:
   assets:
-<<<<<<< HEAD
-    - assets/content/items/
-=======
     - assets/audio/ambient/
     - assets/blocking/closed_inn.png
->>>>>>> origin/main
+    - assets/content/items/
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
     - assets/sprites/

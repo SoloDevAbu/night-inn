@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/telemetry/analytics_event.dart';
+import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
@@ -148,8 +150,12 @@ class _DecoratorState extends ConsumerState<_Decorator> {
       _latest = piece;
       _move = null;
     });
+    final telemetry = ref.read(telemetryProvider);
     try {
       await ref.read(decorationRepositoryProvider).save(piece);
+      if (piece.placement != null) {
+        telemetry.track(const AnalyticsEvent.decorationPlaced());
+      }
     } on Object {
       // Shows where it really is. The app reports the error.
       if (mounted) setState(() => _latest = null);
