@@ -92,6 +92,38 @@ void main() {
     await expectSent([usualStart, AnalyticsEvent.nightFinished(NightEnd.user)]);
   });
 
+  test('a night that was given up has a start and no finish', () async {
+    final container = await sharing();
+    final keeper = await start(container);
+    clock.now = june(1, 23);
+    final night = await keeper.open();
+    clock.now = june(2, 3);
+    await keeper.close(night.id);
+    clock.now = june(2, 12);
+    await keeper.tend();
+    await expectSent([usualStart]);
+  });
+
+  test(
+    'a night that replaces one from a wrong clock is not a second start',
+    () async {
+      final container = await sharing();
+      final keeper = await start(container);
+      clock.now = june(1, 23).add(const Duration(days: 300));
+      final wrong = await keeper.open();
+      clock.now = june(1, 23);
+      await keeper.tend();
+      expect(await container.savedNight(wrong.id), isNull);
+      final night = await keeper.open();
+      clock.now = june(2, 7);
+      await keeper.close(night.id);
+      await expectSent([
+        usualStart,
+        AnalyticsEvent.nightFinished(NightEnd.user),
+      ]);
+    },
+  );
+
   test('going back to sleep after the morning ends the night once', () async {
     final container = await sharing(night: openNight());
     final keeper = await start(container);

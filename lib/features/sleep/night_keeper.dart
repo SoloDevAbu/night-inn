@@ -50,7 +50,21 @@ final class NightKeeper {
     if (open != null) return open;
     final schedule = await _ref.read(scheduleRepositoryProvider).load();
     if (schedule == null) throw StateError('There is no bedtime yet');
-    return await _openCurrent(schedule);
+    final id = _ref.read(newIdProvider)();
+    final night = await _openCurrent(schedule, id);
+    // Otherwise it is an earlier night that goes on.
+    if (night.id == id) {
+      _ref
+          .read(telemetryProvider)
+          .track(
+            AnalyticsEvent.nightStarted(
+              blocking: _ref.read(chosenAppsProvider).isNotEmpty,
+              recording: _ref.read(recordingEnabledProvider),
+              alarm: _ref.read(alarmOnProvider),
+            ),
+          );
+    }
+    return night;
   });
 
   /// Closes the inn, then shows the morning if the night is over.
@@ -241,7 +255,8 @@ final class NightKeeper {
       lastSettled: (await streaks.load()).lastNight,
     );
     if (!now.isBefore(current.bedtime.subtract(Night.earlyBed))) {
-      await _openCurrent(schedule);
+      // Goes on with the evening that was counted when the user opened the inn.
+      await _openCurrent(schedule, _ref.read(newIdProvider)());
       return;
     }
 
@@ -256,11 +271,10 @@ final class NightKeeper {
     await streaks.change((streak) => streak.excuse(passed));
   }
 
-  Future<Night> _openCurrent(SleepSchedule schedule) async {
+  Future<Night> _openCurrent(SleepSchedule schedule, String id) async {
     final now = _ref.read(clockProvider)();
     final streak = await _ref.read(streakRepositoryProvider).load();
-    final id = _ref.read(newIdProvider)();
-    final night = await _ref
+    return await _ref
         .read(nightRepositoryProvider)
         .open(
           Night.open(
@@ -273,18 +287,5 @@ final class NightKeeper {
             at: now,
           ),
         );
-    // Otherwise it is an earlier night that goes on.
-    if (night.id == id) {
-      _ref
-          .read(telemetryProvider)
-          .track(
-            AnalyticsEvent.nightStarted(
-              blocking: _ref.read(chosenAppsProvider).isNotEmpty,
-              recording: _ref.read(recordingEnabledProvider),
-              alarm: _ref.read(alarmOnProvider),
-            ),
-          );
-    }
-    return night;
   }
 }

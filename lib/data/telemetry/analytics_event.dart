@@ -43,8 +43,9 @@ final class AnalyticsEvent extends Value {
          'alarm': alarm,
        });
 
-  /// The night is over and the app shows the morning. Closing the inn in the
-  /// middle of the night does not finish it.
+  /// The night is over and the app shows the morning. Closing the inn too early
+  /// for that does not finish the night, even if the user never goes back to
+  /// sleep. So a start without a finish is a night that was given up.
   new nightFinished(NightEnd end)
     : name = 'night_finished',
       fields = Map.unmodifiable({'end': end.name});
