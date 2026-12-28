@@ -23,10 +23,10 @@ def tap(pattern,end=False):
                 if end: y=b[3]-12; x=b[0]+int((b[2]-b[0])*end)
                 sh('input','tap',str(x),str(y)); time.sleep(4); return True
         time.sleep(2)
-    print(f'::warning::not found: {pattern}',flush=True); return False
+    return False
 sh('am','start','-n','com.solodevabu.nightinn/.MainActivity'); time.sleep(12)
 tap('^Settings'); tap('^Health Connect'); note('1 screen')
-tap('^Save my nights'); note('2 permission screen')
+tap('^Save my nights'); tap('^Get started$'); note('2 permission screen')
 for x in (.15,.3,.45,.6,.8):
     tap('privacy policy',end=x)
     if 'PrivacyActivity' in top(): break
@@ -35,3 +35,12 @@ if 'PrivacyActivity' in top(): sh('input','keyevent','4'); time.sleep(4)
 note('4 back')
 tap('^Allow all|^Sleep$'); tap('^Allow$'); note('5 allowed')
 print('::notice title=6 grants::'+' '.join(re.findall(r'health\.\w+: granted=\w+',sh('dumpsys','package','com.solodevabu.nightinn'))),flush=True)
+
+note('7 app after allowing')
+sh('pm','revoke','com.solodevabu.nightinn','android.permission.health.WRITE_SLEEP'); time.sleep(3)
+def reopen():
+    sh('am','start','-n','com.solodevabu.nightinn/.MainActivity'); time.sleep(12)
+    if not any('Save my nights' in t for t,_,_ in nodes()): tap('^Settings'); tap('^Health Connect')
+reopen(); note('8 taken back')
+sh('pm','grant','com.solodevabu.nightinn','android.permission.health.WRITE_SLEEP')
+sh('am','force-stop','com.solodevabu.nightinn'); reopen(); note('9 given again')
