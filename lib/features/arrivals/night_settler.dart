@@ -19,7 +19,10 @@ enum Settling {
 }
 
 /// Pays out every finished night: guests, coins, streak and free repairs. Keep
-/// it running from the start of the app. Nothing else may settle nights.
+/// it running from the start of the app.
+///
+/// Nothing else may settle nights, except `SavedGameRepository.replaceWith`.
+/// Before it restores a backup, it settles old nights into the inn that goes.
 final nightSettlerProvider = NotifierProvider<NightSettler, Settling>(
   NightSettler.new,
 );

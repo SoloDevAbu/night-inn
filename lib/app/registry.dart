@@ -12,8 +12,8 @@ import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
-import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/account/account.dart';
+import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
@@ -34,7 +34,6 @@ final List<RouteBase> featureRoutes = [
   nightRoute,
   bedtimesRoute,
   morningRoute(morningParts),
-  morningRoute,
   accountRoute,
   buildRoute,
   progressRoute,

@@ -8,10 +8,15 @@ import 'package:ni_blocking/ni_blocking.dart';
 import 'package:ni_blocking/ni_blocking_fake.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/remote/saved_game.dart';
+import 'package:night_inn/data/remote/saved_game_repository.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
+import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/night/night_score.dart';
+import 'package:night_inn/domain/streak/streak.dart';
+import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/block_screen_content.dart';
 import 'package:night_inn/features/native/native.dart';
@@ -281,6 +286,78 @@ void main() {
       expect(await container.result(night), isNotNull);
     });
   });
+
+  for (final hasSchedule in [true, false]) {
+    test('restoring a backup meanwhile pays no night twice, '
+        '${hasSchedule ? 'with' : 'without'} bedtimes', () async {
+      now = morningOf(3);
+      final nights = [
+        for (var day = 0; day < 4; day++)
+          finishedNight(plan: plannedNight(day)),
+      ];
+      final backup = SavedGame(
+        inn: newInn(seed: 9),
+        decorations: const [],
+        book: GuestBook(),
+        wallet: Wallet(1000),
+        streak: Streak(current: 5, best: 8),
+      );
+      final paidAfterwards = <int>{};
+      // Later each time, until the settler is done before the restore starts.
+      // Microtasks, because the settler does all its work within a few turns
+      // of the event loop.
+      for (var steps = 0; steps < 4000; steps += 100) {
+        final container = await arrivalsContainer(
+          now: () => now,
+          nights: nights,
+        );
+        if (hasSchedule) {
+          await container
+              .read(scheduleRepositoryProvider)
+              .save(SleepSchedule.everyDay(usualPlan));
+        }
+        final settler = container.startSettler();
+        for (var i = 0; i < steps; i++) {
+          await null;
+        }
+        await SavedGameRepository(container.read(databaseProvider))
+            .replaceWith(backup, id: 'backup', at: now, zone: utcZone);
+        await catchUp(settler);
+
+        for (final night in nights) {
+          expect(await container.result(night), isNotNull);
+        }
+        final history = await container
+            .read(walletRepositoryProvider)
+            .loadHistory();
+        final paid = {
+          for (final entry in history)
+            if (entry.reason == CoinReason.night) entry.id: entry.amount,
+        };
+        var coins = backup.wallet.coins;
+        for (final night in nights) {
+          final amount = paid.remove('night-${night.id}');
+          if (amount == null) continue;
+          expect(amount, (await container.result(night))!.coins);
+          coins += amount;
+        }
+        expect(paid, isEmpty);
+        expect((await container.game()).wallet, Wallet(coins));
+        final after = history.length - 1;
+        paidAfterwards.add(after);
+        final streak = await container.read(streakRepositoryProvider).load();
+        expect(streak.current, backup.streak.current + after);
+        expect(streak.best, 8 > 5 + after ? 8 : 5 + after);
+        expect(container.read(nightSettlerProvider), Settling.fine);
+        final database = container.read(databaseProvider);
+        container.dispose();
+        await database.close();
+      }
+      // The restore came before the settler, in between, and after it.
+      expect(paidAfterwards, contains(0));
+      expect(paidAfterwards, hasLength(hasSchedule ? 2 : greaterThan(2)));
+    });
+  }
 
   test('a failure is reported and made good later', () async {
     final errors = collectErrors();
