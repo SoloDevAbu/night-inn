@@ -52,6 +52,14 @@ jobs:
       # The Dart and Kotlin sides of a plugin must come from the same messages.
       - name: Check that generated plugin code is up to date
         run: packages/generate.sh && git diff --exit-code -- packages
+      # Also fails when a table changed without a new schema version. A new
+      # version adds files, which git diff would not show.
+      - name: Check that generated database code is up to date
+        run: |
+          tool/generate_database.sh
+          git status --porcelain -- lib test | tee changes.txt
+          git diff -- lib test
+          test ! -s changes.txt
 
   test:
     name: Test
