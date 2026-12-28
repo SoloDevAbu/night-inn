@@ -50,7 +50,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2B-5 Health Connect | next | |
 | 2B-6 Streaks and weekly progress | | |
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
-| 2C-2 Inn scene | done | [#PRNUM](https://github.com/SoloDevAbu/night-inn/pull/PRNUM) |
+| 2C-2 Inn scene | done | [#19](https://github.com/SoloDevAbu/night-inn/pull/19) |
 | 2C-3 Guests and stories | next | |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | next | |
 | 2C-5 Good nights pay off | | |
