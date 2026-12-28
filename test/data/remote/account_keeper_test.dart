@@ -202,6 +202,16 @@ void main() {
       expect(backend.saves[owner], newer);
     });
 
+    test('asks about a first backup that was cut short', () async {
+      final rest = savedGame().toPayloads()..remove(SaveTopic.inn);
+      backend.saves[owner] = rest;
+      final container = await phone();
+      await logIn(container);
+
+      expect((stateOf(container) as ChoosingInn).saved, isNull);
+      expect(backend.saves[owner], rest);
+    });
+
     test('waits if the account cannot be checked yet', () async {
       backend
         ..account = Account(id: owner, email: _email)
@@ -237,6 +247,54 @@ void main() {
     await logIn(container);
     expect(stateOf(container), isA<SignedIn>());
     expect(backend.saves[owner], (await gameOn(container)).toPayloads());
+  });
+
+  test('signing out and in again asks nothing if nothing changed', () async {
+    final container = await phone();
+    await container
+        .read(innRepositoryProvider)
+        // Saved without the invisible character.
+        .change((inn) => inn.rename('Bat\u200b Towers'));
+    await logIn(container);
+    await keeperOf(container).signOut();
+    await logIn(container);
+    expect(stateOf(container), isA<SignedIn>());
+
+    await keeperOf(container).signOut();
+    await container
+        .read(innRepositoryProvider)
+        .change((inn) => inn.rename('Changed'));
+    await logIn(container);
+    expect(stateOf(container), isA<ChoosingInn>());
+  });
+
+  test('forgets the changes of an account that signed it out', () async {
+    final container = await phone();
+    await logIn(container);
+    backend.problem = BackendProblem.unreachable;
+    await container
+        .read(innRepositoryProvider)
+        .change((inn) => inn.rename('Offline'));
+    await settle(container);
+    expect(await waiting(container), greaterThan(0));
+
+    backend
+      ..problem = null
+      ..endSession();
+    await settle(container);
+    expect(stateOf(container), isA<Guest>());
+    expect((stateOf(container) as Guest).wasSignedOut, isTrue);
+    expect(await waiting(container), 0);
+
+    const other = 'bob@example.com';
+    await keeperOf(container).requestCode(other);
+    await keeperOf(container).confirmCode(FakeBackend.code);
+    await settle(container);
+    final account = (stateOf(container) as SignedIn).account;
+    expect(account.email, other);
+    expect(backend.saves[account.id]![SaveTopic.inn]!['name'], 'Offline');
+    expect(await waiting(container), 0);
+    expect(backend.saves['user-1']![SaveTopic.inn]!['name'], 'Night Inn');
   });
 
   test('changes made offline arrive later', () async {
@@ -303,7 +361,8 @@ void main() {
       ..problem = null
       ..endSession();
     await settle(container);
-    expect(stateOf(container), const Guest());
+    // The phone cannot tell why its session ended.
+    expect(stateOf(container), const Guest(wasSignedOut: true));
     expect(backend.account, isNull);
   });
 

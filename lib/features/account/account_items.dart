@@ -24,6 +24,7 @@ class _AccountRow extends ConsumerWidget {
       title: AccountStrings.title,
       subtitle: switch (state) {
         NoServer() => AccountStrings.phoneOnly,
+        Guest(wasSignedOut: true) => AccountStrings.signInAgain,
         Guest() => AccountStrings.addEmail,
         LookingForInn() || ChoosingInn() => AccountStrings.almostDone,
         SignedIn(:final account) => account.email,

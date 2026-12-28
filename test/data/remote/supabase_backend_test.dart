@@ -153,7 +153,6 @@ void main() {
     }
 
     expect(await put(400, '23514'), BackendProblem.refused);
-    expect(await put(403, '42501'), BackendProblem.refused);
     expect(await put(409, '40P01'), BackendProblem.unreachable);
     expect(await put(500, '57014'), BackendProblem.unreachable);
     answers[saves] = [(502, null)];
@@ -171,6 +170,42 @@ void main() {
     final reply = await backend.putSave('guest', SaveTopic.wallet, {});
     expect(reply.problem, BackendProblem.signedOut);
     expect(backend.account, isNull);
+  });
+
+  test('notices that another phone took over', () async {
+    await beGuest();
+    answers
+      ..[saves] = [(403, _error('42501'))]
+      ..[refresh] = [(200, _session('guest'))];
+    Future<Reply<void>> put() =>
+        backend.putSave('guest', SaveTopic.wallet, const {});
+    // Refused although the session is fine, so it is about the row.
+    expect((await put()).problem, BackendProblem.refused);
+    expect(backend.account, isNotNull);
+
+    answers[refresh] = [(400, _error('refresh_token_not_found'))];
+    expect((await put()).problem, BackendProblem.signedOut);
+    expect(backend.account, isNull);
+  });
+
+  test('a phone that was replaced cannot sign out the others', () async {
+    await beGuest();
+    answers[refresh] = [(400, _error('refresh_token_not_found'))];
+    expect(
+      (await backend.signOutOtherPhones()).problem,
+      BackendProblem.signedOut,
+    );
+    expect(requests, isNot(contains(logOut)));
+  });
+
+  test('signs out the other phones', () async {
+    await beGuest();
+    answers
+      ..[refresh] = [(200, _session('guest'))]
+      ..[logOut] = [(204, null)];
+    expect((await backend.signOutOtherPhones()).problem, isNull);
+    expect(requests.last, logOut);
+    expect(backend.account, isNotNull);
   });
 
   test('reads the backup, without topics it does not know', () async {

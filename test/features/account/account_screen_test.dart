@@ -186,6 +186,21 @@ void main() {
     expect(backend.inns[owner]!['name'], 'Night Inn');
   });
 
+  testWidgets('says that another phone took over', (tester) async {
+    await open(tester, location: '/settings');
+    await tap(tester, 'Account');
+    expect(find.textContaining('You were signed out'), findsNothing);
+    await logIn(tester);
+    backend.endSession();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You were signed out'), findsWidgets);
+    await expectImage('signed_out');
+
+    await logIn(tester);
+    expect(find.text('Signed in as'), findsOneWidget);
+    expect(find.textContaining('You were signed out'), findsNothing);
+  });
+
   testWidgets('signs out', (tester) async {
     await open(tester);
     await logIn(tester);

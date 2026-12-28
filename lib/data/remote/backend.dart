@@ -59,7 +59,7 @@ final class Failed<T> extends Reply<T> {
   final BackendProblem problem;
 
   /// The server's own name for the error. Its message is left out on purpose,
-  /// because it can quote what was sent.
+  /// because it can quote what was sent. Null if there was no answer.
   final String? code;
 }
 
@@ -101,6 +101,8 @@ abstract interface class Backend {
   /// Always signs out this phone, even if the server cannot be told.
   Future<void> signOut();
 
+  /// Fails if this phone itself was signed out. From then on, the server
+  /// refuses what the others send.
   Future<Reply<void>> signOutOtherPhones();
 
   /// Deletes the account with everything that the server has about it, then

@@ -15,6 +15,9 @@ final class FakeBackend implements Backend {
   /// Makes every request fail.
   BackendProblem? problem;
 
+  /// Makes an answer to [problem] come from the server itself.
+  String? problemCode;
+
   /// Makes writing to a table fail, by its topic, or `inn row` for the inn that
   /// friends see.
   final refusals = <String>{};
@@ -58,7 +61,7 @@ final class FakeBackend implements Backend {
   String _newId() => 'user-${++_users}';
 
   Reply<T> _answer<T>(String name, T Function() work) {
-    if (problem case final problem?) return Failed(problem);
+    if (problem case final problem?) return Failed(problem, problemCode);
     log.add(name);
     return Done(work());
   }

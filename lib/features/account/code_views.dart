@@ -8,7 +8,9 @@ import 'package:night_inn/features/account/account_strings.dart';
 
 /// Asks for the email address.
 class EmailView extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({required this.wasSignedOut, super.key});
+
+  final bool wasSignedOut;
 
   @override
   ConsumerState<EmailView> createState() => _EmailViewState();
@@ -56,6 +58,13 @@ class _EmailViewState extends ConsumerState<EmailView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.wasSignedOut) ...[
+            const PixelText(
+              AccountStrings.wasSignedOut,
+              color: NightPalette.lamp,
+            ),
+            const SizedBox(height: PixelMetrics.gapSmall),
+          ],
           const PixelText(AccountStrings.guestDetail),
           const SizedBox(height: PixelMetrics.gap),
           PixelTextField(

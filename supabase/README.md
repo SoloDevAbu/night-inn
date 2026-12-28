@@ -56,7 +56,8 @@ new email keeps the user's id. An email that has an account signs in to it, and
 the app deletes the anonymous user that is left over.
 
 `lib/data/remote/` holds the app's side. An account has one phone at a time:
-signing in on another one ends all other sessions.
+signing in on another one ends all other sessions. A token outlives its session
+by up to an hour, so `inns` and `saves` also check that the session still exists.
 
 ## What the app must take care of
 

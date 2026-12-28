@@ -10,6 +10,10 @@ abstract final class AccountStrings {
   static const guestDetail =
       'Add your email, and your inn moves with you to a new phone. '
       'Already have an account? Use the same email.';
+  static const wasSignedOut =
+      'You were signed out, so your inn is not backed up any more. This '
+      'happens when you sign in on another phone.';
+  static const signInAgain = 'You were signed out';
   static const privacy =
       'The backup holds your inn, guests, coins and streak. Never your sleep '
       'times, recordings or blocked apps.';
@@ -36,7 +40,8 @@ abstract final class AccountStrings {
   static const savedInn = 'In your account';
   static const phoneInn = 'On this phone';
   static const savedUnreadable =
-      'A newer version of Night Inn saved this one. Update the app to open it.';
+      'This inn cannot be opened here. Either a newer version of Night Inn '
+      'saved it, and updating the app helps, or its last backup was cut short.';
   static String innSummary({
     required int guests,
     required int coins,

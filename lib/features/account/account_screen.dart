@@ -27,7 +27,7 @@ class AccountScreen extends ConsumerWidget {
               key: ValueKey(request),
               request: request,
             ),
-            Guest() => const EmailView(),
+            Guest(:final wasSignedOut) => EmailView(wasSignedOut: wasSignedOut),
             LookingForInn() => const PixelPanel(
               title: AccountStrings.looking,
               child: PixelText(AccountStrings.lookingDetail),

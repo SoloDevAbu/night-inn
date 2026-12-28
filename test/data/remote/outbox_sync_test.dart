@@ -83,14 +83,30 @@ void main() {
     backend.problem = BackendProblem.unreachable;
     for (var i = 0; i < 20; i++) {
       expect(await sync().flush(backend), isFalse);
-      now = now.add(OutboxSync.longestPause);
     }
     expect(errors, isEmpty);
 
     backend.problem = null;
-    // However long it was away, nothing waits for more than the longest pause.
     expect(await sync().flush(backend), isTrue);
+    // In order, so that a backup never lacks the inn that the rest belongs to.
+    expect(backend.log.first, 'put inn');
     expect(backend.saves['ann'], savedGame().toPayloads());
+    expect(await waiting(), isEmpty);
+  });
+
+  test('trouble with one entry holds up the others only for a while', () async {
+    await sync().queue(savedGame(), ann);
+    backend
+      ..problem = BackendProblem.unreachable
+      ..problemCode = '57014';
+    for (var i = 0; i <= OutboxSync.patience; i++) {
+      expect(await sync().flush(backend), isFalse);
+    }
+    backend.problem = null;
+    await sync().flush(backend);
+    expect(await waiting(), ['save.inn']);
+    now = now.add(OutboxSync.longestPause);
+    await sync().flush(backend);
     expect(await waiting(), isEmpty);
   });
 

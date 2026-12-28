@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/data/providers.dart';
@@ -27,15 +28,19 @@ final class NoServer extends AccountState {
 /// No email yet. [account] is null while offline at the first start, and after
 /// signing out.
 final class Guest extends AccountState {
-  const new({this.account, this.request});
+  const new({this.account, this.request, this.wasSignedOut = false});
 
   final Account? account;
 
   /// The code that the user has to type in, if one is on its way.
   final CodeRequest? request;
 
+  /// The backup has stopped without the user asking for it, such as when
+  /// another phone took over.
+  final bool wasSignedOut;
+
   @override
-  List<Object?> get props => [account, request];
+  List<Object?> get props => [account, request, wasSignedOut];
 }
 
 /// Signed in on this phone, but it is not known yet whether the account has an
@@ -89,6 +94,11 @@ final class AccountKeeper extends Notifier<AccountState> {
   static const retryEvery = Duration(minutes: 5);
 
   static const _ownerKey = 'sync.owner';
+
+  /// Whose changes are in the outbox: an id, and [_member] if it has an email.
+  static const _userKey = 'sync.user';
+  static const _member = 'member';
+  static const _lostKey = 'account.lost';
   static const _signedOutKey = 'account.signed_out';
   static const _requestKey = 'account.code_request';
 
@@ -134,7 +144,11 @@ final class AccountKeeper extends Notifier<AccountState> {
 
   AccountState _stateOf(Account? account) {
     if (account == null || account.isGuest) {
-      return Guest(account: account, request: _request);
+      return Guest(
+        account: account,
+        request: _request,
+        wasSignedOut: _store.read(_lostKey) == true,
+      );
     }
     return _owns(account) ? SignedIn(account) : LookingForInn(account);
   }
@@ -195,6 +209,7 @@ final class AccountKeeper extends Notifier<AccountState> {
     }
     if (_maybeBackend == null) return;
     var account = _backend.account;
+    await _noticeUser(account);
     if (account != null && !_owns(account)) {
       await _lookForInn(account);
       if (_maybeBackend == null) return;
@@ -207,8 +222,26 @@ final class AccountKeeper extends Notifier<AccountState> {
     if (account != null) {
       if (state is ChoosingInn) return;
       isDone = _owns(account) && await _send(account);
+      // The server may have just said that another phone took over. The change
+      // of account starts the next round.
+      if (_backend.account != account) return;
     }
     if (!isDone && _maybeBackend != null) _tendIn(retryEvery);
+  }
+
+  /// Forgets what belongs to the last user once there is another one, or none.
+  /// The server would refuse it forever.
+  Future<void> _noticeUser(Account? account) async {
+    final last = _store.read(_userKey);
+    final user = [?account?.id, if (account?.isGuest == false) _member];
+    if (last is List && listEquals(last, user)) return;
+    if (last case [final String id, ...final rest] when id != account?.id) {
+      await _sync.reset();
+      await _store.write(_ownerKey, '');
+      if (rest.contains(_member)) await _store.write(_lostKey, true);
+    }
+    if (user.contains(_member)) await _store.write(_lostKey, false);
+    await _store.write(_userKey, user);
   }
 
   Future<bool> _send(Account account) async {
@@ -223,13 +256,23 @@ final class AccountKeeper extends Notifier<AccountState> {
     switch (await _backend.loadSaves()) {
       case Failed():
         return;
-      case Done(:final value) when !value.containsKey(SaveTopic.inn):
-        await _claim(account);
-        state = _stateOf(_backend.account);
-      case Done(:final value):
-        state = ChoosingInn(account, _read(value));
+      case Done(value: final saves):
+        final saved = _read(saves);
+        // Not only the inn: a first backup that was cut short has the rest.
+        if (saves.isEmpty || saved != null && saved == await _phoneGame()) {
+          await _claim(account);
+          state = _stateOf(_backend.account);
+        } else {
+          state = ChoosingInn(account, saved);
+        }
     }
   }
+
+  /// The game on this phone, as it would come back from the server.
+  Future<SavedGame?> _phoneGame() async => switch (await _games.load()) {
+    null => null,
+    final game => _read(game.toPayloads()),
+  };
 
   SavedGame? _read(Map<SaveTopic, Map<String, Object?>> payloads) {
     try {
@@ -302,6 +345,7 @@ final class AccountKeeper extends Notifier<AccountState> {
           game,
           id: ref.read(newIdProvider)(),
           at: ref.read(clockProvider)(),
+          zone: ref.read(timeZoneProvider),
         );
       }
       return saves.problem;
@@ -345,6 +389,8 @@ final class AccountKeeper extends Notifier<AccountState> {
     await _sync.reset();
     await _saveRequest(null);
     await _store.write(_ownerKey, '');
+    await _store.write(_userKey, const <String>[]);
+    await _store.write(_lostKey, false);
     state = _stateOf(_backend.account);
   }
 }

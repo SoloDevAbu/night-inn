@@ -65,7 +65,11 @@ final class OutboxSync {
   final UtcClock _now;
   final Map<String, OutboxRoute> _routes;
 
-  /// The longest wait while the server cannot be reached.
+  /// How often the server may have trouble with one entry before the entries
+  /// behind it go first.
+  static const patience = 5;
+
+  /// The longest wait for an entry that the server has trouble with.
   static const longestPause = Duration(minutes: 15);
 
   static String _queuedKey(String topic) => 'sync.queued.$topic';
@@ -134,10 +138,13 @@ final class OutboxSync {
         return true;
       case Failed(problem: BackendProblem.signedOut):
         return false;
-      case Failed(
-        problem: BackendProblem.unreachable || BackendProblem.tooMany,
-      ):
-        // To the back of the queue, in case only this one is the trouble.
+      case Failed(problem: BackendProblem.tooMany):
+      case Failed(problem: BackendProblem.unreachable, code: null):
+        // It stays first, because a backup that arrives out of order could
+        // lack its most important part.
+        return false;
+      case Failed(problem: BackendProblem.unreachable):
+        // The server answered, so perhaps only this entry is the trouble.
         await _outbox.markFailed(
           entry.id,
           now: _now(),
@@ -168,7 +175,8 @@ final class OutboxSync {
   }
 
   static Duration _pause(int attempts) {
-    final pause = Duration(minutes: 1 << min(attempts, 10));
+    if (attempts < patience) return Duration.zero;
+    final pause = Duration(minutes: 1 << min(attempts - patience, 10));
     return pause > longestPause ? longestPause : pause;
   }
 }

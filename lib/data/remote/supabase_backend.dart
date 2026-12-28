@@ -94,8 +94,12 @@ final class SupabaseBackend implements Backend {
   }
 
   @override
-  Future<Reply<void>> signOutOtherPhones() =>
-      _ask(() => _auth.signOut(scope: SignOutScope.others));
+  Future<Reply<void>> signOutOtherPhones() async {
+    // The client hides it when this phone's own session has ended.
+    final alive = await _ask(_auth.refreshSession);
+    if (alive is Failed<AuthResponse>) return alive;
+    return await _ask(() => _auth.signOut(scope: SignOutScope.others));
+  }
 
   @override
   Future<Reply<void>> deleteAccount() async {
@@ -135,13 +139,22 @@ final class SupabaseBackend implements Backend {
   Future<Reply<void>> putInn(String userId, Map<String, Object?> inn) =>
       _put('inns', {'owner_id': userId, ...inn});
 
+  /// The access rules said no.
+  static const _denied = '42501';
+
   Future<Reply<void>> _put(String table, Map<String, Object?> row) async {
     final reply = await _ask(() => _client.from(table).upsert(row));
-    if (reply case Failed(problem: BackendProblem.signedOut)) {
-      // The account may have been deleted on another phone, while the pass
-      // that this one holds is still valid for a while. Asking for a new one
-      // settles it: the client signs out if there is no such account.
+    if (reply
+        case Failed(
+          :final code,
+          problem: BackendProblem.signedOut || BackendProblem.refused,
+        )
+        when reply.problem == BackendProblem.signedOut || code == _denied) {
+      // Another phone may have taken over or deleted the account, while the
+      // pass that this one holds is still valid for a while. Asking for a new
+      // one settles it: the client signs out if the session has ended.
       await _ask(_auth.refreshSession);
+      if (account == null) return Failed(BackendProblem.signedOut, code);
     }
     return reply;
   }

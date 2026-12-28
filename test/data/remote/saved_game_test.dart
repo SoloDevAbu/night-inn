@@ -3,12 +3,18 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/economy/wallet_repository.dart';
+import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/remote/saved_game.dart';
 import 'package:night_inn/data/remote/saved_game_repository.dart';
+import 'package:night_inn/data/schedule/schedule_repository.dart';
 import 'package:night_inn/data/streak/streak_repository.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/streak/streak.dart';
+import 'package:night_inn/domain/time/local_date.dart';
+import 'package:night_inn/domain/time/sleep_schedule.dart';
 
 import '../../domain/support.dart';
 import '../support.dart';
@@ -159,7 +165,7 @@ void main() {
     });
 
     Future<void> replace(SavedGame game, {String id = '1'}) =>
-        games.replaceWith(game, id: id, at: at);
+        games.replaceWith(game, id: id, at: at, zone: utcZone);
 
     test('has nothing before there is an inn', () async {
       expect(await games.load(), isNull);
@@ -208,6 +214,37 @@ void main() {
       final streak = await streaks.load();
       expect(streak.current, 5);
       expect(streak.includes(plannedNight()), isTrue);
+    });
+
+    group('on a phone that was used long before,', () {
+      // Its last night was on 1 May, and now it is 1 June.
+      final schedule = SleepSchedule.everyDay(usualPlan);
+      PlannedNight nightOf(int month, int day) =>
+          schedule.nightOf(LocalDate(2026, month, day), utcZone);
+      setUp(() async {
+        await ScheduleRepository(db).save(schedule);
+        await StreakRepository(
+          db,
+        ).change((_) => Streak(current: 1, best: 1, lastNight: nightOf(5, 1)));
+      });
+
+      test('the next good night goes on with the streak', () async {
+        await replace(savedGame());
+        final streak = await StreakRepository(db).load();
+        expect(streak.includes(nightOf(5, 31)), isTrue);
+        final after = streak.record(nightOf(6, 1), NightGrade.good);
+        expect((after.current, after.candles), (6, 1));
+      });
+
+      test('a night that waits to be settled still counts', () async {
+        final waiting = nightOf(5, 31);
+        await NightRepository(db)
+            .open(Night.open(id: 'n', plan: waiting, at: waiting.bedtime));
+        await replace(savedGame());
+        final streak = await StreakRepository(db).load();
+        expect(streak.includes(waiting), isFalse);
+        expect(streak.record(waiting, NightGrade.good).current, 6);
+      });
     });
 
     test('tells about every part that changes', () async {
