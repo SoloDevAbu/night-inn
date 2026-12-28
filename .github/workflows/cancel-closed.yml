@@ -1,0 +1,23 @@
+name: Cancel closed
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+# The group that ci.yml uses for the same pull request. Groups are shared by all
+# workflows, so this cancels the CI run that is still going.
+#
+# Not part of ci.yml: a job skipped there would count as a passed `CI OK`.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cancel:
+    name: Cancel CI of a closed pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Nobody needs that run any more."

@@ -2,9 +2,6 @@ name: CI
 
 on:
   pull_request:
-    # Closing or merging starts a run that does nothing itself, but cancels the
-    # one still going for that pull request.
-    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -12,18 +9,18 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. On main, the run that is
-# going finishes and only the newest commit waits behind it, so commits in
-# between can be skipped. The newest one always gets a full run, which covers
-# them too.
+# A new push to a pull request cancels its older run, and so does closing it
+# (cancel-closed.yml). On main, the run that is going finishes and only the last
+# one to arrive waits behind it. That one checks everything, so it covers the
+# commits in between, whose runs are cancelled. A run started again gets a group
+# of its own, or it would push the newest commit out of the queue.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.ref) }}
+  group: ci-${{ github.event.pull_request.number || github.run_attempt > 1 && github.run_id || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     name: Find what changed
-    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -174,7 +171,7 @@ jobs:
   ci-ok:
     name: CI OK
     needs: [changes, analyze, test, android, emulator, supabase]
-    if: always() && github.event.action != 'closed'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
