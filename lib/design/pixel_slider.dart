@@ -26,7 +26,8 @@ class PixelSlider extends StatefulWidget {
   /// Called for every step while dragging.
   final ValueChanged<double>? onChanged;
 
-  /// Called once when the user lets go. Save the value here.
+  /// Called once when the user lets go. Save the value here. Not
+  /// called for a drag that is cut short because the slider was disabled.
   final ValueChanged<double>? onChangeEnd;
   final double min;
   final double max;
@@ -65,6 +66,13 @@ class _PixelSliderState extends State<PixelSlider> {
     return format == null
         ? DesignStrings.percent((step * 100 / widget.divisions).round())
         : format(_valueAt(step));
+  }
+
+  @override
+  void didUpdateWidget(PixelSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Its gesture is gone, so nothing else will end this drag.
+    if (!_enabled) _dragStep = null;
   }
 
   void _drag(double x, double width, double unit) {

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:night_inn/design/night_palette.dart';
 import 'package:night_inn/design/pixel_metrics.dart';
+import 'package:night_inn/design/pixel_snap.dart';
 import 'package:night_inn/design/pixel_tappable.dart';
 import 'package:night_inn/design/pixel_text.dart';
 
@@ -49,14 +50,16 @@ class PixelListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ScrollConfiguration(
-      behavior: const PixelScrollBehavior(),
-      child: ListView.separated(
-        controller: controller,
-        padding: padding,
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (context, _) => const PixelDivider(),
+    return PixelSnap(
+      child: ScrollConfiguration(
+        behavior: const PixelScrollBehavior(),
+        child: ListView.separated(
+          controller: controller,
+          padding: padding,
+          itemCount: itemCount,
+          itemBuilder: itemBuilder,
+          separatorBuilder: (context, _) => const PixelDivider(),
+        ),
       ),
     );
   }

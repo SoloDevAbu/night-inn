@@ -50,6 +50,34 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('fires once however long a key is held', (tester) async {
+      var taps = 0;
+      Widget button({required bool repeats}) => PixelButton.icon(
+        icon: PixelGlyph.up,
+        semanticLabel: 'Up',
+        repeatWhileHeld: repeats,
+        onPressed: () => taps++,
+      );
+      Future<void> hold(LogicalKeyboardKey key) async {
+        taps = 0;
+        await tester.sendKeyDownEvent(key);
+        for (var i = 0; i < 5; i++) {
+          await tester.sendKeyRepeatEvent(key);
+        }
+        await tester.sendKeyUpEvent(key);
+      }
+
+      await pumpDesign(tester, button(repeats: false));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+        await hold(key);
+        expect(taps, 1);
+      }
+      await pumpDesign(tester, button(repeats: true));
+      await hold(LogicalKeyboardKey.enter);
+      expect(taps, 6);
+    });
+
     testWidgets('is described to screen readers', (tester) async {
       await pumpDesign(
         tester,
@@ -208,6 +236,35 @@ void main() {
       await gesture.up();
 
       expect(changes, [0.6, 0.7, 0.8, 0.9, 1.0]);
+      expect(ends, [1.0]);
+    });
+
+    testWidgets('forgets a drag that was cut short', (tester) async {
+      final changes = <double>[];
+      final ends = <double>[];
+      Future<void> pump({required bool enabled}) => pumpDesign(
+        tester,
+        PixelSlider(
+          value: 0.5,
+          semanticLabel: 'Volume',
+          onChanged: enabled ? changes.add : null,
+          onChangeEnd: ends.add,
+        ),
+      );
+      await pump(enabled: true);
+      final box = tester.getRect(find.byType(PixelSlider));
+      final drag = await tester.startGesture(box.center);
+      await drag.moveBy(const Offset(40, 0));
+      await drag.moveBy(const Offset(400, 0));
+      expect(changes.last, 1.0);
+      await pump(enabled: false);
+      await drag.up();
+      expect(ends, isEmpty);
+
+      await pump(enabled: true);
+      changes.clear();
+      await tester.tapAt(box.centerRight - const Offset(1, 0));
+      expect(changes, [1.0]);
       expect(ends, [1.0]);
     });
 

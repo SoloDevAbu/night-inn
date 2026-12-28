@@ -91,6 +91,8 @@ void main() {
     final answer = ask();
     await tester.pump();
     expect(tester.takeException(), isNull);
+    expect(find.byType(GlowingOverscrollIndicator), findsNothing);
+    expect(find.byType(StretchingOverscrollIndicator), findsNothing);
     await tester.ensureVisible(find.text('Cancel'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));

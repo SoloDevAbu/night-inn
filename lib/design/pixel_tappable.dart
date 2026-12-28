@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// How a control should look right now.
@@ -36,6 +37,14 @@ class PixelTappable extends StatefulWidget {
 class _PixelTappableState extends State<PixelTappable> {
   static const _repeatTime = Duration(milliseconds: 120);
 
+  static final Set<LogicalKeyboardKey> _activationKeys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.gameButtonA,
+  };
+
   bool _pressed = false;
   bool _focused = false;
   Timer? _repeat;
@@ -61,6 +70,15 @@ class _PixelTappableState extends State<PixelTappable> {
     // A finger can lift after a button that removed itself is gone.
     if (mounted && _pressed != pressed) setState(() => _pressed = pressed);
   }
+
+  /// Flutter activates a control again for every repeat of a held key. One
+  /// press must count once, or holding Enter could buy something twice.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) =>
+      event is KeyRepeatEvent &&
+          !widget.repeatWhileHeld &&
+          _activationKeys.contains(event.logicalKey)
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
 
   void _press() => widget.onPressed?.call();
 
@@ -93,40 +111,46 @@ class _PixelTappableState extends State<PixelTappable> {
       enabled: _enabled,
       label: label,
       onTap: widget.onPressed,
-      child: FocusableActionDetector(
-        enabled: _enabled,
-        mouseCursor: _enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        onShowFocusHighlight: (focused) => setState(() => _focused = focused),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              _press();
-              return null;
-            },
-          ),
-        },
-        // Seen even after a gesture has won or been cancelled by the system,
-        // so a held button can never keep firing on its own.
-        child: Listener(
-          onPointerUp: (_) => _release(),
-          onPointerCancel: (_) => _release(),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTapDown: _enabled ? (_) => _setPressed(pressed: true) : null,
-            onTapUp: _enabled ? (_) => _setPressed(pressed: false) : null,
-            onTapCancel: _enabled ? () => _setPressed(pressed: false) : null,
-            onTap: widget.onPressed,
-            onLongPress: repeats ? _startRepeating : null,
-            child: ExcludeSemantics(
-              excluding: label != null,
-              child: widget.builder(context, (
-                pressed: _pressed,
-                focused: _focused && _enabled,
-                enabled: _enabled,
-              )),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: FocusableActionDetector(
+          enabled: _enabled,
+          mouseCursor: _enabled
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
+          onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                _press();
+                return null;
+              },
+            ),
+          },
+          // Seen even after a gesture has won or been cancelled by the system,
+          // so a held button can never keep firing on its own.
+          child: Listener(
+            onPointerUp: (_) => _release(),
+            onPointerCancel: (_) => _release(),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTapDown: _enabled ? (_) => _setPressed(pressed: true) : null,
+              onTapUp: _enabled ? (_) => _setPressed(pressed: false) : null,
+              onTapCancel: _enabled ? () => _setPressed(pressed: false) : null,
+              onTap: widget.onPressed,
+              onLongPress: repeats ? _startRepeating : null,
+              child: ExcludeSemantics(
+                excluding: label != null,
+                child: widget.builder(context, (
+                  pressed: _pressed,
+                  focused: _focused && _enabled,
+                  enabled: _enabled,
+                )),
+              ),
             ),
           ),
         ),

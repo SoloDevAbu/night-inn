@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:night_inn/design/night_palette.dart';
+import 'package:night_inn/design/pixel_snap.dart';
 
 /// The text styles of the app: chunky Jersey 10 for short text, and VT323 for
 /// anything longer.
@@ -65,13 +66,15 @@ class PixelText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: style.resolve(color),
-      textScaler: style.scalerOf(context),
-      textAlign: textAlign,
-      maxLines: maxLines,
-      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    return PixelTextSnap(
+      child: Text(
+        text,
+        style: style.resolve(color),
+        textScaler: style.scalerOf(context),
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+      ),
     );
   }
 }
