@@ -32,7 +32,6 @@ final List<RouteBase> featureRoutes = [
   nightRoute,
   bedtimesRoute,
   morningRoute(morningParts),
-  morningRoute,
   buildRoute,
   progressRoute,
 ];

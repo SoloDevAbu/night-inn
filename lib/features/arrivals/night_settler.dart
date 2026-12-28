@@ -72,12 +72,14 @@ class NightSettler extends Notifier<Settling> {
     // What happened while the app was not running counts as well.
     await ref.read(nightBlockingProvider.notifier).sync();
     if (!ref.mounted) return;
-    // Or it would only repeat its last error.
-    if (ref.read(guestCatalogProvider.exist) &&
-        ref.read(guestCatalogProvider).hasError) {
-      ref.invalidate(guestCatalogProvider);
+    final GuestCatalog catalog;
+    try {
+      catalog = await ref.read(guestCatalogProvider.future);
+    } on Object {
+      // Or the next try would only get the same error again.
+      if (ref.mounted) ref.invalidate(guestCatalogProvider);
+      rethrow;
     }
-    final catalog = await ref.read(guestCatalogProvider.future);
 
     while (ref.mounted) {
       final night = await _nextReady();
