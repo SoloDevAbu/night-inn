@@ -313,6 +313,27 @@ class RingingTest {
         assertTrue(shadowOf(refused).isStoppedBySelf)
         assertEquals(AlarmPhase.RINGING, center.state.value.phase)
         assertEquals(1, alarms.scheduledAlarms.size)
+
+        // Nothing else would remove the notification that stands in for the service.
+        val notifications = app.getSystemService(NotificationManager::class.java)
+        assertEquals(AlarmNotification.ID, notifications.activeNotifications.single().id)
+        center.stop()
+        assertTrue(notifications.activeNotifications.isEmpty())
+
+        // A refusal that comes after the end shows nothing.
+        service.startCommand(0, 2)
+        assertTrue(notifications.activeNotifications.isEmpty())
+    }
+
+    @Test
+    fun `keeps playing when Android refuses the service later`() {
+        ring()
+        val playing = service.get()
+        shadowOf(playing).setThrowInStartForeground(IllegalStateException("Not now"))
+        service.startCommand(0, 2)
+        assertFalse(shadowOf(playing).isStoppedBySelf)
+        center.stop()
+        assertTrue(shadowOf(playing).isStoppedBySelf)
     }
 
     @Test

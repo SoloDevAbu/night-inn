@@ -1,6 +1,7 @@
 package com.solodevabu.ni_alarm
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class AlarmCenter private constructor(private val context: Context) {
     private val store = AlarmStore(context)
     private val alarms = context.getSystemService(AlarmManager::class.java)
+    private val notifications = context.getSystemService(NotificationManager::class.java)
     private val current = MutableStateFlow(store.load())
 
     /** Whether the last change is still only in memory. */
@@ -65,6 +67,8 @@ internal class AlarmCenter private constructor(private val context: Context) {
         // on without saving and tries again at the next change.
         if (next != before || isUnsaved) isUnsaved = !store.save(next)
         current.value = next
+        // Usually it goes with the service, but not if Android refused the service.
+        if (next.phase != AlarmPhase.RINGING) notifications.cancel(AlarmNotification.ID)
         when (next.phase) {
             AlarmPhase.NONE -> alarms.cancel(wakeUp())
             AlarmPhase.SCHEDULED,

@@ -34,9 +34,17 @@ internal class AlarmService : Service() {
         val center = AlarmCenter.of(this)
         // Android demands this after every start, even if the alarm was stopped in between.
         val state = center.state.value
-        if (!show(AlarmNotification.of(this, state))) {
-            // The alarm that backs this one up tries again.
-            stopSelf()
+        val notification = AlarmNotification.of(this, state)
+        if (!moveToFront(notification)) {
+            // Music that already plays goes on. Otherwise the alarm that backs this one up tries
+            // again, and until then the user can at least see it.
+            if (ringer == null) {
+                if (state.phase == AlarmPhase.RINGING) {
+                    getSystemService(NotificationManager::class.java)
+                        .notify(AlarmNotification.ID, notification)
+                }
+                stopSelf()
+            }
         } else if (state.phase != AlarmPhase.RINGING) {
             stopSelf()
         } else if (ringer == null) {
@@ -50,13 +58,11 @@ internal class AlarmService : Service() {
     }
 
     /** Returns false if Android refuses, which it does at some moments in the background. */
-    private fun show(notification: Notification): Boolean =
+    private fun moveToFront(notification: Notification): Boolean =
         try {
             startInFront(notification)
             true
         } catch (_: RuntimeException) {
-            getSystemService(NotificationManager::class.java)
-                .notify(AlarmNotification.ID, notification)
             false
         }
 
