@@ -6,7 +6,9 @@ import 'sheet.dart';
 /// Everything outside the rooms.
 List<Sprite> exteriorSprites() => [
   Sprite.still('roof_bedrooms', _pitchedRoof(184, 46)),
+  Sprite.still('roof_bedrooms_lights', _roofLights(184, 46, 31, _dormerWindow)),
   Sprite.still('roof_tower', _spire()),
+  Sprite.still('roof_tower_lights', _roofLights(184, 92, 60, _spireWindow)),
   Sprite.still('roof_kitchen', _leanTo()),
   Sprite.still('chimney', _chimney()),
   Sprite.still('sign', _sign()),
@@ -14,8 +16,10 @@ List<Sprite> exteriorSprites() => [
   Sprite.still('pine', _pine()),
   Sprite.still('bush', _bush()),
   Sprite.still('gravestone', _gravestone()),
-  Sprite.still('cloud', _cloud(48, 18)),
-  Sprite.still('cloud_small', _cloud(28, 11)),
+  Sprite.still('cloud', _cloud(48, 18, _nightCloud)),
+  Sprite.still('cloud_day', _cloud(48, 18, _dayCloud)),
+  Sprite.still('cloud_small', _cloud(28, 11, _nightCloud)),
+  Sprite.still('cloud_small_day', _cloud(28, 11, _dayCloud)),
   Sprite.still('moon', _moon()),
   Sprite.still('ground', _ground()),
   Sprite.still('wall_left', _wall(left: true)),
@@ -54,10 +58,8 @@ Art _pitchedRoof(int w, int h) {
     ..shape([(x - 17, 25), (x, 8), (x + 17, 25)], Tones.wine)
     ..box(x - 12, 24, 24, 17, Tones.night)
     ..box(x - 7, 25, 14, 13, Tones.darkWood)
-    ..rect(x - 5, 27, 10, 9, Ink.gold[3])
-    ..rect(x - 1, 27, 2, 9, Ink.wood[2])
-    ..rect(x - 5, 31, 10, 1, Ink.wood[2])
     ..outline(Ink.outline);
+  _dormerWindow(a);
   return a;
 }
 
@@ -80,9 +82,6 @@ Art _spire() {
     ..box(2, h - 5, w - 4, 5, Tones.darkWood)
     // A round window, and a bat on the weather vane.
     ..ball(x - 9, 52, 18, 18, Tones.darkWood)
-    ..oval(x - 7, 54, 14, 14, Ink.gold[3])
-    ..rect(x - 1, 54, 2, 14, Ink.wood[2])
-    ..rect(x - 7, 60, 14, 2, Ink.wood[2])
     ..rect(x - 1, 3, 2, 14, Ink.gold[2])
     ..rows(
       x - 7,
@@ -97,6 +96,31 @@ Art _spire() {
       {'#': Ink.night[4]},
     )
     ..outline(Ink.outline);
+  _spireWindow(a);
+  return a;
+}
+
+void _dormerWindow(Art a) {
+  final x = a.width ~/ 2;
+  a
+    ..rect(x - 5, 27, 10, 9, Ink.gold[3])
+    ..rect(x - 1, 27, 2, 9, Ink.wood[2])
+    ..rect(x - 5, 31, 10, 1, Ink.wood[2]);
+}
+
+void _spireWindow(Art a) {
+  final x = a.width ~/ 2;
+  a
+    ..oval(x - 7, 54, 14, 14, Ink.gold[3])
+    ..rect(x - 1, 54, 2, 14, Ink.wood[2])
+    ..rect(x - 7, 60, 14, 2, Ink.wood[2]);
+}
+
+/// Only the lit window of a roof, to draw over a darkened one.
+Art _roofLights(int w, int h, int windowY, void Function(Art a) window) {
+  final a = Art(w, h);
+  paintGlow(a, w ~/ 2, windowY, 15);
+  window(a);
   return a;
 }
 
@@ -204,14 +228,20 @@ Art _gravestone() => Art(20, 22)
   ..rect(0, 20, 20, 2, Ink.leaf[1])
   ..outline(Ink.outline);
 
-Art _cloud(int w, int h) =>
-    Art(w, h)
-      ..form((light: Ink.night[6], mid: Ink.night[5], dark: Ink.night[4]), (m) {
-        m
-          ..oval(0, h ~/ 3, w ~/ 2, h - h ~/ 3, 1)
-          ..oval(w ~/ 5, 0, w ~/ 2, h, 1)
-          ..oval(w ~/ 2, h ~/ 4, w ~/ 2, h - h ~/ 4, 1);
-      }, shade: 2);
+final Tone _nightCloud = tone(Ink.night, 5);
+final Tone _dayCloud = (
+  light: Ink.gray[6],
+  mid: Ink.gray[6],
+  dark: Ink.blue[5],
+);
+
+Art _cloud(int w, int h, Tone tone) => Art(w, h)
+  ..form(tone, (m) {
+    m
+      ..oval(0, h ~/ 3, w ~/ 2, h - h ~/ 3, 1)
+      ..oval(w ~/ 5, 0, w ~/ 2, h, 1)
+      ..oval(w ~/ 2, h ~/ 4, w ~/ 2, h - h ~/ 4, 1);
+  }, shade: 2);
 
 Art _moon() => Art(32, 32)
   ..ball(1, 1, 30, 30, (

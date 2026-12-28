@@ -101,6 +101,17 @@ class Sheet {
 
   Iterable<String> get spriteNames => _entries.keys;
 
+  /// Where all frames of a sprite are in [art].
+  ({int x, int y, int width, int height}) place(String name) {
+    final entry = _entries[name]!;
+    return (
+      x: entry['x']!,
+      y: entry['y']!,
+      width: entry['width']! * (entry['frames'] ?? 1),
+      height: entry['height']!,
+    );
+  }
+
   /// One sprite per line, so that a change is easy to review.
   String get json {
     final lines = [

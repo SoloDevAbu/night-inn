@@ -19,8 +19,8 @@ The inn is a side-view cutaway. A room is 160x96 pixels, which is 10x6 tiles of
 Tower, bedrooms, lobby and basement are stacked. The kitchen is right of the
 lobby and the garden right of the kitchen.
 
-Draw a room in this order: `back`, decorations, guests, `front`, damage, and
-`lights` after any darkening for the night.
+Draw a room in this order: `back`, decorations, `lights` after any darkening for
+the night, guests, `front`, damage.
 
 ### `rooms.json`
 
@@ -41,8 +41,10 @@ Draw a room in this order: `back`, decorations, guests, `front`, damage, and
 
 ### `exterior.json`
 
-Roofs sit centered on a room with their last row touching its top. `wall_left`
-and `wall_right` are the outer edges of one floor. `ground` repeats sideways.
+`roof_bedrooms` and `roof_tower` sit centered on their room with the last row
+touching its top. `roof_kitchen` starts at the kitchen's left edge, so that it
+leans on the main building. The `_lights` sprites have the size of their roof
+and hold only its lit window. Clouds come in night and `_day` colors. `wall_left` and `wall_right` are the outer edges of one floor. `ground` repeats sideways.
 
 ## Characters
 
@@ -55,5 +57,13 @@ walk left.
 | `staff.json` | `innkeeper_idle`, `_walk`, `_sleep` | 24x32 |
 | `monsters.json` | `<MonsterKind name>_idle`, `_move`, `_attack` | 48x48 |
 
-`_sleep` is for lying in bed: it is lifted so that even a small guest's face
-shows above the blanket.
+`_sleep` is for lying in bed, with closed eyes. It is lifted to the top of its
+frame, so that even a small guest shows above the blanket.
+
+To add a guest, write it into a list in `src/guests/` under its id.
+
+## `furniture.json`
+
+Decorations, named so that each can be used as a `Decoration` id. Their sizes
+are whole tiles. The pieces in `floorPieces` in `src/furniture.dart` stand with
+their last row on the floor, and those in `wallPieces` hang on the wall.

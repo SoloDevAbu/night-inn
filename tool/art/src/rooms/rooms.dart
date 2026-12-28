@@ -142,9 +142,8 @@ Art _boardedUp(Art room) {
         (x + 1, y),
         (x, y + 1),
       ],
-    ], Ink.gray[5]);
-  // A padlock where the boards cross.
-  a
+    ], Ink.gray[5])
+    // A padlock where the boards cross.
     ..form(Tones.stone, (m) {
       m
         ..oval(72, 34, 16, 18, 1)

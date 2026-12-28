@@ -89,13 +89,13 @@ class DamagePainter {
     _crack(a, walls[2]);
     // Heaps of rubble.
     for (final (x, size) in [(20, 9), (72, 11), (118, 8)]) {
-      a.form(rubble, (m) {
-        m
-          ..oval(x - size, 94 - size, size * 2, size * 2, 1)
-          ..oval(x - size * 2, 97 - size, size * 2, size * 2, 1)
-          ..oval(x, 96 - size, size * 2, size * 2, 1);
-      });
       a
+        ..form(rubble, (m) {
+          m
+            ..oval(x - size, 94 - size, size * 2, size * 2, 1)
+            ..oval(x - size * 2, 97 - size, size * 2, size * 2, 1)
+            ..oval(x, 96 - size, size * 2, size * 2, 1);
+        })
         ..rect(x - 4, 92 - size ~/ 2, 5, 3, rubble.dark)
         ..rect(x + 4, 94 - size ~/ 2, 4, 2, rubble.light);
     }
