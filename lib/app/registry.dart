@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 
@@ -21,12 +22,14 @@ final List<RouteBase> featureRoutes = [
   nightRoute,
   bedtimesRoute,
   morningRoute,
+  progressRoute,
 ];
 
 /// The buttons on the home screen, in order.
 final List<HomeAction> homeActions = [
   // One on each line.
   nightHomeAction,
+  progressHomeAction,
   settingsHomeAction,
 ];
 
