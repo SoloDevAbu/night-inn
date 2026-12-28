@@ -39,7 +39,7 @@ private const val HOUR = 3_600_000L
 class ConnectSleepHealthTest {
     private val phone = FakePhone()
     private var time = 1_000L
-    private val health = ConnectSleepHealth(phone, now = { time }, takePrivacyRequest = { false })
+    private val health = ConnectSleepHealth(phone, now = { time })
 
     private fun session(
         startMs: Long = 100 * HOUR,
@@ -71,7 +71,11 @@ class ConnectSleepHealthTest {
         assertEquals(HealthProblem.UNAVAILABLE, health.readSleep(0, 1).problem)
         assertEquals(HealthProblem.UNAVAILABLE, health.writeSleep(session()))
         assertEquals(HealthProblem.UNAVAILABLE, health.deleteAllSleep())
-        assertEquals(emptyList(), health.requestPermissions(HealthPermission.entries))
+        assertEquals(
+            HealthProblem.UNAVAILABLE,
+            health.requestPermissions(HealthPermission.entries).problem,
+        )
+        assertEquals(emptyList(), phone.asked)
         assertFalse(health.openSettings())
         assertTrue(health.openInstallPage())
         assertEquals(0, phone.clients)
@@ -87,19 +91,22 @@ class ConnectSleepHealthTest {
         phone.connect.granted = setOf(read, "android.permission.health.READ_STEPS")
         phone.onAsk = { phone.connect.granted += it }
 
-        assertEquals(listOf(HealthPermission.READ_SLEEP), health.grantedPermissions())
+        assertEquals(listOf(HealthPermission.READ_SLEEP), health.grantedPermissions().granted)
         health.requestPermissions(listOf(HealthPermission.READ_SLEEP))
         assertEquals(emptyList(), phone.asked)
         assertEquals(
             HealthPermission.entries.toList(),
-            health.requestPermissions(HealthPermission.entries),
+            health.requestPermissions(HealthPermission.entries).granted,
         )
         assertEquals(listOf(setOf(write)), phone.asked)
     }
 
     @Test
     fun `a refusal grants nothing`() = runBlocking {
-        assertEquals(emptyList(), health.requestPermissions(HealthPermission.entries))
+        assertEquals(
+            PermissionsMessage(emptyList(), problem = null),
+            health.requestPermissions(HealthPermission.entries),
+        )
         assertEquals(1, phone.asked.size)
     }
 
@@ -193,8 +200,15 @@ class ConnectSleepHealthTest {
         phone.connect.error = SecurityException()
         assertEquals(HealthProblem.PERMISSION_MISSING, health.writeSleep(session()))
         assertEquals(HealthProblem.PERMISSION_MISSING, health.readSleep(0, 1).problem)
-        assertEquals(emptyList(), health.grantedPermissions())
+        assertEquals(HealthProblem.PERMISSION_MISSING, health.grantedPermissions().problem)
         phone.connect.error = IOException()
+        assertEquals(HealthProblem.FAILED, health.grantedPermissions().problem)
+        // Nobody is asked for what may be granted already.
+        assertEquals(
+            HealthProblem.FAILED,
+            health.requestPermissions(HealthPermission.entries).problem,
+        )
+        assertEquals(emptyList(), phone.asked)
         assertEquals(HealthProblem.FAILED, health.writeSleep(session()))
         assertEquals(HealthProblem.FAILED, health.deleteAllSleep())
         // Refused by the record itself.

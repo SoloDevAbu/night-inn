@@ -62,6 +62,23 @@ class HealthSleepSession {
   );
 }
 
+sealed class HealthGrants {
+  const new();
+}
+
+final class HealthGranted extends HealthGrants {
+  const new(this.permissions);
+
+  final Set<HealthPermission> permissions;
+}
+
+/// It is not known what is granted.
+final class HealthGrantsFailed extends HealthGrants {
+  const new(this.problem);
+
+  final HealthProblem problem;
+}
+
 sealed class HealthRead {
   const new();
 }
@@ -86,16 +103,14 @@ abstract interface class SleepHealth {
   /// Opens the store page of Health Connect. Returns false if there is none.
   Future<bool> openInstallPage();
 
-  Future<Set<HealthPermission>> grantedPermissions();
+  Future<HealthGrants> grantedPermissions();
 
   /// Asks the user for what is missing of [permissions], and returns everything
   /// that is granted afterwards.
   ///
   /// After two refusals the phone stops asking and this returns at once. Offer
   /// [openSettings] then.
-  Future<Set<HealthPermission>> requestPermissions(
-    Set<HealthPermission> permissions,
-  );
+  Future<HealthGrants> requestPermissions(Set<HealthPermission> permissions);
 
   /// Opens Health Connect, where the user can change what Night Inn may do.
   /// Returns false if that is not possible.
@@ -111,8 +126,4 @@ abstract interface class SleepHealth {
   /// Deletes every night that Night Inn saved, and never the sleep of another
   /// app. Returns null when they are gone.
   Future<HealthProblem?> deleteAllSleep();
-
-  /// Whether the user asked, on the permission screen of Health Connect, what
-  /// Night Inn does with their data. True only once for each time.
-  Future<bool> takePrivacyRequest();
 }

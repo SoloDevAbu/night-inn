@@ -83,15 +83,16 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
     phone
       ..granted.clear()
       ..grantsWhenAsked = {HealthPermission.writeSleep};
-    expect(await health.grantedPermissions(), isEmpty);
+    expect(await health.grantedPermissions(), _granted({}));
     expect(await health.writeSleep(night()), HealthProblem.permissionMissing);
     expect(
       await health.requestPermissions({HealthPermission.readSleep}),
-      isEmpty,
+      _granted({}),
     );
-    expect(await health.requestPermissions({...HealthPermission.values}), {
-      HealthPermission.writeSleep,
-    });
+    expect(
+      await health.requestPermissions({...HealthPermission.values}),
+      _granted({HealthPermission.writeSleep}),
+    );
     expect(await health.openSettings(), isTrue);
     expect(await health.writeSleep(night()), isNull);
     expect(
@@ -107,6 +108,10 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
   test('says when Health Connect is missing', () async {
     phone.available = HealthAvailability.needsInstall;
     expect(await health.availability(), HealthAvailability.needsInstall);
+    expect(
+      await health.requestPermissions({...HealthPermission.values}),
+      _grantsFailed(HealthProblem.unavailable),
+    );
     expect(await health.openInstallPage(), isTrue);
     expect(await health.openSettings(), isFalse);
     expect(await health.writeSleep(night()), HealthProblem.unavailable);
@@ -117,18 +122,18 @@ void _contract(SleepHealth Function(FakeSleepHealth phone) create) {
   test('passes on an error', () async {
     phone.problem = HealthProblem.failed;
     expect(await health.writeSleep(night()), HealthProblem.failed);
+    expect(
+      await health.grantedPermissions(),
+      _grantsFailed(HealthProblem.failed),
+    );
   });
-
-  test(
-    'hears once that the user wants to know what happens to the data',
-    () async {
-      expect(await health.takePrivacyRequest(), isFalse);
-      phone.privacyRequested = true;
-      expect(await health.takePrivacyRequest(), isTrue);
-      expect(await health.takePrivacyRequest(), isFalse);
-    },
-  );
 }
+
+Matcher _granted(Set<HealthPermission> permissions) => isA<HealthGranted>()
+    .having((it) => it.permissions, 'permissions', permissions);
+
+Matcher _grantsFailed(HealthProblem problem) =>
+    isA<HealthGrantsFailed>().having((it) => it.problem, 'problem', problem);
 
 class _Host extends HealthHostApi {
   new(this._phone);
@@ -142,13 +147,23 @@ class _Host extends HealthHostApi {
   Future<bool> openInstallPage() => _phone.openInstallPage();
 
   @override
-  Future<List<HealthPermission>> grantedPermissions() async =>
-      (await _phone.grantedPermissions()).toList();
+  Future<PermissionsMessage> grantedPermissions() async =>
+      _message(await _phone.grantedPermissions());
 
   @override
-  Future<List<HealthPermission>> requestPermissions(
+  Future<PermissionsMessage> requestPermissions(
     List<HealthPermission> permissions,
-  ) async => (await _phone.requestPermissions(permissions.toSet())).toList();
+  ) async => _message(await _phone.requestPermissions(permissions.toSet()));
+
+  PermissionsMessage _message(HealthGrants grants) => switch (grants) {
+    HealthGranted(:final permissions) => PermissionsMessage(
+      granted: permissions.toList(),
+    ),
+    HealthGrantsFailed(:final problem) => PermissionsMessage(
+      granted: [],
+      problem: problem,
+    ),
+  };
 
   @override
   Future<bool> openSettings() => _phone.openSettings();
@@ -200,9 +215,6 @@ class _Host extends HealthHostApi {
 
   @override
   Future<HealthProblem?> deleteAllSleep() => _phone.deleteAllSleep();
-
-  @override
-  Future<bool> takePrivacyRequest() => _phone.takePrivacyRequest();
 
   DateTime _instant(int ms) =>
       DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);

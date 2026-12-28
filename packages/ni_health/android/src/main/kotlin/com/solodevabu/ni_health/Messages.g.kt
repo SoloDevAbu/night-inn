@@ -242,6 +242,47 @@ enum class HealthProblem(val raw: Int) {
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class PermissionsMessage (
+  val granted: List<HealthPermission>,
+  val problem: HealthProblem? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PermissionsMessage {
+      val granted = pigeonVar_list[0] as List<HealthPermission>
+      val problem = pigeonVar_list[1] as HealthProblem?
+      return PermissionsMessage(granted, problem)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      granted,
+      problem,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PermissionsMessage
+    return MessagesPigeonUtils.deepEquals(this.granted, other.granted) && MessagesPigeonUtils.deepEquals(this.problem, other.problem)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.granted)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.problem)
+    return result
+  }
+  override fun toString(): String {
+    return "PermissionsMessage(granted=$granted, problem=$problem)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class AwakeMessage (
   val startMs: Long,
   val endMs: Long
@@ -403,15 +444,20 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AwakeMessage.fromList(it)
+          PermissionsMessage.fromList(it)
         }
       }
       133.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SessionMessage.fromList(it)
+          AwakeMessage.fromList(it)
         }
       }
       134.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SessionMessage.fromList(it)
+        }
+      }
+      135.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           ReadMessage.fromList(it)
         }
@@ -433,16 +479,20 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is AwakeMessage -> {
+      is PermissionsMessage -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is SessionMessage -> {
+      is AwakeMessage -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is ReadMessage -> {
+      is SessionMessage -> {
         stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is ReadMessage -> {
+        stream.write(135)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -455,13 +505,12 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 interface HealthHostApi {
   suspend fun availability(): HealthAvailability
   suspend fun openInstallPage(): Boolean
-  suspend fun grantedPermissions(): List<HealthPermission>
-  suspend fun requestPermissions(permissions: List<HealthPermission>): List<HealthPermission>
+  suspend fun grantedPermissions(): PermissionsMessage
+  suspend fun requestPermissions(permissions: List<HealthPermission>): PermissionsMessage
   suspend fun openSettings(): Boolean
   suspend fun readSleep(fromMs: Long, toMs: Long): ReadMessage
   suspend fun writeSleep(session: SessionMessage): HealthProblem?
   suspend fun deleteAllSleep(): HealthProblem?
-  fun takePrivacyRequest(): Boolean
 
   companion object {
     /** The codec used by HealthHostApi. */
@@ -610,21 +659,6 @@ interface HealthHostApi {
               }
               reply.reply(wrapped)
             }
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_health.HealthHostApi.takePrivacyRequest$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.takePrivacyRequest())
-            } catch (exception: Throwable) {
-              MessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

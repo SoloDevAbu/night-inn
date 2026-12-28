@@ -30,6 +30,13 @@ enum HealthProblem {
   failed,
 }
 
+class PermissionsMessage {
+  const new({required this.granted, this.problem});
+
+  final List<HealthPermission> granted;
+  final HealthProblem? problem;
+}
+
 class AwakeMessage {
   const new({required this.startMs, required this.endMs});
 
@@ -73,10 +80,10 @@ abstract class HealthHostApi {
   bool openInstallPage();
 
   @async
-  List<HealthPermission> grantedPermissions();
+  PermissionsMessage grantedPermissions();
 
   @async
-  List<HealthPermission> requestPermissions(List<HealthPermission> permissions);
+  PermissionsMessage requestPermissions(List<HealthPermission> permissions);
 
   @async
   bool openSettings();
@@ -89,6 +96,4 @@ abstract class HealthHostApi {
 
   @async
   HealthProblem? deleteAllSleep();
-
-  bool takePrivacyRequest();
 }

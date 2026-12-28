@@ -42,6 +42,6 @@ final List<SettingsItem> settingsItems = [
 final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   firstInnProvider,
-  healthPrivacyRequestProvider,
+  healthConsentProvider,
   nightSavingProvider,
 ];

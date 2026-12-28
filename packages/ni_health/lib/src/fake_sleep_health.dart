@@ -9,14 +9,14 @@ class FakeSleepHealth implements SleepHealth {
   /// What the user agrees to when asked.
   Set<HealthPermission> grantsWhenAsked = {...HealthPermission.values};
 
-  /// Set when the user asks Health Connect what Night Inn does with the data.
-  bool privacyRequested = false;
-
   /// How often the settings of Health Connect were opened.
   int settingsOpened = 0;
 
-  /// Set to make every read and write fail for this reason.
+  /// Set to make everything fail for this reason.
   HealthProblem? problem;
+
+  /// Set to make only reading fail for this reason.
+  HealthProblem? readProblem;
 
   /// Runs before each write. Return a problem to refuse that session.
   Future<HealthProblem?> Function(HealthSleepSession session)? beforeWrite;
@@ -39,16 +39,25 @@ class FakeSleepHealth implements SleepHealth {
       available != HealthAvailability.unsupported;
 
   @override
-  Future<Set<HealthPermission>> grantedPermissions() async => {...granted};
+  Future<HealthGrants> grantedPermissions() async => _grants();
 
   @override
-  Future<Set<HealthPermission>> requestPermissions(
+  Future<HealthGrants> requestPermissions(
     Set<HealthPermission> permissions,
   ) async {
-    if (available == HealthAvailability.available) {
-      granted.addAll(permissions.intersection(grantsWhenAsked));
+    if (_grants() case final HealthGrantsFailed failed) return failed;
+    granted.addAll(permissions.intersection(grantsWhenAsked));
+    return _grants();
+  }
+
+  HealthGrants _grants() {
+    if (available != HealthAvailability.available) {
+      return const HealthGrantsFailed(HealthProblem.unavailable);
     }
-    return {...granted};
+    return switch (problem) {
+      null => HealthGranted({...granted}),
+      final problem => HealthGrantsFailed(problem),
+    };
   }
 
   @override
@@ -60,7 +69,8 @@ class FakeSleepHealth implements SleepHealth {
 
   @override
   Future<HealthRead> readSleep(DateTime from, DateTime to) async {
-    if (_problemFor(HealthPermission.readSleep) case final problem?) {
+    if (_problemFor(HealthPermission.readSleep) ?? readProblem
+        case final problem?) {
       return HealthReadFailed(problem);
     }
     return HealthSleep(
@@ -98,12 +108,5 @@ class FakeSleepHealth implements SleepHealth {
     }
     sessions.removeWhere((session) => session.fromNightInn);
     return null;
-  }
-
-  @override
-  Future<bool> takePrivacyRequest() async {
-    final requested = privacyRequested;
-    privacyRequested = false;
-    return requested;
   }
 }

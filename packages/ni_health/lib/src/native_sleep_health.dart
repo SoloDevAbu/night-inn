@@ -14,13 +14,13 @@ class NativeSleepHealth implements SleepHealth {
   Future<bool> openInstallPage() => _host.openInstallPage();
 
   @override
-  Future<Set<HealthPermission>> grantedPermissions() async =>
-      (await _host.grantedPermissions()).toSet();
+  Future<HealthGrants> grantedPermissions() async =>
+      _grants(await _host.grantedPermissions());
 
   @override
-  Future<Set<HealthPermission>> requestPermissions(
+  Future<HealthGrants> requestPermissions(
     Set<HealthPermission> permissions,
-  ) async => (await _host.requestPermissions(permissions.toList())).toSet();
+  ) async => _grants(await _host.requestPermissions(permissions.toList()));
 
   @override
   Future<bool> openSettings() => _host.openSettings();
@@ -72,8 +72,10 @@ class NativeSleepHealth implements SleepHealth {
   @override
   Future<HealthProblem?> deleteAllSleep() => _host.deleteAllSleep();
 
-  @override
-  Future<bool> takePrivacyRequest() => _host.takePrivacyRequest();
+  HealthGrants _grants(PermissionsMessage message) => switch (message.problem) {
+    null => HealthGranted(message.granted.toSet()),
+    final problem => HealthGrantsFailed(problem),
+  };
 
   DateTime _instant(int ms) =>
       DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);

@@ -20,7 +20,14 @@ void main() {
     final end = DateTime.now().toUtc().subtract(const Duration(hours: 1));
     final start = end.subtract(const Duration(hours: 8));
 
-    expect(await health.grantedPermissions(), isEmpty);
+    expect(await health.grantedPermissions(), switch (expected) {
+      HealthProblem.unavailable => isA<HealthGrantsFailed>(),
+      _ => isA<HealthGranted>().having(
+        (it) => it.permissions,
+        'permissions',
+        isEmpty,
+      ),
+    });
     expect(
       await health.writeSleep(
         HealthSleepSession(id: 'emulator-night', start: start, end: end),
@@ -32,6 +39,5 @@ void main() {
       await health.readSleep(start, end),
       isA<HealthReadFailed>().having((it) => it.problem, 'problem', expected),
     );
-    expect(await health.takePrivacyRequest(), isFalse);
   });
 }

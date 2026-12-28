@@ -30,7 +30,7 @@ void main() {
     now: () => noon,
     routes: _routes,
     preferences: preferences,
-    startup: [healthPrivacyRequestProvider, nightSavingProvider],
+    startup: [healthConsentProvider, nightSavingProvider],
   );
 
   Future<void> open(
@@ -158,6 +158,35 @@ void main() {
     health.granted.clear();
     await comeBack(tester);
     expect(isOn(tester, HealthStrings.saveNights), isFalse);
+    expect(container.read(saveNightsProvider), isFalse);
+
+    health.granted.addAll(HealthPermission.values);
+    await comeBack(tester);
+    expect(isOn(tester, HealthStrings.saveNights), isFalse);
+  });
+
+  testWidgets('says when Health Connect does not answer', (tester) async {
+    final container = await create(preferences: {'health.save_nights': true});
+    final health = healthOf(container)
+      ..granted.add(HealthPermission.writeSleep)
+      ..problem = HealthProblem.failed;
+    await open(tester, container);
+    expect(find.text(HealthStrings.statusFailed), findsOneWidget);
+    expect(find.byType(PixelSwitchRow), findsNothing);
+
+    health.problem = null;
+    await tap(tester, HealthStrings.tryAgain);
+    expect(isOn(tester, HealthStrings.saveNights), isTrue);
+
+    // Also when it fails between looking and asking.
+    health.problem = HealthProblem.failed;
+    await tester.tap(find.text(HealthStrings.showOthers));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(HealthStrings.refused), findsNothing);
+    expect(container.read(showOtherSleepProvider), isFalse);
+    expect(find.text(HealthStrings.statusFailed), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('leads to the store, and goes on after installing', (
@@ -192,11 +221,11 @@ void main() {
     );
     final health = healthOf(container)
       ..granted.add(HealthPermission.readSleep)
-      ..problem = HealthProblem.failed;
+      ..readProblem = HealthProblem.failed;
     await open(tester, container);
     expect(find.text(HealthStrings.othersFailed), findsOneWidget);
 
-    health.problem = null;
+    health.readProblem = null;
     await tap(tester, HealthStrings.tryAgain);
     expect(find.text(HealthStrings.othersNone), findsOneWidget);
   });
@@ -233,28 +262,13 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('explains itself when Health Connect asks, but once', (
-    tester,
-  ) async {
-    final container = await create();
-    healthOf(container).privacyRequested = true;
-    await open(tester, container, location: '/settings');
-    await comeBack(tester);
-    expect(find.text('What Night Inn writes'), findsOneWidget);
+  testWidgets('explains what happens to the data', (tester) async {
+    await open(tester, await create());
+    await tap(tester, HealthStrings.privacy);
     await expectLater(
       find.byType(WidgetsApp),
       matchesGoldenFile('goldens/health_privacy.png'),
     );
-
-    await tester.tap(find.bySemanticsLabel('Back'));
-    await tester.pumpAndSettle();
-    await comeBack(tester);
-    expect(find.text(HealthStrings.intro), findsOneWidget);
-
-    // Also while the app is already running.
-    healthOf(container).privacyRequested = true;
-    await comeBack(tester);
-    expect(find.text('What Night Inn writes'), findsOneWidget);
   });
 
   testWidgets('fits a small phone with text at twice the size', (tester) async {

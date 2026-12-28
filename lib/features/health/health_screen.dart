@@ -18,7 +18,7 @@ class HealthScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(healthStatusProvider);
     final canRead =
-        status.value?.granted.contains(HealthPermission.readSleep) ?? false;
+        status.value?.granted?.contains(HealthPermission.readSleep) ?? false;
     return PixelScreen(
       title: HealthStrings.title,
       child: ListView(
@@ -31,14 +31,29 @@ class HealthScreen extends ConsumerWidget {
                 const PixelText(HealthStrings.intro),
                 const SizedBox(height: PixelMetrics.gap),
                 switch (status) {
-                  AsyncValue(:final value?) => switch (value.availability) {
-                    HealthAvailability.available => _Choices(value.granted),
-                    HealthAvailability.needsInstall => const _Install(),
-                    HealthAvailability.unsupported => const PixelText(
-                      HealthStrings.unsupported,
+                  AsyncValue(
+                    value: (
+                      availability: HealthAvailability.available,
+                      :final granted?,
                     ),
-                  },
-                  AsyncError() => _Message(
+                  ) =>
+                    _Choices(granted),
+                  AsyncValue(
+                    value: (
+                      availability: HealthAvailability.needsInstall,
+                      granted: _,
+                    ),
+                  ) =>
+                    const _Install(),
+                  AsyncValue(
+                    value: (
+                      availability: HealthAvailability.unsupported,
+                      granted: _,
+                    ),
+                  ) =>
+                    const PixelText(HealthStrings.unsupported),
+                  // It did not say what is allowed, or failed altogether.
+                  AsyncValue(hasValue: true) || AsyncError() => _Message(
                     text: HealthStrings.statusFailed,
                     action: HealthStrings.tryAgain,
                     onAction: () => ref.invalidate(healthStatusProvider),
@@ -111,7 +126,8 @@ class _Choices extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Off as well when the user has taken the permission back.
+    // The choice itself is turned off when its permission is gone, but that
+    // takes a moment.
     Widget choice(
       String title,
       String detail,
@@ -162,12 +178,17 @@ class _Choices extends ConsumerWidget {
     // Read now, because this screen may be gone when the user has answered.
     final choice = ref.read(setting.notifier);
     final health = ref.read(sleepHealthProvider);
-    final nowGranted = await health.requestPermissions({permission});
-    final isAllowed = nowGranted.contains(permission);
+    final grants = await health.requestPermissions({permission});
+    final isAllowed =
+        grants is HealthGranted && grants.permissions.contains(permission);
     if (isAllowed) await choice.set(true);
     if (!context.mounted) return;
     ref.invalidate(healthStatusProvider);
     if (isAllowed) return;
+    if (grants is HealthGrantsFailed) {
+      showPixelToast(context, HealthStrings.statusFailed);
+      return;
+    }
 
     // The phone stops asking after two refusals, so show another way.
     final open = await showPixelConfirm(

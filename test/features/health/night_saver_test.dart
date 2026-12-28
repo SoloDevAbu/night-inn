@@ -7,6 +7,7 @@ import 'package:ni_health/ni_health.dart';
 import 'package:ni_health/ni_health_fake.dart';
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/features/health/health_settings.dart';
+import 'package:night_inn/features/health/health_status.dart';
 import 'package:night_inn/features/health/night_saver.dart';
 
 import '../../support/app_harness.dart';
@@ -22,7 +23,7 @@ void main() {
     final container = await createTestContainer(
       now: () => noon,
       preferences: {'health.save_nights': on, ...preferences},
-      startup: [nightSavingProvider],
+      startup: [healthConsentProvider, nightSavingProvider],
     );
     healthOf(container).granted.addAll(HealthPermission.values);
     await container.read(firstInnProvider.future);
@@ -84,16 +85,46 @@ void main() {
 
   test('tries again when the user comes back', () async {
     final container = await start();
-    final health = healthOf(container)..granted.clear();
+    final health = healthOf(container)..problem = HealthProblem.failed;
     await settle(container, await addNight(container));
     await wait();
     expect(health.sessions, isEmpty);
     expect(container.read(savedNightIdsProvider), isEmpty);
 
-    health.granted.addAll(HealthPermission.values);
+    health.problem = null;
     comeBack();
     await wait();
     expect(idsIn(container), ['night-2026-06-01']);
+  });
+
+  test('a permission that was taken back turns saving off for good', () async {
+    final container = await start();
+    final health = healthOf(container)..granted.clear();
+    comeBack();
+    await wait();
+    expect(container.read(saveNightsProvider), isFalse);
+
+    // Such as to show the sleep of other apps.
+    health.granted.addAll(HealthPermission.values);
+    await settle(container, await addNight(container));
+    comeBack();
+    await wait();
+    expect(health.sessions, isEmpty);
+  });
+
+  test('an answer that never came turns nothing off', () async {
+    final container = await start();
+    final health = healthOf(container)
+      ..granted.clear()
+      ..problem = HealthProblem.failed;
+    comeBack();
+    await wait();
+    health
+      ..problem = null
+      ..available = HealthAvailability.needsInstall;
+    comeBack();
+    await wait();
+    expect(container.read(saveNightsProvider), isTrue);
   });
 
   test('one night that fails does not hold up the others', () async {

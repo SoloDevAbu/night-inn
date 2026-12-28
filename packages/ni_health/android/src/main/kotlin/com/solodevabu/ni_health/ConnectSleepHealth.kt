@@ -17,7 +17,6 @@ import androidx.health.connect.client.permission.HealthPermission as ConnectPerm
 internal class ConnectSleepHealth(
     private val phone: HealthPhone,
     private val now: () -> Long,
-    private val takePrivacyRequest: () -> Boolean,
 ) : HealthHostApi {
     override suspend fun availability() = when (phone.sdkStatus()) {
         HealthConnectClient.SDK_AVAILABLE -> HealthAvailability.AVAILABLE
@@ -32,19 +31,23 @@ internal class ConnectSleepHealth(
     override suspend fun openSettings() =
         availability() == HealthAvailability.AVAILABLE && phone.openSettings()
 
-    override suspend fun grantedPermissions(): List<HealthPermission> {
-        var granted = emptySet<String>()
-        // If Health Connect does not answer, nothing can be read or written either.
-        attempt { granted = it.permissionController.getGrantedPermissions() }
-        return HealthPermission.entries.filter { it.connectName in granted }
+    override suspend fun grantedPermissions(): PermissionsMessage {
+        var names = emptySet<String>()
+        val problem = attempt { names = it.permissionController.getGrantedPermissions() }
+        return PermissionsMessage(
+            HealthPermission.entries.filter { it.connectName in names },
+            problem,
+        )
     }
 
     override suspend fun requestPermissions(
         permissions: List<HealthPermission>,
-    ): List<HealthPermission> {
-        if (availability() != HealthAvailability.AVAILABLE) return emptyList()
-        val missing = permissions - grantedPermissions().toSet()
-        if (missing.isNotEmpty()) phone.ask(missing.map { it.connectName }.toSet())
+    ): PermissionsMessage {
+        val before = grantedPermissions()
+        if (before.problem != null) return before
+        val missing = permissions - before.granted.toSet()
+        if (missing.isEmpty()) return before
+        phone.ask(missing.map { it.connectName }.toSet())
         return grantedPermissions()
     }
 
@@ -83,8 +86,6 @@ internal class ConnectSleepHealth(
         // Health Connect only lets an app delete its own data.
         client.deleteRecords(SleepSessionRecord::class, TimeRangeFilter.after(Instant.EPOCH))
     }
-
-    override fun takePrivacyRequest() = takePrivacyRequest.invoke()
 
     /** Runs [action] and returns what went wrong, or null. */
     private suspend fun attempt(action: suspend (HealthConnectClient) -> Unit): HealthProblem? {

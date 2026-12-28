@@ -35,7 +35,8 @@ abstract final class HealthStrings {
   static const deleteTitle = 'Delete saved nights?';
   static const deleteMessage =
       'All nights that Night Inn saved will be gone from Health Connect. Your '
-      'inn keeps its nights, and other apps keep their sleep.';
+      'inn keeps its nights, and other apps keep their sleep. Night Inn does '
+      'not save these nights again.';
   static const deleteConfirm = 'Delete';
   static const deleted = 'The nights are gone from Health Connect.';
   static const deleteFailed = 'That did not work. Please try again.';
