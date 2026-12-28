@@ -87,6 +87,9 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 - Never pass audio, transcripts, or the names of blocked or installed apps to
   Supabase, PostHog, Sentry, RevenueCat or a log.
 - Analytics uses a fixed list of event names and fields. Free text is banned.
+  A feature calls `ref.read(telemetryProvider).track(...)` with an event from
+  `lib/data/telemetry/analytics_event.dart`. Nothing else may use PostHog or
+  Sentry. Uncaught errors are reported by themselves, without their message.
 - The morning story request holds sleep stats only.
 - Every Supabase table has row level security and tests for access that must be
   denied. The service role key exists only inside Edge Functions.

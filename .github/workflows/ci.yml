@@ -158,10 +158,16 @@ jobs:
             flutter test integration_test -d emulator-5554
             tool/plugin_device_tests.sh connectedDebugAndroidTest
 
+  supabase:
+    name: Supabase
+    needs: changes
+    if: needs.changes.outputs.supabase == 'true'
+    uses: ./.github/workflows/supabase.yml
+
   # The one required check. Skipped jobs are fine; failed or cancelled are not.
   ci-ok:
     name: CI OK
-    needs: [changes, analyze, test, android, emulator]
+    needs: [changes, analyze, test, android, emulator, supabase]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
