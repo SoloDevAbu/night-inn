@@ -27,7 +27,25 @@
     "email": {
       "enable_confirmations": true,
       "secure_password_change": true,
-      "max_frequency": "1m"
+      "max_frequency": "1m",
+      "otp_length": 6,
+      "otp_expiry": 3600,
+      // The app asks for a code, so no email holds a link. Which one is sent
+      // depends on whether the address and the user are new.
+      "template": {
+        "confirmation": {
+          "subject": "Your Night Inn code",
+          "content_path": "./supabase/templates/code.html"
+        },
+        "magic_link": {
+          "subject": "Your Night Inn code",
+          "content_path": "./supabase/templates/code.html"
+        },
+        "email_change": {
+          "subject": "Your Night Inn code",
+          "content_path": "./supabase/templates/code.html"
+        }
+      }
     }
   }
 }

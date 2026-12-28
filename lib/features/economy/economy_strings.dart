@@ -102,6 +102,7 @@ abstract final class EconomyStrings {
     CoinReason.upgrade => 'Upgrade',
     CoinReason.area => 'New area',
     CoinReason.decoration => 'Decoration',
+    CoinReason.restored => 'Brought back',
   };
   static String amount(int amount) => amount > 0 ? '+$amount' : '$amount';
 

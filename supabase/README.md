@@ -99,6 +99,18 @@ Each user gets at most 3 AI stories per day.
 user and for all users together. Always set both: anyone can get a new user for
 free. When it returns false, fall back to something that costs nothing.
 
+## Signing in
+
+Everyone starts as an anonymous user. An email is confirmed with a code of six
+digits that is typed into the app, so no link has to open it. That is why all
+three email templates in `config.jsonc` show the code and hold no link. Adding a
+new email keeps the user's id. An email that has an account signs in to it, and
+the app deletes the anonymous user that is left over.
+
+`lib/data/remote/` holds the app's side. An account has one phone at a time:
+signing in on another one ends all other sessions. A token outlives its session
+by up to an hour, so `inns` and `saves` also check that the session still exists.
+
 ## What the app must take care of
 
 - `saves.payload` is not checked. Build it from named fields, and test that no

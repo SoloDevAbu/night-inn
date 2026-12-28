@@ -10,6 +10,9 @@ create function pg_temp.sign_up(variadic names text[]) returns void
 language sql as $$
   insert into auth.users (id, is_anonymous)
   select pg_temp.id(name), true from unnest(names) as name;
+  -- One phone each. The session has the id of its user.
+  insert into auth.sessions (id, user_id)
+  select pg_temp.id(name), pg_temp.id(name) from unnest(names) as name;
 $$;
 
 -- From here on, act as this user, the way the Data API does it.
@@ -17,7 +20,7 @@ create function pg_temp.sign_in(name text) returns void
 language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object(
-    'sub', pg_temp.id(name), 'role', 'authenticated', 'is_anonymous', true
+    'sub', pg_temp.id(name), 'session_id', pg_temp.id(name), 'role', 'authenticated', 'is_anonymous', true
   )::text, true);
   perform set_config('role', 'authenticated', true);
 end;

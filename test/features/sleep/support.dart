@@ -28,7 +28,7 @@ final sleepRoutes = [
   GoRoute(
     path: '/',
     builder: (_, _) => const SizedBox(key: Key('home')),
-    routes: [nightRoute, bedtimesRoute, morningRoute],
+    routes: [nightRoute, bedtimesRoute, morningRoute(const [])],
   ),
 ];
 

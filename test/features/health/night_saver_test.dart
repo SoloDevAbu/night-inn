@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_health/ni_health.dart';
 import 'package:ni_health/ni_health_fake.dart';
 import 'package:night_inn/app/first_inn.dart';
+import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/health/health_settings.dart';
 import 'package:night_inn/features/health/health_status.dart';
 import 'package:night_inn/features/health/night_saver.dart';
@@ -18,12 +19,17 @@ void main() {
 
   Future<ProviderContainer> start({
     bool on = true,
+    bool settles = false,
     Map<String, Object> preferences = const {},
   }) async {
     final container = await createTestContainer(
       now: () => noon,
       preferences: {'health.save_nights': on, ...preferences},
-      startup: [healthConsentProvider, nightSavingProvider],
+      startup: [
+        healthConsentProvider,
+        nightSavingProvider,
+        if (settles) nightSettlerProvider,
+      ],
     );
     healthOf(container).granted.addAll(HealthPermission.values);
     await container.read(firstInnProvider.future);
@@ -62,6 +68,13 @@ void main() {
     container.invalidate(nightSavingProvider);
     await wait();
     expect(health.sessions, isEmpty);
+  });
+
+  test('writes a night that the app itself settles', () async {
+    final container = await start(settles: true);
+    final night = await addNight(container);
+    await wait();
+    expect(healthOf(container).sessions.single.id, night.id);
   });
 
   test('writes nothing until the user turns it on', () async {
