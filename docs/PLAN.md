@@ -57,7 +57,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2C-5 Good nights pay off | next | |
 | 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
 | 2D-2 Sign-in and sync | next | |
-| 2D-3 Morning story function | next | |
+| 2D-3 Morning story function | done | [#27](https://github.com/SoloDevAbu/night-inn/pull/27) |
 | 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | next | |
