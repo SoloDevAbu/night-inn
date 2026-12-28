@@ -1,0 +1,478 @@
+{
+  "guests": [
+    {
+      "id": "barnaby_sheet",
+      "name": "Barnaby Sheet",
+      "rarity": "common",
+      "look": "A small ghost under a bedsheet with mismatched patches",
+      "story": "Barnaby bought his sheet second hand and it came with somebody else's laundry. He has been trying to return the socks ever since."
+    },
+    {
+      "id": "mothilda",
+      "name": "Mothilda",
+      "rarity": "common",
+      "look": "A fluffy gray moth in a red knitted scarf",
+      "story": "Mothilda knits scarves all day and eats them all evening. She calls it a balanced lifestyle."
+    },
+    {
+      "id": "count_snoozula",
+      "name": "Count Snoozula",
+      "rarity": "common",
+      "look": "A sleepy vampire in striped pajamas and a short cape",
+      "story": "After three hundred years on the night shift, the Count now goes to bed at bedtime. The cape doubles as a blanket."
+    },
+    {
+      "id": "sir_rustleby",
+      "name": "Sir Rustleby",
+      "rarity": "common",
+      "look": "A suit of armor wearing bunny slippers",
+      "story": "Nobody is inside the armor, not even Sir Rustleby. He wears slippers so that he will not wake the floor below."
+    },
+    {
+      "id": "wick",
+      "name": "Wick",
+      "rarity": "common",
+      "look": "A stubby candle with a tiny face and boots of melted wax",
+      "story": "Wick is afraid of the dark, which is awkward at bedtime. He sleeps with himself on."
+    },
+    {
+      "id": "mabel_bones",
+      "name": "Mabel Bones",
+      "rarity": "common",
+      "look": "A skeleton in hair curlers and a pink dressing gown",
+      "story": "Mabel drinks a glass of warm milk every night. It goes straight to her bones, and then straight to the carpet."
+    },
+    {
+      "id": "tuft",
+      "name": "Tuft",
+      "rarity": "common",
+      "look": "A round gray dust bunny with long ears",
+      "story": "Tuft was born under the bed in room four and considers the broom a personal enemy. Please sweep around him."
+    },
+    {
+      "id": "gus_gloom",
+      "name": "Gus Gloom",
+      "rarity": "common",
+      "look": "A small rain cloud carrying a suitcase",
+      "story": "Gus only rains when he is happy, so he pours through every breakfast. Reception keeps a bucket with his name on it."
+    },
+    {
+      "id": "old_creak",
+      "name": "Old Creak",
+      "rarity": "common",
+      "look": "A walking floorboard with two knots for eyes",
+      "story": "Creak is a floorboard on holiday. He came to listen to the other floorboards and gives them marks out of ten."
+    },
+    {
+      "id": "nettie_web",
+      "name": "Nettie Web",
+      "rarity": "common",
+      "look": "A spider with reading glasses and eight striped socks",
+      "story": "Nettie spins one page of her novel every night. It is a thriller about a window that somebody left open."
+    },
+    {
+      "id": "wrapsody",
+      "name": "Wrapsody",
+      "rarity": "common",
+      "look": "A mummy in headphones with a loose bandage trailing behind",
+      "story": "She is wrapped in forty meters of bandage and one very long song. If you find a loose end, please do not pull it."
+    },
+    {
+      "id": "dozer",
+      "name": "Dozer",
+      "rarity": "common",
+      "look": "A stout badger in a blue nightcap",
+      "story": "Dozer can dig a tunnel through a mattress without waking up. We now charge him by the mattress."
+    },
+    {
+      "id": "dot_dreadful",
+      "name": "Dot Dreadful",
+      "rarity": "common",
+      "look": "A round ladybug in a pointed witch hat",
+      "story": "Dot practices being scary in front of the mirror every evening. So far the mirror is winning."
+    },
+    {
+      "id": "beauregard_boo",
+      "name": "Beauregard Boo",
+      "rarity": "common",
+      "look": "A plump ghost with a bow tie and a monocle",
+      "story": "Beauregard only says boo after a formal introduction. Most people have gone to bed by then."
+    },
+    {
+      "id": "squeakley",
+      "name": "Squeakley",
+      "rarity": "common",
+      "look": "A mouse in a red bellhop cap, under a pile of bags",
+      "story": "Squeakley carries everybody's bags, whether they are leaving or not. If you miss your shoes, try the attic."
+    },
+    {
+      "id": "puddle",
+      "name": "Puddle",
+      "rarity": "common",
+      "look": "A small blue slime with a rubber duck on its head",
+      "story": "Puddle checked in for one night and soaked into the rug. The duck handles all complaints."
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "rarity": "common",
+      "look": "An owl with a bow tie and a thick book under one wing",
+      "story": "Ledger works nights, so he books his room for the day. He asks for a wake-up call at dusk and signs in very neat ink."
+    },
+    {
+      "id": "crumb",
+      "name": "Crumb",
+      "rarity": "common",
+      "area": "kitchen",
+      "look": "A slice of toast with a burnt smile",
+      "story": "Crumb was burnt in 1962 and has been a warm presence in the kitchen ever since. He smells wonderful at six in the morning."
+    },
+    {
+      "id": "aunt_kettle",
+      "name": "Aunt Kettle",
+      "rarity": "common",
+      "area": "kitchen",
+      "look": "A round copper kettle in a lace shawl",
+      "story": "Aunt Kettle whistles when she has gossip. Keep her on a low heat if you want to get any sleep."
+    },
+    {
+      "id": "sprout",
+      "name": "Sprout",
+      "rarity": "common",
+      "area": "garden",
+      "look": "A turnip with leafy hair and tiny boots",
+      "story": "Sprout pulls himself up every evening and plants himself again before dawn. The other turnips know nothing."
+    },
+    {
+      "id": "mr_slowcombe",
+      "name": "Mr. Slowcombe",
+      "rarity": "common",
+      "area": "garden",
+      "look": "A snail with a tiny house for a shell",
+      "story": "He brings his own room and only rents the parking space. He booked for Tuesday, but did not say which one."
+    },
+    {
+      "id": "gnorman",
+      "name": "Gnorman",
+      "rarity": "common",
+      "area": "garden",
+      "look": "A garden gnome in a red hat with a fishing rod",
+      "story": "Gnorman has fished in the same puddle for ninety years. One day, he says, it will have to become a pond."
+    },
+    {
+      "id": "flapjack",
+      "name": "Flapjack",
+      "rarity": "common",
+      "area": "tower",
+      "look": "A bat in a purple sleep mask, wrapped in his wings",
+      "story": "Flapjack hangs from the tower beam and asks for his pillow on the ceiling. Room service is still thinking about it."
+    },
+    {
+      "id": "morris_mold",
+      "name": "Morris Mold",
+      "rarity": "common",
+      "area": "basement",
+      "look": "A round green blob of mold with a curly mustache",
+      "story": "Morris grew up in our basement, mostly on the north wall. He says he is a real fun guy, then waits for you to laugh."
+    },
+    {
+      "id": "madame_whisp",
+      "name": "Madame Whisp",
+      "rarity": "uncommon",
+      "look": "A veiled ghost holding a glowing crystal ball",
+      "story": "Madame Whisp has seen your future. You are asleep in it, and she would like you to get on with it."
+    },
+    {
+      "id": "professor_yawn",
+      "name": "Professor Yawn",
+      "rarity": "uncommon",
+      "look": "A green goblin in huge glasses and a black gown",
+      "story": "The professor gives a famous lecture on the science of yawning. Nobody has ever heard how it ends."
+    },
+    {
+      "id": "tilda_tock",
+      "name": "Tilda Tock",
+      "rarity": "uncommon",
+      "look": "A grandfather clock with legs and an apron",
+      "story": "Tilda runs four minutes late and blames the sun for being early. She only strikes when she is cross."
+    },
+    {
+      "id": "captain_driftwood",
+      "name": "Captain Driftwood",
+      "rarity": "uncommon",
+      "look": "A ghost pirate with a barnacled hat and an anchor",
+      "story": "The captain lost his ship, found it, and lost it again in the bathtub. He snores in sea shanties."
+    },
+    {
+      "id": "lumpkin",
+      "name": "Lumpkin",
+      "rarity": "uncommon",
+      "look": "A big soft golem made of stacked pillows",
+      "story": "Lumpkin is built from forty lost pillows. Hugs are free, but you may wake up an hour later on the second floor."
+    },
+    {
+      "id": "mr_lastpost",
+      "name": "Mr. Lastpost",
+      "rarity": "uncommon",
+      "look": "A headless postman with a bulging letter bag",
+      "story": "He collects the messages that people wrote at three in the morning and wisely never sent. His head is in the post."
+    },
+    {
+      "id": "the_odd_socks",
+      "name": "The Odd Socks",
+      "rarity": "uncommon",
+      "look": "Three sock puppets, red, green and yellow, tied together",
+      "story": "Three lost socks that found each other behind the dryer. They still argue about who was the left one."
+    },
+    {
+      "id": "lady_umbrage",
+      "name": "Lady Drizzleby",
+      "rarity": "uncommon",
+      "look": "A black umbrella with a stern face and laced boots",
+      "story": "Lady Drizzleby is offended by the weather, the soup and the wallpaper. She has booked again for next week."
+    },
+    {
+      "id": "fitz_static",
+      "name": "Fitz Static",
+      "rarity": "uncommon",
+      "look": "An old television on legs with a bent antenna",
+      "story": "Fitz used to stay up all night showing snow. These days he switches himself off at ten and has never felt better."
+    },
+    {
+      "id": "cornelius_cobb",
+      "name": "Cornelius Cobb",
+      "rarity": "uncommon",
+      "look": "A scarecrow with a crow sitting on his shoulder",
+      "story": "Cornelius was hired to scare crows, but Beatrice the crow is his best friend. They share a room and one large pie."
+    },
+    {
+      "id": "chef_clatter",
+      "name": "Chef Clatter",
+      "rarity": "uncommon",
+      "area": "kitchen",
+      "look": "A floating chef hat, mustache and ladle with nobody in between",
+      "story": "Everyone agrees that the midnight soup is excellent. Nobody agrees on who is stirring it."
+    },
+    {
+      "id": "brie_the_pale",
+      "name": "Brie the Pale",
+      "rarity": "uncommon",
+      "area": "kitchen",
+      "look": "A ghostly wedge of cheese in a white veil",
+      "story": "People who eat Brie too late have very strange dreams. She would rather you did not, for several reasons."
+    },
+    {
+      "id": "thistlewick",
+      "name": "Thistlewick",
+      "rarity": "uncommon",
+      "area": "garden",
+      "look": "A hedgehog wizard with a crooked staff",
+      "story": "Thistlewick knows one spell, and it closes the daisies for the night. He thinks it is the most important spell there is."
+    },
+    {
+      "id": "agnes_moss",
+      "name": "Agnes Moss",
+      "rarity": "uncommon",
+      "area": "garden",
+      "look": "A mossy stone troll with knitting needles",
+      "story": "Agnes sat down in the garden for a minute in 1804. She is just getting comfortable."
+    },
+    {
+      "id": "greta_gargle",
+      "name": "Greta Gargle",
+      "rarity": "uncommon",
+      "area": "tower",
+      "look": "A stone gargoyle holding a toothbrush and a mug",
+      "story": "Greta gargles rainwater on the tower roof every evening. It is not a curse, just good dental care."
+    },
+    {
+      "id": "boiler_bert",
+      "name": "Boiler Bert",
+      "rarity": "uncommon",
+      "area": "basement",
+      "look": "A rusty iron boiler with pipes for arms",
+      "story": "Bert rattles at two in the morning because that is when he remembers a good joke. He never gets to the end of it."
+    },
+    {
+      "id": "fern_fuse",
+      "name": "Fern Fuse",
+      "rarity": "uncommon",
+      "area": "basement",
+      "look": "A beetle with a glowing light bulb for a tail",
+      "story": "Every time Fern has an idea, the basement lights flicker. She is thinking about thinking less."
+    },
+    {
+      "id": "wendel_howlett",
+      "name": "Wendel Howlett",
+      "rarity": "rare",
+      "look": "A werewolf in a fluffy white bathrobe",
+      "story": "Wendel turns into a wolf at full moon and into an accountant on Mondays. He finds the Mondays harder."
+    },
+    {
+      "id": "yvonne_yeti",
+      "name": "Yvonne Yeti",
+      "rarity": "rare",
+      "look": "A tall white yeti in a straw sun hat",
+      "story": "Yvonne came down from the mountain for a warm bed, then opened every window. By morning her room is a mountain too."
+    },
+    {
+      "id": "the_echo_twins",
+      "name": "The Echo Twins",
+      "rarity": "rare",
+      "look": "Two identical pale ghosts holding hands",
+      "story": "One of them always speaks first, and so does the other. We have stopped asking which is which. Which is which."
+    },
+    {
+      "id": "baron_von_nap",
+      "name": "Baron von Nap",
+      "rarity": "rare",
+      "look": "A bat-winged baron with a huge gold medal",
+      "story": "The Baron has won the Midnight Snoring Cup nine times. He slept through every ceremony."
+    },
+    {
+      "id": "ida_nodd",
+      "name": "Ida Nodd",
+      "rarity": "rare",
+      "look": "A ghost in a long nightgown holding a small sheep",
+      "story": "Ida has been counting sheep since 1911. She is at eleven million, and the sheep have formed a union."
+    },
+    {
+      "id": "max_backwards",
+      "name": "Max Backwards",
+      "rarity": "rare",
+      "look": "A standing mirror on legs with a gentleman inside it",
+      "story": "Max lives in the hallway mirror and checks in on his way out. No other guest looks quite as good as you do."
+    },
+    {
+      "id": "cass_cauldron",
+      "name": "Cass Cauldron",
+      "rarity": "rare",
+      "area": "kitchen",
+      "look": "A witch taking a bubble bath in a black cauldron",
+      "story": "Cass takes her evening bath in the big cauldron. The soup of the day has become a delicate question."
+    },
+    {
+      "id": "gourdon_glow",
+      "name": "Gourdon Glow",
+      "rarity": "rare",
+      "area": "garden",
+      "look": "A gardener with a glowing pumpkin for a head",
+      "story": "Gourdon carved his own smile and got it a little crooked. He says it is the best mistake he ever made."
+    },
+    {
+      "id": "wanda_wisp",
+      "name": "Wanda Wisp",
+      "rarity": "rare",
+      "area": "garden",
+      "look": "A blue flame in a travel cloak, holding a map",
+      "story": "Wanda used to lead travelers into the swamp. Now she leads them to bed, and the reviews are far better."
+    },
+    {
+      "id": "orla_nightjar",
+      "name": "Orla Nightheron",
+      "rarity": "rare",
+      "area": "tower",
+      "look": "A long-legged heron with a brass telescope",
+      "story": "Orla has named every star above the tower. She ran out of ideas early, so most of them are called Kevin."
+    },
+    {
+      "id": "something_called_tim",
+      "name": "Something Called Tim",
+      "rarity": "rare",
+      "area": "basement",
+      "look": "Purple tentacles in a barrel, one of them wearing a bowler hat",
+      "story": "We have only ever met part of Tim. That part is very polite and can hold four doors at once."
+    },
+    {
+      "id": "vera_vault",
+      "name": "Vera Vault",
+      "rarity": "rare",
+      "area": "basement",
+      "look": "An iron safe on short legs with a dial for a nose",
+      "story": "Vera keeps secrets for the whole inn. She is nearly full, so please only tell her the good ones."
+    },
+    {
+      "id": "duchess_ottoline",
+      "name": "Duchess Ottoline",
+      "rarity": "epic",
+      "look": "A headless duchess in a purple gown, her head on a cushion",
+      "story": "The Duchess sends her head to bed early and dances until the rest of her is tired. The head has filed a complaint."
+    },
+    {
+      "id": "the_midnight_express",
+      "name": "The 11:58 to Nod",
+      "rarity": "epic",
+      "look": "A small ghostly steam train with sleepy headlamp eyes",
+      "story": "It left the station in 1923 and has been early ever since. It parks in the corridor and only whispers its whistle."
+    },
+    {
+      "id": "sandy_dunmore",
+      "name": "Sandy Dunmore",
+      "rarity": "epic",
+      "look": "A hooded figure of golden sand with an hourglass",
+      "story": "Sandy has mostly retired from putting the world to sleep. There is always a spare handful for guests who bring a phone to bed."
+    },
+    {
+      "id": "king_crumpet",
+      "name": "King Crumpet the Last",
+      "rarity": "epic",
+      "area": "kitchen",
+      "look": "A skeleton king with a crown made of forks",
+      "story": "He ruled for a single breakfast. It was such a good breakfast that the title stuck."
+    },
+    {
+      "id": "hollis_of_the_hedge",
+      "name": "Hollis of the Hedge",
+      "rarity": "epic",
+      "area": "garden",
+      "look": "A dark green stag with lanterns hanging from his antlers",
+      "story": "Hollis lights a lantern for every night that somebody slept well. In a good week you can read by him."
+    },
+    {
+      "id": "sybil_thunderhill",
+      "name": "Sybil Thunderhill",
+      "rarity": "epic",
+      "area": "tower",
+      "look": "A gray giantess with hair made of storm clouds",
+      "story": "Sybil's snoring used to rattle windows three villages away. We gave her the tower and a thick pillow, and the villages sent a cake."
+    },
+    {
+      "id": "cinder",
+      "name": "Cinder Under-the-Stairs",
+      "rarity": "epic",
+      "area": "basement",
+      "look": "A little red dragon curled around a heap of buttons",
+      "story": "Cinder guards a treasure of four thousand lost buttons. If your coat is missing one, ask nicely and bring a biscuit."
+    },
+    {
+      "id": "the_moon_off_duty",
+      "name": "The Moon, Off Duty",
+      "rarity": "legendary",
+      "look": "A glowing crescent moon in slippers with a small suitcase",
+      "story": "Now and then the sky can manage without her for a night. She leaves silver light on the pillow and asks not to be woken before sunset."
+    },
+    {
+      "id": "elspeth",
+      "name": "Elspeth, the First Innkeeper",
+      "rarity": "legendary",
+      "look": "A golden ghost of an old woman with a huge ring of keys",
+      "story": "She opened these doors four hundred years ago and never quite closed them. She inspected every room, and at yours she smiled."
+    },
+    {
+      "id": "old_lull",
+      "name": "Old Lull, the Sky Whale",
+      "rarity": "legendary",
+      "area": "tower",
+      "look": "A small dark blue whale covered in stars",
+      "story": "Lull swims above the clouds, humming the note that makes rain sound sleepy. He only lands where the lights go out on time."
+    },
+    {
+      "id": "the_door_with_no_room",
+      "name": "The Door With No Room",
+      "rarity": "legendary",
+      "area": "basement",
+      "look": "An ornate door with glowing eyes and golden light around its edges",
+      "story": "It turns up on a different wall every time, and it always knocks first. Behind it is the best sleep that anyone ever had."
+    }
+  ]
+}

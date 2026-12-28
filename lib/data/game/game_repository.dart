@@ -93,6 +93,9 @@ final class GameRepository {
 
     // The app may have been killed before the last monsters came.
     await _attack(night);
+    if (await _nights.loadSettledBefore(night.plan) case final before?) {
+      await _streak.change((streak) => streak.resumedFrom(before));
+    }
     final morning = MorningRules.settle(
       night: night,
       state: await _state(),

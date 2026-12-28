@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:night_inn/data/db/app_database.dart';
+import 'package:night_inn/data/db/converters.dart';
 import 'package:night_inn/data/db/tables/night_tables.dart';
 import 'package:night_inn/data/night/night_result.dart';
 import 'package:night_inn/data/streak/streak_repository.dart';
@@ -137,6 +138,25 @@ final class NightRepository {
         ..orderBy([(row) => OrderingTerm.asc(row.wakeTime)]),
     );
     return [for (final record in records) record.night];
+  }
+
+  /// The last settled night that was over before [plan] was.
+  Future<PlannedNight?> loadSettledBefore(PlannedNight plan) async {
+    final settledIds = _db.selectOnly(_db.nightResults)
+      ..addColumns([_db.nightResults.nightId]);
+    final records = await _load(
+      _db.select(_db.nights)
+        ..where(
+          (row) =>
+              row.id.isInQuery(settledIds) &
+              row.wakeTime.isSmallerThanValue(
+                const UtcConverter().toSql(plan.wakeTime),
+              ),
+        )
+        ..orderBy([(row) => OrderingTerm.desc(row.wakeTime)])
+        ..limit(1),
+    );
+    return records.singleOrNull?.night.plan;
   }
 
   /// The nights from [first] to [last], both included, oldest first.

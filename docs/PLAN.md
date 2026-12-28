@@ -42,7 +42,7 @@ at night and monsters wreck it. Android first, offline first.
 | 1C Pixel design system | done | [#3](https://github.com/SoloDevAbu/night-inn/pull/3), [#6](https://github.com/SoloDevAbu/night-inn/pull/6) |
 | 1D Native interfaces and fakes | done | [#5](https://github.com/SoloDevAbu/night-inn/pull/5) |
 | 1E App shell and dependencies | done | [#9](https://github.com/SoloDevAbu/night-inn/pull/9) |
-| 2A-1 Blocking engine | next | |
+| 2A-1 Blocking engine | done | [#23](https://github.com/SoloDevAbu/night-inn/pull/23) |
 | 2A-2 App picker, block screen, emergency unlock | done | [#12](https://github.com/SoloDevAbu/night-inn/pull/12) |
 | 2B-1 Sleep session and Open the Inn | done | [#16](https://github.com/SoloDevAbu/night-inn/pull/16) |
 | 2B-2 Night recording and sound detection | next | |
@@ -52,7 +52,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2B-6 Streaks and weekly progress | next | |
 | 2C-1 Sprites and art pipeline | done | [#18](https://github.com/SoloDevAbu/night-inn/pull/18) |
 | 2C-2 Inn scene | done | [#19](https://github.com/SoloDevAbu/night-inn/pull/19) |
-| 2C-3 Guests and stories | next | |
+| 2C-3 Guests and stories | done | [#17](https://github.com/SoloDevAbu/night-inn/pull/17) |
 | 2C-4 Coins, repairs, upgrades, decoration, areas | done | [#24](https://github.com/SoloDevAbu/night-inn/pull/24), [#26](https://github.com/SoloDevAbu/night-inn/pull/26) |
 | 2C-5 Good nights pay off | next | |
 | 2D-1 Schema and row level security | done | [#14](https://github.com/SoloDevAbu/night-inn/pull/14) |
