@@ -49,6 +49,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
+      # The Dart and Kotlin sides of a plugin must come from the same messages.
+      - name: Check that generated plugin code is up to date
+        run: packages/generate.sh && git diff --exit-code -- packages
 
   test:
     name: Test
@@ -61,7 +64,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: flutter test
+      - run: flutter test test packages/*/test
       # Android draws with Impeller, which handles the edges of text differently.
       - run: flutter test --enable-impeller test/design/text_test.dart
       - if: failure()
@@ -95,6 +98,17 @@ jobs:
         run: flutter build apk --release
       - if: env.FULL == 'true'
         run: flutter build appbundle --release
+      # Runs after a build, because that creates the Gradle wrapper. Kotlin only
+      # changes in full builds.
+      - name: Kotlin unit tests
+        if: env.FULL == 'true'
+        working-directory: android
+        run: |
+          tasks=()
+          for plugin in ../packages/ni_*/; do
+            tasks+=(":$(basename "$plugin"):testDebugUnitTest")
+          done
+          ./gradlew --console=plain "${tasks[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: night-inn-android

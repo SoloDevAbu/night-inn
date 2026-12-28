@@ -7,10 +7,28 @@ environment:
   sdk: ^3.14.4
   flutter: 3.50.4 # The single source of truth for the Flutter version, CI included.
 
+workspace:
+  - packages/ni_alarm
+  - packages/ni_blocking
+  - packages/ni_health
+  - packages/ni_media
+  - packages/ni_night
+  - packages/ni_sounds
+  - packages/ni_speech
+  - packages/ni_widget
+
 dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  ni_alarm: ^0.1.0
+  ni_blocking: ^0.1.0
+  ni_health: ^0.1.0
+  ni_media: ^0.1.0
+  ni_night: ^0.1.0
+  ni_sounds: ^0.1.0
+  ni_speech: ^0.1.0
+  ni_widget: ^0.1.0
 
 dev_dependencies:
   flutter_test:
