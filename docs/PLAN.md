@@ -77,8 +77,8 @@ at night and monsters wreck it. Android first, offline first.
 | 5B Performance and battery | in review | [#63](https://github.com/SoloDevAbu/night-inn/pull/63) |
 | 5C Security and privacy review | done | [#59](https://github.com/SoloDevAbu/night-inn/pull/59) |
 | 5D Accessibility | done | [#61](https://github.com/SoloDevAbu/night-inn/pull/61) |
-| 5E Crash and failure handling | in progress | [#62](https://github.com/SoloDevAbu/night-inn/pull/62) |
-| 5F Signed release setup | next | |
+| 5E Crash and failure handling | done | [#62](https://github.com/SoloDevAbu/night-inn/pull/62) |
+| 5F Signed release setup | done | [#60](https://github.com/SoloDevAbu/night-inn/pull/60) |
 | 5G Final docs and report | | |
 
 ## Order

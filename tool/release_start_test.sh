@@ -9,9 +9,15 @@ apk="$1"
 app=com.solodevabu.nightinn
 draw_seconds="${DRAW_SECONDS:-90}"
 stay_seconds="${STAY_SECONDS:-15}"
+pid=
 
 fail() {
   echo "FAILED: $1"
+  # Android notes here why each process of the app ended, also without a crash.
+  echo "--- Why the app ended (pid at first: ${pid:-none}, now: $(adb shell pidof "$app" || true))"
+  adb shell dumpsys activity exit-info "$app" || true
+  echo "--- What Android stopped"
+  adb logcat -b all -d | grep -E "am_kill|am_proc_died|am_low_memory|lowmemorykiller|Killing |Force stopping |$app" | tail -n 150 || true
   echo "--- Crashes"
   adb logcat -b crash -d || true
   echo "--- End of the log"
