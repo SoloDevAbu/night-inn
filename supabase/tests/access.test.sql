@@ -55,7 +55,7 @@ select set_eq(
   $$ select proname::text from pg_proc
      where pronamespace = 'public'::regnamespace
        and has_function_privilege('authenticated', oid, 'execute') $$,
-  array['delete_account'],
+  array['add_friend', 'block_person', 'delete_account', 'friend_code'],
   'Users can call only the functions listed here'
 );
 
