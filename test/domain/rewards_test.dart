@@ -108,6 +108,49 @@ void main() {
       expect(fresh, closeTo(3000, 150));
     });
 
+    test('about every third arrival belongs to the event that is on', () {
+      const nights = 6000;
+      var seasonal = 0;
+      for (var i = 0; i < nights; i++) {
+        final guest = arrivals(
+          grade: NightGrade.good,
+          events: {'harvest'},
+        ).single;
+        if (guest.eventId != null) seasonal++;
+      }
+      // 35 in 100, and a few who come up among everyone else.
+      expect(seasonal / nights, inInclusiveRange(0.35, 0.45));
+    });
+
+    test('events change nothing while none is on', () {
+      List<Guest> arrive(List<Guest> guests, Set<String> events) =>
+          ArrivalRules.arrivals(
+            grade: NightGrade.wonderful,
+            streak: 3,
+            catalog: guests,
+            book: GuestBook(),
+            openAreas: const {AreaId.lobby},
+            activeEventIds: events,
+            random: SeededRandom(11),
+          );
+      final plain = catalog.where((guest) => guest.eventId == null).toList();
+      expect(arrive(catalog, const {}), arrive(plain, const {}));
+      expect(arrive(catalog, const {'other'}), arrive(plain, const {}));
+    });
+
+    test('everyone else still comes once the event has no one left', () {
+      final guests = [
+        catalog.firstWhere((guest) => guest.eventId != null),
+        catalog[5],
+      ];
+      for (var i = 0; i < 50; i++) {
+        expect(
+          arrivals(guests: guests, events: {'harvest'}),
+          unorderedEquals(guests),
+        );
+      }
+    });
+
     test('copes with too few guests', () {
       expect(arrivals(guests: []), isEmpty);
       expect(arrivals(guests: [catalog[5]]), [catalog[5]]);
