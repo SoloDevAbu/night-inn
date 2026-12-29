@@ -10,15 +10,16 @@ import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../support/app_harness.dart';
 
-/// The pieces for coins and those in packs.
+/// The pieces for coins, those in packs and those of festivals.
 DecorationCatalog readCatalog() => DecorationCatalog([
-  for (final folder in ['items', 'packs'])
+  for (final folder in ['items', 'packs', 'events'])
     ...DecorationCatalog.parse(
       File('assets/content/$folder/decorations.json').readAsStringSync(),
     ).items,
@@ -33,12 +34,14 @@ final economyRoutes = [
   ),
 ];
 
-/// The app with only the building screens, for a user with [coins].
+/// The app with only the building screens, for a user with [coins]. No festival
+/// is on without a [calendar].
 Future<ProviderContainer> startEconomy(
   InnSprites sprites, {
   int coins = 0,
   Inn Function(Inn inn)? inn,
   FakeTelemetryService<AnalyticsEvent>? analytics,
+  EventCalendar? calendar,
 }) async {
   final container = await createTestContainer(
     routes: economyRoutes,
@@ -48,6 +51,7 @@ Future<ProviderContainer> startEconomy(
         analyticsServiceProvider.overrideWithValue(analytics),
       innSpritesProvider.overrideWith((_) => sprites),
       decorationCatalogProvider.overrideWith((_) => readCatalog()),
+      eventCalendarProvider.overrideWith((_) => calendar ?? EventCalendar([])),
     ],
   );
   if (coins > 0) {

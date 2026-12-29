@@ -1,0 +1,10 @@
+{
+  "events": [
+    {"id": "secret_admirers", "name": "Secret Admirers", "firstDay": "02-08", "lastDay": "02-16", "story": "Somebody has left flowers at the desk again. The innkeeper has stopped asking who they are for."},
+    {"id": "blossom_moon", "name": "Blossom Moon", "firstDay": "03-20", "lastDay": "04-05", "story": "The trees bloom at night because they are shy. Mind the petals on the stairs."},
+    {"id": "firefly_nights", "name": "Firefly Nights", "firstDay": "06-18", "lastDay": "07-02", "story": "The lamps have two weeks off. The fireflies have offered to do their shift."},
+    {"id": "falling_stars", "name": "Falling Star Week", "firstDay": "08-08", "lastDay": "08-16", "story": "Every star that falls near the inn gets a blanket, a plaster and one free night."},
+    {"id": "pumpkin_parade", "name": "Pumpkin Parade", "firstDay": "10-20", "lastDay": "11-02", "story": "The one time of the year when the guests look perfectly normal in town."},
+    {"id": "long_night_fair", "name": "Long Night Fair", "firstDay": "12-15", "lastDay": "01-06", "story": "The longest nights of the year mean the longest lie-ins. The inn puts up lights to celebrate."}
+  ]
+}

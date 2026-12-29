@@ -4,6 +4,7 @@ import 'guests/common.dart';
 import 'guests/doll.dart';
 import 'guests/grand.dart';
 import 'guests/rare.dart';
+import 'guests/seasonal.dart';
 import 'guests/staff.dart';
 import 'guests/uncommon.dart';
 import 'monsters.dart';
@@ -20,6 +21,7 @@ List<Sheet> buildSheets() => [
       uncommonGuests,
       rareGuests,
       grandGuests,
+      seasonalGuests,
     ])
       ..._characters(guests),
   ], width: 960),

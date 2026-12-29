@@ -14,6 +14,7 @@ import '../../../tool/art/src/guests/common.dart';
 import '../../../tool/art/src/guests/doll.dart';
 import '../../../tool/art/src/guests/grand.dart';
 import '../../../tool/art/src/guests/rare.dart';
+import '../../../tool/art/src/guests/seasonal.dart';
 import '../../../tool/art/src/guests/staff.dart';
 import '../../../tool/art/src/guests/uncommon.dart';
 import '../../../tool/art/src/rooms/rooms.dart';
@@ -245,6 +246,7 @@ void main() {
       uncommonGuests,
       rareGuests,
       grandGuests,
+      seasonalGuests,
       staff,
     ]) {
       for (final MapEntry(key: id, value: draw) in guests.entries) {
@@ -272,6 +274,7 @@ void main() {
       ...uncommonGuests.keys,
       ...rareGuests.keys,
       ...grandGuests.keys,
+      ...seasonalGuests.keys,
     ];
     expect(ids.toSet(), hasLength(ids.length));
     expect(ids.length, greaterThanOrEqualTo(60));
@@ -397,7 +400,10 @@ void main() {
 
 /// The rim colors of the guests who shine.
 final Map<String, int> _glows = {
-  for (final MapEntry(key: id, value: draw) in grandGuests.entries)
+  for (final MapEntry(key: id, value: draw) in {
+    ...grandGuests,
+    ...seasonalGuests,
+  }.entries)
     id: ?_glowOf(draw),
 };
 

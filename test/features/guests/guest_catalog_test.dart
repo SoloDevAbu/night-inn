@@ -40,6 +40,13 @@ void main() {
     expect(catalog['wick']!.guest.area, isNull);
   });
 
+  test('a guest can belong to a seasonal event', () {
+    final catalog = _parse([
+      {..._wick, 'event': 'harvest'},
+    ]);
+    expect(catalog['wick']!.guest.eventId, 'harvest');
+  });
+
   group('refuses', () {
     void refuses(String what, Object? guest) => test(what, () {
       expect(
@@ -64,6 +71,7 @@ void main() {
       'aera': 'basement',
     });
     refuses('a key it does not support', {..._wick, 'eventId': 'halloween'});
+    refuses('an event that is not a name', {..._wick, 'event': 3});
     refuses('an area that is not a name', {..._wick, 'area': 3});
 
     test('the same id twice', () {

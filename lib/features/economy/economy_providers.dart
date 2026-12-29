@@ -30,10 +30,11 @@ final FutureProvider<List<CoinEntry>> coinHistoryProvider =
       return ref.watch(walletRepositoryProvider).loadHistory();
     });
 
-/// Every decoration, also those in packs that the user does not have.
+/// Every decoration, also those in packs that the user does not have and those
+/// that are out of season.
 final decorationCatalogProvider = FutureProvider<DecorationCatalog>(
   (_) async => DecorationCatalog([
-    for (final folder in ['items', 'packs'])
+    for (final folder in ['items', 'packs', 'events'])
       ...DecorationCatalog.parse(
         await rootBundle.loadString('assets/content/$folder/decorations.json'),
       ).items,

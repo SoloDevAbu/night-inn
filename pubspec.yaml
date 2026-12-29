@@ -59,6 +59,7 @@ flutter:
   assets:
     - assets/audio/ambient/
     - assets/blocking/closed_inn.png
+    - assets/content/events/
     - assets/content/guests/
     - assets/content/items/
     - assets/content/packs/
