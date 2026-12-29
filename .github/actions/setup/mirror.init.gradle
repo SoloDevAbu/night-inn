@@ -29,6 +29,8 @@ beforeSettings { settings ->
 }
 allprojects { project ->
     if (project.gradle.parent == null) addMirror(project.repositories)
+    // Plugins from pub.dev name their own Gradle plugins here.
+    addMirror(project.buildscript.repositories)
     // Robolectric downloads Android itself while the tests run.
     project.tasks.withType(Test).configureEach {
         systemProperty 'robolectric.dependency.repo.url', mirrorUrl
