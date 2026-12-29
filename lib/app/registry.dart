@@ -33,6 +33,7 @@ import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/onboarding/onboarding.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/permissions/permissions.dart';
+import 'package:night_inn/features/privacy/privacy.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/quests/quests.dart';
 import 'package:night_inn/features/recording/recording.dart';
@@ -69,6 +70,7 @@ final List<RouteBase> featureRoutes = [
   packsRoute,
   shareRoute,
   permissionsRoute,
+  privacyRoute,
   onboardingRoute(const TitleScreen()),
   eventsRoute(festivalParts),
   questsRoute,
@@ -112,6 +114,7 @@ final List<SettingsItem> settingsItems = [
   recordingItem,
   aiStoriesItem,
   permissionsItem,
+  privacyItem,
 ];
 
 /// What features tell about a night on the morning screen, in order.

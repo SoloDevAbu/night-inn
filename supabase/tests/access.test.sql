@@ -59,7 +59,8 @@ select set_eq(
     'add_friend', 'add_shared_night', 'block_person', 'challenge_group_code',
     'create_challenge_group', 'delete_account', 'friend_code', 'give_shared_coins',
     'invite_partner', 'join_challenge_group', 'join_shared_inn', 'leave_partner',
-    'open_shared_inn', 'save_shared_area', 'save_shared_decoration', 'start_challenges'
+    'open_shared_inn', 'past_people', 'report_story', 'save_shared_area',
+    'save_shared_decoration', 'start_challenges'
   ],
   'Users can call only the functions listed here'
 );
