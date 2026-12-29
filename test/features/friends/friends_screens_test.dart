@@ -74,6 +74,7 @@ void main() {
     String location, {
     bool hasBackend = true,
     bool isSignedIn = true,
+    bool hasAcceptedRules = true,
     String? email = 'ann@example.com',
     int coins = 0,
     Iterable<String> met = const [],
@@ -88,6 +89,7 @@ void main() {
       server,
       hasBackend: hasBackend,
       isSignedIn: isSignedIn,
+      hasAcceptedRules: hasAcceptedRules,
       email: email,
       coins: coins,
       met: met,
@@ -360,6 +362,55 @@ void main() {
     expect(find.text(FriendsStrings.tryAgain), findsWidgets);
   });
 
+  group('the house rules', () {
+    for (final location in [friendsLocation, pastPeopleLocation]) {
+      testWidgets('come before $location', (tester) async {
+        final container = await open(tester, location, hasAcceptedRules: false);
+        expect(find.text(FriendsStrings.rulesTitle), findsOneWidget);
+        expect(find.text('Mina'), findsNothing);
+        expect(find.text(FriendsStrings.pastAbout), findsNothing);
+        if (location == friendsLocation) await expectImage('rules');
+
+        await tap(tester, FriendsStrings.rulesYes);
+        expect(container.read(acceptedRulesProvider), HouseRules.version);
+        expect(find.text(FriendsStrings.rulesYes), findsNothing);
+      });
+    }
+
+    testWidgets('can be read again', (tester) async {
+      await open(tester, friendsLocation);
+      await tap(tester, FriendsStrings.rulesTitle);
+      expect(find.text(FriendsStrings.rulesEnd), findsOneWidget);
+      expect(find.text(FriendsStrings.rulesYes), findsNothing);
+    });
+  });
+
+  group('people from before', () {
+    testWidgets('can still be reported', (tester) async {
+      final container = await open(tester, minasLocation);
+      await tap(tester, FriendsStrings.more);
+      await tap(tester, FriendsStrings.remove);
+      await tap(tester, FriendsStrings.remove);
+      await tap(tester, FriendsStrings.pastTitle);
+      expect(locationOf(container), pastPeopleLocation);
+      await expectImage('past');
+
+      await tap(tester, 'Mina');
+      expect(find.text(FriendsStrings.pastDetail), findsOneWidget);
+      expect(find.text(FriendsStrings.remove), findsNothing);
+      await tap(tester, FriendsStrings.report);
+      await tap(tester, FriendsStrings.reason(ReportReason.harassment));
+      expect(server.reports, [('mina', ReportReason.harassment)]);
+      expect(server.past, isEmpty);
+      expect(server.blocked.single.name, 'Mina');
+    });
+
+    testWidgets('may be nobody', (tester) async {
+      await open(tester, pastPeopleLocation);
+      expect(find.text(FriendsStrings.nobodyPast), findsOneWidget);
+    });
+  });
+
   group('a gift', () {
     testWidgets('opens and leaves the list', (tester) async {
       server.gifts.add(gift(GiftKind.guest, 'mothilda'));
@@ -613,6 +664,8 @@ void main() {
 
   for (final (name, location) in [
     ('the list', friendsLocation),
+    ('people from before', pastPeopleLocation),
+    ('the house rules', houseRulesLocation),
     ('a visit', minasLocation),
     for (final kind in GiftKind.values)
       ('sending a ${kind.name}', sendLocation('mina', kind)),

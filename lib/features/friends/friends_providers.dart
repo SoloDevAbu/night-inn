@@ -176,6 +176,11 @@ final friendInnProvider = FutureProvider.autoDispose
           _remembered(ref, 'inn of $id', (server) => server.loadInn(id)),
     );
 
+final FutureProvider<Reply<List<PastPerson>>> pastPeopleProvider =
+    FutureProvider.autoDispose(
+      (ref) => _online(ref, (server) => server.loadPastPeople()),
+    );
+
 final FutureProvider<Reply<List<Gift>>> waitingGiftsProvider =
     FutureProvider.autoDispose(
       (ref) => _online(ref, (_) => ref.watch(giftExchangeProvider)!.load()),
