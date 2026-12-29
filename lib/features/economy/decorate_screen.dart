@@ -162,7 +162,10 @@ class _DecoratorState extends ConsumerState<_Decorator> {
 
   Future<void> _save(_Move move, OwnedDecoration piece) async {
     setState(() {
-      _onTheWay[piece.id] = piece;
+      // Put down where it stands already, nothing will change.
+      if (_onTheWay.containsKey(piece.id) || !_data.owned.contains(piece)) {
+        _onTheWay[piece.id] = piece;
+      }
       _move = null;
     });
     final catalog = _data.catalog;

@@ -332,6 +332,25 @@ void main() {
     expect(find.text(EconomyStrings.changed), findsNothing);
   });
 
+  testWidgets('follows the partner after a piece was put back in its place', (
+    tester,
+  ) async {
+    server.inn = sharedInn(partner: mina);
+    final container = await open(
+      tester,
+      location: '/shared/build/decorate/lobby',
+    );
+    await tap(tester, EconomyStrings.move);
+    await tap(tester, EconomyStrings.putHere);
+    final moved = lamp.placeAt(const Placement(area: AreaId.lobby, x: 6, y: 4));
+    server.inn = server.inn!.change(price: 0, piece: moved);
+    container.read(friendsRefreshProvider.notifier).now();
+    await settle(tester);
+    expect(tester.widget<RoomPicture>(find.byType(RoomPicture)).decorations, [
+      moved,
+    ]);
+  });
+
   testWidgets('puts a piece back where the partner has moved it', (
     tester,
   ) async {
