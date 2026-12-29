@@ -28,12 +28,11 @@ internal class VideoExport(
 ) : AutoCloseable {
     private val width = (format.width * format.scale).toInt()
     private val height = (format.height * format.scale).toInt()
-    private val converter =
-        FrameConverter(format.width.toInt(), format.height.toInt(), format.scale.toInt())
     private val opened = mutableListOf<AutoCloseable>()
     private val movie: Movie
     private val video: Encoder
     private val sound: Encoder?
+    private val converter: FrameConverter
     private var frames = 0L
     private var samples = 0L
 
@@ -44,6 +43,9 @@ internal class VideoExport(
             movie = Movie(file, tracks = if (soundtrack == null) 1 else 2).also { opened += it }
             video = openEncoder(videoFormat())
             sound = soundtrack?.let { openEncoder(soundFormat()) }
+            // Last, because it takes memory for a size that an encoder may refuse.
+            converter =
+                FrameConverter(format.width.toInt(), format.height.toInt(), format.scale.toInt())
         } catch (e: Exception) {
             close()
             throw e
