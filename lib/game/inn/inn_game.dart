@@ -59,6 +59,12 @@ class InnGame extends FlameGame {
   /// For everything that gets darker at night.
   Paint get shaded => _shaded;
 
+  /// For drawAtlas, which takes [DayPhase.shade] as the color of each sprite. A
+  /// color filter there would cost a second picture as big as the screen.
+  final Paint plain = Paint()
+    ..isAntiAlias = false
+    ..filterQuality = FilterQuality.none;
+
   /// For lamps and other things that shine.
   final Paint lit = Paint()
     ..isAntiAlias = false
