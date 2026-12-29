@@ -1,31 +1,25 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:night_inn/app/night_inn_app.dart';
+import 'package:night_inn/app/recovery/app_starter.dart';
+import 'package:night_inn/app/recovery/broken_panel.dart';
+import 'package:night_inn/app/recovery/started_app.dart';
 import 'package:night_inn/app/registry.dart';
 import 'package:night_inn/app/router.dart';
-import 'package:night_inn/data/app_folders.dart';
-import 'package:night_inn/data/providers.dart';
-import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/home/home.dart';
 
-/// Loads the little that the first frame needs, then shows the app.
+/// Loads the little that the first frame needs, then shows the app. If that
+/// fails, shows what the user can do about it.
 Future<void> startNightInn() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
-  final (folders, settings) = await (
-    AppFolders.find(),
-    SettingsStore.open(),
-  ).wait;
-  final container = createAppContainer([
-    appFoldersProvider.overrideWithValue(folders),
-    settingsStoreProvider.overrideWithValue(settings),
-  ]);
-  runApp(
-    UncontrolledProviderScope(container: container, child: const NightInnApp()),
-  );
+  // While developing, Flutter's own red screen says more.
+  if (kReleaseMode) ErrorWidget.builder = (_) => const BrokenPanel();
+  final starter = AppStarter()..watchErrors();
+  runApp(StartedApp(starter: starter, first: await starter.start()));
 }
 
 /// Holds the state of the whole app and starts what runs without a screen.

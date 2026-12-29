@@ -42,7 +42,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 /// Pass [routes] to show only the screens under test. Take images that way, or
 /// they change whenever another feature adds something to the app.
 ///
-/// Pass the [database] of an earlier container to restart the app.
+/// Pass the [database] of an earlier container to restart the app, and real
+/// [folders] if files matter.
 Future<ProviderContainer> createTestContainer({
   DateTime Function()? now,
   Map<String, Object> preferences = const {},
@@ -50,6 +51,7 @@ Future<ProviderContainer> createTestContainer({
   List<RouteBase>? routes,
   List<ProviderListenable<Object?>>? startup,
   AppDatabase? database,
+  AppFolders? folders,
 }) async {
   final clock = now ?? () => DateTime.utc(2026, 12, 28, 16);
   SharedPreferencesAsyncPlatform.instance =
@@ -77,7 +79,7 @@ Future<ProviderContainer> createTestContainer({
   final container = createAppContainer(
     [
       appFoldersProvider.overrideWithValue(
-        AppFolders(Directory('/no/such/folder')),
+        folders ?? AppFolders(Directory('/no/such/folder')),
       ),
       settingsStoreProvider.overrideWithValue(settings),
       databaseProvider.overrideWithValue(db),

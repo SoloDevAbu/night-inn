@@ -2,7 +2,7 @@
 library;
 
 export 'package:night_inn/features/alarm/alarm_choices.dart'
-    show alarmOnProvider;
+    show alarmOnProvider, keepAlarmOf;
 export 'package:night_inn/features/alarm/alarm_keeper.dart'
     show alarmKeeperProvider;
 export 'package:night_inn/features/alarm/alarm_notice.dart';

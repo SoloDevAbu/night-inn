@@ -14,5 +14,15 @@ final NotifierProvider<SettingNotifier<int>, int> alarmSnoozeProvider =
 final NotifierProvider<SettingNotifier<int>, int> alarmMaxSnoozesProvider =
     settingProvider('alarm.max_snoozes', 3);
 
+/// A night whose alarm must ring although the app no longer knows the night,
+/// because its database was replaced while the user slept. Empty if none.
+final NotifierProvider<SettingNotifier<String>, String> keptAlarmProvider =
+    settingProvider(_keptAlarmKey, '');
+const _keptAlarmKey = 'alarm.kept_night';
+
+/// Keeps the alarm of [nightId] while the database is replaced.
+Future<void> keepAlarmOf(SettingsStore store, String nightId) =>
+    store.write(_keptAlarmKey, nightId);
+
 final NotifierProvider<SettingNotifier<bool>, bool> alarmVibrateProvider =
     settingProvider('alarm.vibrate', true);

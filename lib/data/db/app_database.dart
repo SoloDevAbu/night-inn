@@ -21,6 +21,12 @@ import 'package:night_inn/domain/time/local_date.dart';
 
 part 'app_database.g.dart';
 
+/// The database was last used by a newer version of the app. It is fine, and
+/// this version must leave it alone.
+final class DatabaseTooNew implements Exception {
+  const new();
+}
+
 /// Everything the app keeps on the phone, apart from the recordings themselves.
 ///
 /// After changing a table, follow README.md in this folder.
@@ -59,6 +65,10 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (_, from, to) async {
+      if (from > to) throw const DatabaseTooNew();
+      throw StateError('There is no step from version $from to $to');
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       // Android has no folder for temporary files that SQLite can find.

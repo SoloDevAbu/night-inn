@@ -102,6 +102,19 @@ final class AccountKeeper extends Notifier<AccountState> {
   static const _signedOutKey = 'account.signed_out';
   static const _requestKey = 'account.code_request';
 
+  /// Call this before the inn on this phone is replaced by an older or an empty
+  /// one. It must not replace the backup by itself, so the user is asked which
+  /// of the two to keep.
+  static Future<void> doubtInn(SettingsStore store) async {
+    await store.write(_ownerKey, '');
+    await OutboxSync.forgetQueued(store);
+  }
+
+  /// Call this when all settings were lost. Nobody knows whether the user had
+  /// signed out or deleted the account, so no new one is made for them.
+  static Future<void> startSignedOut(SettingsStore store) =>
+      store.write(_signedOutKey, true);
+
   Backend? _maybeBackend;
   Timer? _timer;
   bool _isVisible = true;
