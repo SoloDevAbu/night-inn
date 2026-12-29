@@ -75,6 +75,9 @@ void main(List<String> arguments) {
   final (:keys, :problems) = readAppKeys(Platform.environment);
   if (problems.isNotEmpty) {
     problems.forEach(stderr.writeln);
+    stderr.writeln(
+      'If one of these was a secret key, replace it where you got it from.',
+    );
     exitCode = 1;
     return;
   }

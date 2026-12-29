@@ -34,7 +34,7 @@ String? pageSizeProblem(Uint8List bytes) {
 
   final loads = segments.where((segment) => segment.type == _load).toList();
   if (loads.isEmpty) return 'has nothing to load';
-  if (loads.any((segment) => segment.align % _pageSize != 0)) {
+  if (loads.any((segment) => segment.align < _pageSize)) {
     return 'is not aligned to 16 KB';
   }
   // Android makes this part read-only in whole pages. What the library writes

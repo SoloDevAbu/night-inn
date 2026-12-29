@@ -11,6 +11,10 @@ on:
       - android/app/build.gradle.kts
       - tool/release/**
       - tool/release_start_test.sh
+      # A library or plugin can bring a permission that nobody has approved.
+      - pubspec.lock
+      - "**/AndroidManifest.xml"
+      - packages/*/android/build.gradle.kts
 
 permissions:
   contents: read
@@ -64,16 +68,18 @@ jobs:
           systemProp.org.gradle.internal.repository.initial.backoff=1000
           END
       - run: flutter pub get --enforce-lockfile
-      # These are public: anyone can read them in the app. A rehearsal goes
-      # without, or it would leave an account on the real server.
+      # These are public: anyone can read them in the app. They are stored as
+      # secrets all the same, so that GitHub keeps a secret key that was entered by
+      # mistake out of this public log. A rehearsal goes without, or it would leave
+      # an account on the real server.
       - name: Collect the app keys
         env:
-          SUPABASE_URL: ${{ github.event_name == 'workflow_dispatch' && vars.SUPABASE_URL || '' }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ github.event_name == 'workflow_dispatch' && vars.SUPABASE_PUBLISHABLE_KEY || '' }}
-          REVENUECAT_ANDROID_KEY: ${{ github.event_name == 'workflow_dispatch' && vars.REVENUECAT_ANDROID_KEY || '' }}
-          POSTHOG_KEY: ${{ github.event_name == 'workflow_dispatch' && vars.POSTHOG_KEY || '' }}
-          POSTHOG_HOST: ${{ github.event_name == 'workflow_dispatch' && vars.POSTHOG_HOST || '' }}
-          SENTRY_DSN: ${{ github.event_name == 'workflow_dispatch' && vars.SENTRY_DSN || '' }}
+          SUPABASE_URL: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPABASE_URL || '' }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPABASE_PUBLISHABLE_KEY || '' }}
+          REVENUECAT_ANDROID_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.REVENUECAT_ANDROID_KEY || '' }}
+          POSTHOG_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.POSTHOG_KEY || '' }}
+          POSTHOG_HOST: ${{ github.event_name == 'workflow_dispatch' && secrets.POSTHOG_HOST || '' }}
+          SENTRY_DSN: ${{ github.event_name == 'workflow_dispatch' && secrets.SENTRY_DSN || '' }}
         run: |
           set -o pipefail
           dart run tool/release/app_keys.dart "$RUNNER_TEMP/app_keys.json" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -120,6 +126,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && 'release' || '' }}
+    outputs:
+      name: ${{ steps.sign.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,19 +140,22 @@ jobs:
         with:
           name: unsigned
           path: unsigned
-      - env:
+      - id: sign
+        env:
           UPLOAD_KEYSTORE_BASE64: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.UPLOAD_KEYSTORE_BASE64 || '' }}
           UPLOAD_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.UPLOAD_KEYSTORE_PASSWORD || '' }}
           NAME: ${{ needs.build.outputs.name }}
-        run: >
-          tool/release/sign.sh
-          unsigned/bundle/release/app-release.aab
-          unsigned/apk_from_bundle/release/app-release-universal.apk
-          signed "$NAME"
+        run: |
+          tool/release/sign.sh \
+            unsigned/bundle/release/app-release.aab \
+            unsigned/apk_from_bundle/release/app-release-universal.apk \
+            signed "$NAME"
+          # Has "test-key" in it if there was no upload key.
+          echo "name=$(basename signed/*.aab .aab)" >> "$GITHUB_OUTPUT"
       - run: cat signed/signed.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ needs.build.outputs.name }}
+          name: ${{ steps.sign.outputs.name }}
           path: |
             signed/*.aab
             signed/*.apk
@@ -156,7 +167,7 @@ jobs:
   # emulator tests and on the newest one the app is made for, with 16 KB pages.
   start:
     name: Starts on Android ${{ matrix.android }}
-    needs: [build, sign]
+    needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -171,7 +182,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.build.outputs.name }}
+          name: ${{ needs.sign.outputs.name }}
           path: release
       - run: mv release/*.apk release/app.apk
       - name: Enable KVM

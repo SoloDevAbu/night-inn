@@ -42,11 +42,15 @@ _Segment _readOnly(int begin, int size) =>
 
 /// The numbers are the examples from Google's guide on page sizes.
 void main() {
-  test('refuses libraries made for 4 KB pages', () {
-    expect(
-      pageSizeProblem(_library([_code(align: 0x1000)])),
-      contains('16 KB'),
-    );
+  test('refuses libraries made for smaller pages', () {
+    for (final align in [0, 1, 0x1000, 0x2000]) {
+      final library = _library([_code(align: align)]);
+      expect(pageSizeProblem(library), contains('16 KB'), reason: '$align');
+    }
+  });
+
+  test('accepts libraries made for even larger pages', () {
+    expect(pageSizeProblem(_library([_code(align: 0x10000)])), isNull);
   });
 
   test('refuses read-only data that shares its last page', () {
