@@ -92,3 +92,6 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 3D-1-5 | Restart the phone, unlock it and wait a minute | The widget shows the inn again without opening the app | Not run |
 | 3D-1-6 | Leave the widget on the home screen for a day, then look at the battery use of Night Inn in the phone's settings | The widget adds nothing that you can notice | Not run |
 | 3D-1-7 | Turn on TalkBack and touch the widget | It reads the message and what the picture shows, and a double tap opens the app | Not run |
+| 3A-1 | Choose an app to block, open the inn, open that app, tap "Back to bed", wait a minute and open Night Inn | A notice names the monster and the room it is in. Going back to the home screen shows the monster there, and the room is scuffed | Not run |
+| 3A-2 | Open the inn, open the blocked app and tap "Emergency unlock" on the block screen right away. Wait a minute and open Night Inn | No monster came and nothing is damaged | Not run |
+| 3A-3 | Do 3A-1, but open the blocked app four times, five minutes apart. In the morning tap "I'm awake", then "Go and repair" | The morning names the monsters and what they wrecked, and the button opens Build and repair. After only one or two openings the staff may have repaired it all for free, and the morning says so | Not run |
