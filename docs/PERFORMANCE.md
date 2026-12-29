@@ -16,7 +16,7 @@ names its source:
 
 | What | Budget on a phone | Measured so far | Still needs a phone |
 | --- | --- | --- | --- |
-| Start until the inn is visible | 2 s | Emulator: 2.1 to 2.5 s, **over the budget** | Yes, 5B-1 and 5B-2 |
+| Start until the inn is visible | 2 s | Emulator: 1.9 to 2.4 s, **mostly over the budget** | Yes, 5B-1 and 5B-2 |
 | Frame of the home scene (drawn about 15 times a second) | Build and raster together under 33 ms for 9 of 10 frames | Emulator: build 1 and 4 ms for 9 of 10 in two runs. Raster not known | Yes, 5B-1 |
 | Frames on a screen where nothing moves | 0 | Emulator: 0 in 5 seconds | No |
 | Memory with the inn open | 300 MB | Emulator: 149 MB, and 156 MB after opening every screen that home leads to three times | Yes, 5B-1 |
@@ -42,8 +42,8 @@ Before is [this run](https://github.com/SoloDevAbu/night-inn/actions/runs/525491
 of commit 6c6e9ee. After is [one run](https://github.com/SoloDevAbu/night-inn/actions/runs/52552327407)
 of 7911f1e and [one](https://github.com/SoloDevAbu/night-inn/actions/runs/52573347832)
 of 1a09ce5. These are shared computers, so small differences are chance, as the
-two runs after the changes show. All other numbers here are from the last run,
-unless they say otherwise.
+two runs after the changes show. All other numbers here are from the
+run of 1a09ce5, unless they say otherwise.
 
 - **The home screen widget's pictures** were drawn while the inn was opening.
   They now wait two seconds and are drawn one at a time, unless the app is hidden.
@@ -57,16 +57,20 @@ unless they say otherwise.
 ## The start
 
 From Android's order to open the app until a frame with the inn was finished took
-2.05 to 2.47 s in 10 starts of the measuring build, with a full inn. That is over
-the budget. The emulator draws without a graphics chip, and one frame of the inn
-alone takes it 0.1 s, but only a phone can tell whether that is the reason.
+1.92 to 2.44 s in 10 starts of the measuring build, with a full inn. Only one of
+them was within the budget. The emulator draws without a graphics chip, and one
+frame of the inn alone takes it 0.1 s, but only a phone can tell whether that is
+the reason.
 
-The title comes earlier. In the release build it was there after 1.0 to 1.5 s,
-and once, in the first start after installing, after 3.3 s. Android's log calls
-that moment "Fully drawn", although the inn is still missing.
+The title comes earlier. In the release build it was there after 1.1 to 1.5 s in
+20 starts. Android's log calls that moment "Fully drawn", although the inn is
+still missing.
 
-The work on recovery (5E) opens the database before the first frame. These
-numbers do not include that, so measure the start again once both are merged.
+The app now opens the database before the first frame, to notice a damaged one
+(5E). That made no clear difference to the whole start: before, it took 2.05 to
+2.47 s. The first frame came 113 to 155 ms after the first line of Dart, before
+99 to 133 ms. These numbers are from [this run](https://github.com/SoloDevAbu/night-inn/actions/runs/52582590308)
+of 05a1aee, and "before" from the run of 1a09ce5.
 
 ## Memory
 
