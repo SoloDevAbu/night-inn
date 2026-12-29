@@ -232,6 +232,19 @@ class _You extends ConsumerWidget {
           trailing: const PixelIcon(PixelGlyph.right),
           onTap: () => context.push(blockedLocation),
         ),
+        const PixelDivider(),
+        PixelListRow(
+          title: FriendsStrings.pastTitle,
+          subtitle: FriendsStrings.pastHint,
+          trailing: const PixelIcon(PixelGlyph.right),
+          onTap: () => context.push(pastPeopleLocation),
+        ),
+        const PixelDivider(),
+        PixelListRow(
+          title: FriendsStrings.rulesTitle,
+          trailing: const PixelIcon(PixelGlyph.right),
+          onTap: () => context.push(houseRulesLocation),
+        ),
       ],
     ),
   );

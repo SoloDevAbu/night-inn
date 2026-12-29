@@ -33,6 +33,8 @@ speech=false
 supabase=false
 while IFS= read -r -d '' file; do
   case "$file" in
+    # The app shows it.
+    docs/PRIVACY.md) app=true ;;
     # Listed as safe to skip, so an unknown new path always gets full checks.
     docs/*.md | README.md | CLAUDE.md | .github/PULL_REQUEST_TEMPLATE.md) ;;
     supabase/* | .github/workflows/supabase.yml) supabase=true ;;
