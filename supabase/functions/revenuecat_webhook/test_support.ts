@@ -48,7 +48,10 @@ export function customer() {
       } as Record<string, unknown[]>,
       subscriptions: {
         plus_yearly: { period_type: "normal", store: "play_store" },
-      } as Record<string, { period_type: string; store: string }>,
+      } as Record<
+        string,
+        { period_type: string; store: string; refunded_at?: string }
+      >,
     },
   };
 }

@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/domain/entitlement/entitlements.dart';
+import 'package:night_inn/features/paywall/coin_purse.dart';
 import 'package:night_inn/features/paywall/fake_store.dart';
-import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/paywall/plus_providers.dart';
 import 'package:night_inn/features/paywall/plus_store.dart';
 
@@ -148,21 +149,100 @@ void main() {
     expect(container.read(plusProvider), isFalse);
   });
 
-  test('tells the store who the user is, and when that changes', () async {
-    final container = await phone.start(hasServer: true, wasUsed: true);
+  test('sees renewals of a plan that the store found by itself', () async {
+    // After a new installation, looking at the plans is enough to find it.
+    var container = await phone.start();
+    await container.read(storeKeeperProvider).loadPlans();
+    phone.store.announce(phone.plan(PlanKind.monthly, days: 30));
     await settle();
-    final keeper = container.read(accountKeeperProvider.notifier);
-    await keeper.idle;
-    await settle();
-    expect(phone.store.log, contains('open user-1'));
+    expect(container.read(storeUsedProvider), isTrue);
 
-    phone.backend.addAccount('ann@example.com', {});
-    phone.store.log.clear();
-    await keeper.requestCode('ann@example.com');
-    await keeper.confirmCode('123456');
+    phone.time = monday.add(const Duration(days: 40));
+    phone.store.bought = phone.plan(PlanKind.monthly, days: 20);
+    container = await phone.start(wasUsed: true)
+      ..listen(plusProvider, (_, _) {});
     await settle();
-    expect(phone.store.log, contains('open user-2'));
-    expect(phone.store.log, isNot(contains('open null')));
+    expect(container.read(plusProvider), isTrue);
+  });
+
+  group('signing in to another account', () {
+    Future<void> signIn(ProviderContainer container) async {
+      phone.backend.addAccount('ann@example.com', {});
+      final keeper = container.read(accountKeeperProvider.notifier);
+      await keeper.requestCode('ann@example.com');
+      await keeper.confirmCode('123456');
+      await settle();
+    }
+
+    /// A guest who has bought a plan.
+    Future<ProviderContainer> startWithPlan() async {
+      final container = await phone.start(hasServer: true);
+      container.listen(plusProvider, (_, _) {});
+      await settle();
+      await container.read(storeKeeperProvider).buy(FakeStore.offers.first);
+      await settle();
+      expect(phone.store.log, contains('open user-1'));
+      expect(container.read(plusProvider), isTrue);
+      phone.time = monday.add(const Duration(minutes: 5));
+      phone.store.log.clear();
+      return container;
+    }
+
+    test('keeps Plus', () async {
+      final container = await startWithPlan();
+      await signIn(container);
+      expect(phone.store.log.take(2), ['open user-2', 'bring along']);
+      expect(container.read(plusProvider), isTrue);
+
+      phone.store.log.clear();
+      comeBack();
+      await settle();
+      expect(phone.store.log, ['open user-2', 'load']);
+    });
+
+    test('keeps Plus if the purchases can only move later', () async {
+      final container = await startWithPlan();
+      phone.store.syncProblem = StoreProblem.offline;
+      await signIn(container);
+      comeBack();
+      await settle();
+      expect(container.read(storeUserProvider), 'user-1');
+      expect(container.read(plusProvider), isTrue);
+
+      phone.store.syncProblem = null;
+      phone.store.log.clear();
+      comeBack();
+      await settle();
+      expect(phone.store.log, ['open user-2', 'bring along', 'load']);
+      expect(container.read(storeUserProvider), 'user-2');
+      expect(container.read(plusProvider), isTrue);
+    });
+
+    test('still moves the purchases after a restart', () async {
+      phone.store
+        ..bought = phone.plan(PlanKind.yearly, days: 100)
+        ..isKnown = false;
+      // The app was killed between the two steps for user-1.
+      final container = await phone.start(
+        hasServer: true,
+        wasUsed: true,
+        lastUser: 'user-0',
+      );
+      container.listen(plusProvider, (_, _) {});
+      await settle();
+      comeBack();
+      await settle();
+      expect(phone.store.log, contains('bring along'));
+      expect(container.read(storeUserProvider), 'user-1');
+      expect(container.read(plusProvider), isTrue);
+    });
+
+    test('ends Plus if the Google account has nothing', () async {
+      final container = await startWithPlan();
+      phone.store.bought = null;
+      await signIn(container);
+      expect(container.read(plusProvider), isFalse);
+    });
   });
 
   group('the coin purse', () {
@@ -189,6 +269,22 @@ void main() {
       expect(await coins(), 200);
       phone.time = DateTime.utc(2027, 1, 8);
       expect(await coins(), 200);
+    });
+
+    test('is no trouble if the plan changes while it pays', () async {
+      phone.store.bought = phone.plan(PlanKind.yearly, days: 365);
+      final container = await phone.start(wasUsed: true);
+      await settle();
+      phone.time = monday.add(const Duration(days: 7));
+      // Each read starts to pay, and the next line takes its `ref` away.
+      container
+        ..invalidate(coinPurseProvider)
+        ..read(coinPurseProvider)
+        ..invalidate(coinPurseProvider)
+        ..read(coinPurseProvider);
+      await settle();
+      final wallet = await container.read(walletRepositoryProvider).load();
+      expect(wallet.coins, 200);
     });
 
     test('pays when the user comes back in a new week', () async {

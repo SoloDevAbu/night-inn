@@ -21,10 +21,15 @@ final plusStoreProvider = Provider<PlusStore?>((ref) {
   return FakeStore(now: ref.watch(clockProvider));
 });
 
-/// Whether the user has ever tried to buy or restore something. Before that,
-/// the store hears from the phone only while the user looks at the plans.
+/// Whether the user has ever bought something, or tried to. Before that, the
+/// store hears from the phone only while the user looks at the plans.
 final NotifierProvider<SettingNotifier<bool>, bool> storeUsedProvider =
     settingProvider('store.used', false);
+
+/// The user on our server who has everything that the phone's Google account
+/// has bought. Empty before the first time.
+final NotifierProvider<SettingNotifier<String>, String> storeUserProvider =
+    settingProvider('store.user', '');
 
 /// Keeps what the phone knows about purchases up to date. Runs from the start
 /// of the app.

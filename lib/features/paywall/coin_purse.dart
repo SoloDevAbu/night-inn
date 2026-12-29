@@ -19,20 +19,20 @@ final coinPurseProvider = Provider<void>((ref) {
 });
 
 Future<void> _pay(Ref ref) async {
-  // Every new inn starts with an empty wallet, so it has to be there first.
-  if (await ref.read(innRepositoryProvider).load() == null) return;
+  final wallet = ref.read(walletRepositoryProvider);
   final now = ref.read(clockProvider)();
   final today = ref.read(timeZoneProvider).dateAt(now);
   final monday = today.addDays(DateTime.monday - today.weekday);
+  // Every new inn starts with an empty wallet, so it has to be there first.
+  // After this, `ref` may be gone, because the plan can end at any time.
+  if (await ref.read(innRepositoryProvider).load() == null) return;
   // The wallet refuses the same id twice.
-  await ref
-      .read(walletRepositoryProvider)
-      .pay(
-        CoinEntry(
-          id: 'plus-$monday',
-          amount: PlusPerks.weeklyCoins,
-          reason: CoinReason.gift,
-          at: now,
-        ),
-      );
+  await wallet.pay(
+    CoinEntry(
+      id: 'plus-$monday',
+      amount: PlusPerks.weeklyCoins,
+      reason: CoinReason.gift,
+      at: now,
+    ),
+  );
 }

@@ -26,7 +26,10 @@ const Customer = z.object({
     ),
     subscriptions: z.record(
       z.string(),
-      z.object({ period_type: z.string().nullish() }),
+      z.object({
+        period_type: z.string().nullish(),
+        refunded_at: z.string().nullish(),
+      }),
     ),
     non_subscriptions: z.record(z.string(), z.array(z.unknown())),
   }),
@@ -61,22 +64,23 @@ export function readCustomer(json: unknown): Purchases {
     ? subscriber.entitlements[entitlementId]
     : undefined;
   if (entitlement === undefined) return nothing;
+  const product = entitlement.product_identifier;
+  const subscription = Object.hasOwn(subscriber.subscriptions, product)
+    ? subscriber.subscriptions[product]
+    : undefined;
+  // While Google waits for a payment that failed, the plan goes on.
+  const graceEnd = subscription?.refunded_at
+    ? null
+    : entitlement.grace_period_expires_date;
   const endMs = entitlement.expires_date === null
     // A gift without an end. Each later check moves this on.
     ? checkedMs + 365 * 24 * 60 * 60 * 1000
     : Math.max(
       Date.parse(entitlement.expires_date),
-      // While Google waits for a payment that failed, the plan goes on.
-      Date.parse(
-        entitlement.grace_period_expires_date ?? entitlement.expires_date,
-      ),
+      Date.parse(graceEnd ?? entitlement.expires_date),
     );
   if (endMs <= checkedMs) return nothing;
 
-  const product = entitlement.product_identifier;
-  const subscription = Object.hasOwn(subscriber.subscriptions, product)
-    ? subscriber.subscriptions[product]
-    : undefined;
   return {
     ...nothing,
     plan: subscription?.period_type === "trial"

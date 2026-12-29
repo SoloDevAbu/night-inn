@@ -50,11 +50,16 @@ final class Phone {
     bool hasStore = true,
     bool hasServer = false,
     bool wasUsed = false,
+    String lastUser = '',
   }) async {
     final container = await createTestContainer(
       now: () => time,
       database: _database,
-      preferences: {'telemetry.usage': true, 'store.used': wasUsed},
+      preferences: {
+        'telemetry.usage': true,
+        'store.used': wasUsed,
+        'store.user': lastUser,
+      },
       routes: _routes,
       startup: [
         if (hasServer) accountKeeperProvider,

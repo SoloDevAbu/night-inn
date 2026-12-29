@@ -97,8 +97,12 @@ abstract interface class PlusStore {
 
   /// Connects to the store for [userId], the user's id on our own server, or
   /// null without one. Call it before anything else, and again when the user
-  /// changes. What the phone's Google account has bought moves along.
-  Future<StoreReply<void>> open(String? userId);
+  /// changes.
+  ///
+  /// The store may know nothing about a new user yet. With [bringAlong], what
+  /// the phone's Google account has bought moves to them. If that fails, all of
+  /// this fails, and has to be asked for again.
+  Future<StoreReply<void>> open(String? userId, {required bool bringAlong});
 
   Future<StoreReply<List<PlanOffer>>> loadPlans();
 

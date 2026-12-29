@@ -21,7 +21,7 @@ final class StoreKeeper {
     final changes = ref
         .watch(plusStoreProvider)
         ?.changes
-        .listen((news) => keeper._inTurn(() => keeper._save(news)));
+        .listen(keeper._onNews);
     ref
       ..onDispose(lifecycle.dispose)
       ..onDispose(() => changes?.cancel())
@@ -45,6 +45,25 @@ final class StoreKeeper {
     ChoosingInn(:final account) ||
     SignedIn(:final account) => account.id,
   };
+
+  /// Whether purchases still have to move to the user called [id]. Stays true,
+  /// also after a restart, until the store has done it.
+  bool _owesPurchases(String? id) =>
+      id != null &&
+      _ref.read(storeUsedProvider) &&
+      _ref.read(storeUserProvider) != id;
+
+  void _onNews(Entitlements news) {
+    // Only true because the purchases are not there yet.
+    if (_isEmpty(news) &&
+        _owesPurchases(_userId(_ref.read(accountKeeperProvider)))) {
+      return;
+    }
+    unawaited(_inTurn(() => _save(news)));
+  }
+
+  static bool _isEmpty(Entitlements entitlements) =>
+      entitlements.subscription == null && entitlements.packIds.isEmpty;
 
   void _refreshIfUsed() {
     if (_ref.read(storeUsedProvider)) unawaited(refresh());
@@ -86,9 +105,16 @@ final class StoreKeeper {
   ) async {
     final store = _ref.read(plusStoreProvider);
     if (store == null) return const Refused(StoreProblem.failed);
+    final userId = _userId(_ref.read(accountKeeperProvider));
+    final bringAlong = _owesPurchases(userId);
     // Does little if the store is already open for this user.
-    final opened = await store.open(_userId(_ref.read(accountKeeperProvider)));
-    if (opened case Refused(:final problem)) return Refused(problem);
+    final opened = await store.open(userId, bringAlong: bringAlong);
+    if (opened is! Answer) {
+      return Refused(
+        opened is Refused<void> ? opened.problem : StoreProblem.failed,
+      );
+    }
+    if (bringAlong) await _ref.read(storeUserProvider.notifier).set(userId!);
     return await request(store);
   }
 
@@ -98,6 +124,9 @@ final class StoreKeeper {
     // Without a connection the store repeats an answer from before.
     if (saved != null && news.checkedAt.isBefore(saved.checkedAt)) return;
     await repository.save(news);
+    // The store finds what was bought before a new installation by itself, and
+    // only somebody who asks again sees that it was renewed.
+    if (!_isEmpty(news)) await _ref.read(storeUsedProvider.notifier).set(true);
   }
 
   /// Runs one job after the other, so that an old answer cannot replace a new

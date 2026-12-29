@@ -36,6 +36,9 @@ Deno.test("a plan goes on while Google waits for a payment", () => {
   data.subscriber.entitlements.plus.grace_period_expires_date =
     "2027-01-12T00:00:00Z";
   assertEquals(readCustomer(data).expiresAt, "2027-01-12T00:00:00.000Z");
+  data.subscriber.subscriptions.plus_yearly.refunded_at =
+    "2027-01-09T00:00:00Z";
+  assertEquals(readCustomer(data).plan, null);
 });
 
 Deno.test("a gift without an end gets one that moves on", () => {

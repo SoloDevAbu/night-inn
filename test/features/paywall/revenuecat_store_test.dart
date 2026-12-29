@@ -17,6 +17,8 @@ Map<String, Object?> _customer({
   bool hasPlan = true,
   String verification = 'VERIFIED',
   List<String> bought = const [],
+  String? graceEnds,
+  String? refundedAt,
 }) {
   final plus = {
     'identifier': 'plus',
@@ -51,6 +53,18 @@ Map<String, Object?> _customer({
     'originalAppUserId': 'ann',
     'allExpirationDates': <String, String?>{},
     'requestDate': '2026-12-28T16:00:00.000Z',
+    'subscriptionsByProductIdentifier': {
+      if (hasPlan)
+        product: {
+          'productIdentifier': product,
+          'purchaseDate': '2026-12-28T16:00:00.000Z',
+          'isSandbox': false,
+          'isActive': isActive,
+          'willRenew': true,
+          'gracePeriodExpiresDate': graceEnds,
+          'refundedAt': refundedAt,
+        },
+    },
   };
 }
 
@@ -137,8 +151,8 @@ void main() {
       PlatformException(code: '${code.index}', message: 'about ann');
 
   test('starts once, without device identifiers', () async {
-    await store.open('ann');
-    await store.open('ann');
+    await store.open('ann', bringAlong: false);
+    await store.open('ann', bringAlong: false);
     final setup = calls.singleWhere((call) => call.method == 'setupPurchases');
     final arguments = setup.arguments as Map;
     expect(arguments, containsPair('apiKey', 'goog_key'));
@@ -156,12 +170,12 @@ void main() {
   });
 
   test('purchases move along to another user, but not to nobody', () async {
-    await store.open('ann');
-    await store.open(null);
+    await store.open('ann', bringAlong: false);
+    await store.open(null, bringAlong: false);
     expect(calls.map((call) => call.method), isNot(contains('logIn')));
     expect(calls.map((call) => call.method), isNot(contains('logOut')));
 
-    await store.open('ben');
+    await store.open('ben', bringAlong: true);
     expect(calls.map((call) => call.method).toList().reversed.take(2), [
       'syncPurchasesForResult',
       'logIn',
@@ -169,8 +183,33 @@ void main() {
     expect(calls[calls.length - 2].arguments, containsPair('appUserID', 'ben'));
   });
 
+  test('brings purchases along again if that failed before', () async {
+    await store.open('ann', bringAlong: false);
+    answers['syncPurchasesForResult'] = failure(
+      PurchasesErrorCode.networkError,
+    );
+    final failed = await store.open('ben', bringAlong: true);
+    expect((failed as Refused).problem, StoreProblem.offline);
+
+    // The plugin remembers the user even though the second step failed.
+    answers
+      ..['getAppUserID'] = 'ben'
+      ..['syncPurchasesForResult'] = _customer();
+    calls.clear();
+    expect(await store.open('ben', bringAlong: true), isA<Answer<void>>());
+    expect(calls.map((call) => call.method), [
+      'getAppUserID',
+      'syncPurchasesForResult',
+    ]);
+  });
+
+  test('brings purchases along when it starts with a new user', () async {
+    await store.open('ben', bringAlong: true);
+    expect(calls.last.method, 'syncPurchasesForResult');
+  });
+
   test('offers the plans that it knows, yearly first', () async {
-    await store.open(null);
+    await store.open(null, bringAlong: false);
     final reply = await store.loadPlans() as Answer<List<PlanOffer>>;
     expect(reply.value, const [
       PlanOffer(
@@ -184,7 +223,7 @@ void main() {
   });
 
   test('buys the package behind an offer', () async {
-    await store.open(null);
+    await store.open(null, bringAlong: false);
     final plans = await store.loadPlans() as Answer<List<PlanOffer>>;
     answers['purchasePackage'] = {
       'customerInfo': _customer(product: 'plus_monthly'),
@@ -204,7 +243,7 @@ void main() {
   });
 
   test('passes on news from the store', () async {
-    await store.open(null);
+    await store.open(null, bringAlong: false);
     final news = store.changes.first;
     await messenger.handlePlatformMessage(
       _channel.name,
@@ -217,7 +256,7 @@ void main() {
   });
 
   test('says what went wrong', () async {
-    await store.open(null);
+    await store.open(null, bringAlong: false);
     for (final (code, problem) in [
       (PurchasesErrorCode.networkError, StoreProblem.offline),
       (PurchasesErrorCode.offlineConnectionError, StoreProblem.offline),
@@ -302,8 +341,26 @@ void main() {
     });
 
     test('goes on while Google waits for a payment', () {
-      final waiting = read(_customer(expires: '2026-12-28T15:00:00.000Z'))!;
-      expect(waiting.isPremiumAt(_checkedAt), isTrue);
+      Entitlements waiting({String? refundedAt}) => read(
+        _customer(
+          product: 'plus_monthly:monthly',
+          expires: '2026-12-28T15:00:00.000Z',
+          isActive: false,
+          graceEnds: '2026-12-31T15:00:00.000Z',
+          refundedAt: refundedAt,
+        ),
+      )!;
+      expect(waiting().isPremiumAt(_checkedAt), isTrue);
+      expect(waiting().subscription?.expiresAt, DateTime.utc(2026, 12, 31, 15));
+      expect(
+        waiting(refundedAt: '2026-12-28T15:00:00.000Z').isPremiumAt(_checkedAt),
+        isFalse,
+      );
+    });
+
+    test('an old grace period does not shorten a plan', () {
+      final renewed = read(_customer(graceEnds: '2026-11-01T15:00:00.000Z'))!;
+      expect(renewed.subscription?.expiresAt, DateTime.utc(2027, 12, 28, 16));
     });
 
     test('a gift without an end is Plus', () {

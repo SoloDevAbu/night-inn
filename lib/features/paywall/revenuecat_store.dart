@@ -38,27 +38,25 @@ final class RevenueCatStore implements PlusStore {
   }
 
   @override
-  Future<StoreReply<void>> open(String? userId) => _ask(() async {
-    if (!_isOpen) {
-      await Purchases.configure(
-        PurchasesConfiguration(_apiKey)
-          ..appUserID = userId
-          ..deviceIdentifierCollectionMode =
-              DeviceIdentifierCollectionMode.manualOnly
-          ..entitlementVerificationMode =
-              EntitlementVerificationMode.informational,
-      );
-      _isOpen = true;
-      Purchases.addCustomerInfoUpdateListener(_onChange);
-      return;
-    }
-    // Without a user on our server, the purchases stay with the last one.
-    if (userId == null || userId == await Purchases.appUserID) return;
-    await Purchases.logIn(userId);
-    // Brings along what the phone's Google account has bought. Otherwise a
-    // user who signs in to their account would lose what they pay for.
-    await Purchases.syncPurchasesForResult();
-  });
+  Future<StoreReply<void>> open(String? userId, {required bool bringAlong}) =>
+      _ask(() async {
+        if (!_isOpen) {
+          await Purchases.configure(
+            PurchasesConfiguration(_apiKey)
+              ..appUserID = userId
+              ..deviceIdentifierCollectionMode =
+                  DeviceIdentifierCollectionMode.manualOnly
+              ..entitlementVerificationMode =
+                  EntitlementVerificationMode.informational,
+          );
+          _isOpen = true;
+          Purchases.addCustomerInfoUpdateListener(_onChange);
+          // Without a user on our server, the purchases stay with the last one.
+        } else if (userId != null && userId != await Purchases.appUserID) {
+          await Purchases.logIn(userId);
+        }
+        if (bringAlong) await Purchases.syncPurchasesForResult();
+      });
 
   @override
   Future<StoreReply<List<PlanOffer>>> loadPlans() => _ask(() async {
@@ -192,7 +190,7 @@ Entitlements? entitlementsOf(CustomerInfo info) {
       null => null,
       final plus => Subscription(
         kind: _kindOf(plus),
-        expiresAt: _endOf(plus, checkedAt),
+        expiresAt: _endOf(plus, info, checkedAt),
       ),
     },
     packIds: {
@@ -210,15 +208,24 @@ PlanKind _kindOf(EntitlementInfo plus) {
   return product == StoreProducts.yearly ? PlanKind.yearly : PlanKind.monthly;
 }
 
-DateTime _endOf(EntitlementInfo plus, DateTime checkedAt) {
-  final end = switch (plus.expirationDate) {
-    // A gift without an end. Each later check moves this on.
-    null => checkedAt.add(const Duration(days: 365)),
-    final date => DateTime.parse(date).toUtc(),
-  };
-  // Active after its end means that Google still waits for a payment. The next
-  // check moves this on, or ends it.
-  return plus.isActive && !end.isAfter(checkedAt)
-      ? checkedAt.add(const Duration(days: 1))
-      : end;
+DateTime _endOf(EntitlementInfo plus, CustomerInfo info, DateTime checkedAt) {
+  // A gift without an end. Each later check moves this on.
+  if (plus.expirationDate == null) {
+    return checkedAt.add(const Duration(days: 365));
+  }
+  final end = DateTime.parse(plus.expirationDate!).toUtc();
+  final product = StoreProducts.withoutBasePlan(plus.productIdentifier);
+  for (final subscription in info.subscriptionsByProductIdentifier.values) {
+    if (StoreProducts.withoutBasePlan(subscription.productIdentifier) !=
+            product ||
+        subscription.refundedAt != null) {
+      continue;
+    }
+    // While Google waits for a payment that failed, the plan goes on.
+    if (subscription.gracePeriodExpiresDate case final date?) {
+      final grace = DateTime.parse(date).toUtc();
+      if (grace.isAfter(end)) return grace;
+    }
+  }
+  return end;
 }
