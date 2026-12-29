@@ -58,9 +58,11 @@ void main() {
     bool isPlaced = true,
     bool isSupported = true,
     EventCalendar Function()? calendar,
+    WidgetPace pace = (start: Duration.zero, picture: Duration.zero),
   }) async {
     final container = await createTestContainer(
       now: () => now,
+      widgetPace: pace,
       routes: [GoRoute(path: '/', builder: (_, _) => const SizedBox())],
       startup: [firstInnProvider],
       overrides: [
@@ -188,6 +190,39 @@ void main() {
     await settle(tester);
     expect(phone.updates, sent + 2);
     expect(painted, isEmpty);
+  });
+
+  testWidgets('waits for the app to start and draws one by one', (
+    tester,
+  ) async {
+    const quiet = Duration(seconds: 2);
+    const picture = Duration(milliseconds: 100);
+    final container = await start(
+      tester,
+      pace: (start: quiet, picture: picture),
+    );
+    await settle(tester);
+    // Joins with the first one, which has not begun.
+    await container
+        .read(innRepositoryProvider)
+        .change((inn) => inn.rename('The Sleepy Bat'));
+    await settle(tester);
+    expect(painted, isEmpty);
+
+    await tester.pump(quiet);
+    await settle(tester);
+    expect(painted, hasLength(1));
+    expect(phone.updates, 0);
+    for (var i = 2; i <= DayPhase.values.length; i++) {
+      await tester.pump(picture);
+      await settle(tester);
+      expect(painted, hasLength(i));
+    }
+    await tester.pump(picture);
+    await settle(tester);
+    expect(phone.updates, 1);
+    expect(phone.content!.title, 'The Sleepy Bat');
+    await tester.pump(quiet);
   });
 
   testWidgets('keeps the inn for a widget that comes later', (tester) async {

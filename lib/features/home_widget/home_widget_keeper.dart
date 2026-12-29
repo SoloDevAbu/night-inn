@@ -24,6 +24,20 @@ final innPainterProvider =
       Future<InnWidgetPicture> Function(InnSprites, InnSceneState, DayPhase)
     >((_) => drawInnPicture);
 
+/// How long the keeper waits before it draws, and between two pictures. Without
+/// that, drawing would hold up the start of the app and whatever moves.
+/// [Duration.zero] waits for nothing.
+typedef WidgetPace = ({Duration start, Duration picture});
+
+final widgetPaceProvider = Provider<WidgetPace>(
+  (_) => (
+    // Also joins several changes, such as while the user decorates a room.
+    start: const Duration(seconds: 2),
+    // Enough for a few frames.
+    picture: const Duration(milliseconds: 100),
+  ),
+);
+
 /// Keeps the inn on the home screen up to date. Keep it running from the start
 /// of the app.
 ///
@@ -66,6 +80,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
   /// Sends what has changed, if anything. Never throws: a failure is reported,
   /// and the next change or return to the app tries again.
   Future<void> refresh() => _waiting ??= _last = _last.then((_) async {
+    if (ref.mounted) await _rest(ref.read(widgetPaceProvider).start);
     _waiting = null;
     if (!ref.mounted || state == WidgetUpdate.unsupported) return;
     try {
@@ -82,6 +97,10 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
       );
     }
   });
+
+  Future<void> _rest(Duration time) async {
+    if (time > Duration.zero) await Future<void>.delayed(time);
+  }
 
   Future<void> _send() async {
     final inn = ref.read(innProvider).value;
@@ -141,11 +160,16 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
 
     final paint = ref.read(innPainterProvider);
     final widget = ref.read(innWidgetProvider);
+    final pause = ref.read(widgetPaceProvider).picture;
     final pictures = <_Look, InnWidgetPicture>{};
     for (final look in looks) {
       if (pictures.containsKey(look)) continue;
-      pictures[look] =
-          _pictures[look] ?? await paint(sprites, look.scene, look.phase);
+      if (_pictures[look] case final known?) {
+        pictures[look] = known;
+        continue;
+      }
+      pictures[look] = await paint(sprites, look.scene, look.phase);
+      await _rest(pause);
       if (!ref.mounted) return;
     }
 

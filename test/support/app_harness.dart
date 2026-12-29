@@ -23,6 +23,7 @@ import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/home_widget/home_widget_keeper.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/game/effects/door_reveal.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -50,6 +51,8 @@ Future<ProviderContainer> createTestContainer({
   List<RouteBase>? routes,
   List<ProviderListenable<Object?>>? startup,
   AppDatabase? database,
+  // Waiting would leave a timer behind.
+  WidgetPace widgetPace = (start: Duration.zero, picture: Duration.zero),
 }) async {
   final clock = now ?? () => DateTime.utc(2026, 12, 28, 16);
   SharedPreferencesAsyncPlatform.instance =
@@ -93,6 +96,7 @@ Future<ProviderContainer> createTestContainer({
       revealExporterProvider.overrideWithValue(FakeRevealExporter()),
       sleepHealthProvider.overrideWithValue(FakeSleepHealth()),
       speechToTextProvider.overrideWithValue(FakeSpeechToText()),
+      widgetPaceProvider.overrideWithValue(widgetPace),
       ...overrides,
     ],
     createRouter: routes == null

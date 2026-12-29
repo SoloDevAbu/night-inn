@@ -95,6 +95,26 @@ memory() {
     /TOTAL PSS:/ { total = $3 }
     END { printf "MEMORY {\"scene\": \"%s\", \"totalMb\": %.0f, \"javaMb\": %.0f, \"nativeMb\": %.0f, \"graphicsMb\": %.0f}\n",
           name, total / 1024, java / 1024, native / 1024, graphics / 1024 }'
+  echo "MEMORY {\"scene\": \"$1\", \"anonAndSwapMb\": $(counted_memory)}"
+}
+
+# What Google Play limits: anonymous memory and swap, in megabytes.
+counted_memory() {
+  adb shell cat "/proc/$(adb shell pidof "$app")/status" |
+    awk '/^(RssAnon|VmSwap):/ { kb += $2 } END { printf "%.0f", kb / 1024 }'
+}
+
+# Reads the memory again and again until the app says that $1 has ended.
+peak_memory() {
+  local most=0 now
+  wait_for "ready $1"
+  until app_log | grep -F "PERF ended $1" > /dev/null; do
+    if app_log | grep -F "PERF failed" > /dev/null; then fail "$1"; fi
+    now="$(counted_memory)"
+    ((now > most)) && most="$now"
+    sleep 0.3
+  done
+  echo "MEMORY {\"scene\": \"$1\", \"mostAnonAndSwapMb\": $most}"
 }
 
 # Starts the release app again and again, after the system has forgotten it.
@@ -148,7 +168,10 @@ for part in "${parts[@]}"; do
         wait_for "ready $name"
         memory "$name"
       done
+      peak_memory "video"
+      peak_memory "speech to text"
       wait_for "done memory"
+      results
       measure_cpu "home" 20
       ;;
     night)

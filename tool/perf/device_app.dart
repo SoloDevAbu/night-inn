@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/scheduler.dart';
@@ -11,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ni_media/ni_media.dart';
+import 'package:ni_speech/ni_speech.dart';
 import 'package:night_inn/app/night_inn_app.dart';
 import 'package:night_inn/app/registry.dart';
 import 'package:night_inn/app/start.dart';
@@ -19,13 +23,18 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/home_widget/home_widget.dart';
 import 'package:night_inn/features/inn/inn.dart';
+import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/recording/recording.dart';
+import 'package:night_inn/features/share/reveal.dart';
+import 'package:night_inn/features/share/reveal_maker.dart';
+import 'package:night_inn/features/share/reveal_providers.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/game/inn/inn_view.dart';
 
@@ -230,7 +239,11 @@ Future<void> _measure(String scene, Future<void> Function() action) async {
 Future<void> _frames() async {
   final container = await _open(isEvening: true);
   await _until(() => _isShown(find.byType(InnView)), 'the inn');
-  await _wait(4000);
+  await _measure('home, just opened', () => _wait(4000));
+  await _until(
+    () => container.read(homeWidgetKeeperProvider) != null,
+    'the pictures of the widget',
+  );
   final phone = LiveWidgetController(WidgetsBinding.instance);
   final router = container.read(routerProvider);
   final inn = find.byType(InnView);
@@ -291,6 +304,57 @@ Future<void> _memory() async {
     await _wait(1000);
     await _pauseFor('round $round');
   }
+
+  // The two heaviest things that the app does.
+  final art = await container.read(revealArtProvider.future);
+  final reveal = Reveal(
+    inn: container.read(innProvider).requireValue!,
+    decorations: container.read(innDecorationsProvider).requireValue,
+    grade: NightGrade.good,
+    arrivals: const [
+      RevealGuest(id: 'agnes_moss', name: 'A guest', isNew: true),
+    ],
+    timeAsleep: const Duration(hours: 7),
+  );
+  await _watched('video', () async {
+    final result = await container.read(revealMakerProvider).video(reveal, art);
+    if (result is! ExportedFile) throw StateError('No video: $result');
+  });
+  await container.read(revealExporterProvider).deleteExports();
+  await _watched('speech to text', _listen);
+}
+
+/// Hears no words, but the whole model has to work to know that.
+Future<void> _listen() async {
+  final random = math.Random(1);
+  final sound = Int16List.fromList([
+    for (var i = 0; i < 10 * 16000; i++) random.nextInt(8000) - 4000,
+  ]);
+  final header = ByteData(44)..setUint32(0, 0x52494646); // RIFF
+  final clip = File('${Directory.systemTemp.path}/perf.wav')
+    ..writeAsBytesSync([
+      ...header.buffer.asUint8List(),
+      ...sound.buffer.asUint8List(),
+    ]);
+  try {
+    final result = await NativeSpeechToText().transcribe(clip.path);
+    if (result case TranscriptionFailed(:final problem)
+        when problem != SpeechProblem.noSpeech) {
+      throw StateError('Not transcribed: ${problem.name}');
+    }
+  } finally {
+    clip.deleteSync();
+  }
+}
+
+/// run.sh looks for the most memory that [action] takes.
+Future<void> _watched(String name, Future<void> Function() action) async {
+  print('PERF ready $name');
+  final watch = Stopwatch()..start();
+  await action();
+  _report({'scene': name, 'ms': watch.elapsedMilliseconds});
+  print('PERF ended $name');
+  await _wait(2000);
 }
 
 Future<void> _pauseFor(String name) async {
