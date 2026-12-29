@@ -107,7 +107,7 @@ select throws_ok(
 
 -- Receiving
 select pg_temp.sign_in('cat');
-select is_empty('select * from public.gifts', 'Other friends do not see the gift');
+select is_empty('select id from public.gifts', 'Other friends do not see the gift');
 select is_empty(
   'update public.gifts set opened_at = now() returning 1',
   'Other friends cannot open it'
@@ -121,8 +121,8 @@ select throws_ok(
 select results_eq(
   $$ update public.gifts set opened_at = '2020-01-01' where id = pg_temp.id('gift')
      returning opened_at $$,
-  'select now()',
-  'The recipient opens it, at the time of the server'
+  $$ select date_trunc('day', now(), 'UTC') $$,
+  'The recipient opens it, and the sender only learns the day, by the server''s clock'
 );
 select is_empty(
   $$ update public.gifts set opened_at = now() where id = pg_temp.id('gift') returning 1 $$,

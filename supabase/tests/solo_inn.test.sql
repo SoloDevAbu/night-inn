@@ -16,10 +16,22 @@ select results_eq(
      values (pg_temp.id('ann'), 'The Yawn', '[]')
      on conflict (owner_id) do update
        set owner_id = excluded.owner_id, name = excluded.name, areas = excluded.areas
-     returning name::text, updated_at $$,
-  $$ values ('The Yawn', now()) $$,
-  'Saving again replaces it, at the time of the server'
+     returning name::text $$,
+  $$ values ('The Yawn') $$,
+  'Saving again replaces it'
 );
+select throws_ok(
+  'select updated_at from public.inns', '42501',
+  'permission denied for table inns',
+  'Nobody sees when an inn changed, which can be when its owner woke up'
+);
+select pg_temp.sign_out();
+select results_eq(
+  $$ select updated_at from public.inns where owner_id = pg_temp.id('ann') $$,
+  'select now()',
+  'It is saved at the time of the server'
+);
+select pg_temp.sign_in('ann');
 select throws_ok(
   $$ insert into public.inns (owner_id, name, areas) values (pg_temp.id('ben'), 'Mine', '[]') $$,
   '42501',
@@ -140,7 +152,7 @@ select is_empty(
 select is_empty('delete from public.saves returning 1', 'Friends cannot delete the backup');
 
 select pg_temp.sign_in('eve');
-select is_empty('select * from public.inns', 'Strangers cannot visit the inn');
+select is_empty('select owner_id from public.inns', 'Strangers cannot visit the inn');
 select is_empty('select * from public.saves', 'Strangers cannot see the backup');
 
 -- Signed out by another phone, but the token is still valid.
