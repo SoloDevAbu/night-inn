@@ -14,6 +14,7 @@ import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/home_widget/home_widget_keeper.dart';
 import 'package:night_inn/features/home_widget/home_widget_strings.dart';
 import 'package:night_inn/features/inn/inn.dart';
@@ -23,6 +24,7 @@ import 'package:night_inn/game/inn/inn_sprites.dart';
 
 import '../../game/inn/support.dart';
 import '../../support/app_harness.dart';
+import '../events/support.dart';
 
 class _India extends LocalTimeZone {
   const new();
@@ -41,11 +43,13 @@ void main() {
   late DateTime now;
   late FakeInnWidget phone;
   late List<DayPhase> painted;
+  late Set<String?> events;
   StateError? failure;
 
   setUp(() {
     now = afternoon;
     painted = [];
+    events = {};
     failure = null;
   });
 
@@ -53,6 +57,7 @@ void main() {
     WidgetTester tester, {
     bool isPlaced = true,
     bool isSupported = true,
+    EventCalendar Function()? calendar,
   }) async {
     final container = await createTestContainer(
       now: () => now,
@@ -61,9 +66,13 @@ void main() {
       overrides: [
         timeZoneProvider.overrideWithValue(const _India()),
         innSpritesProvider.overrideWith((_) => sprites),
+        eventCalendarProvider.overrideWith(
+          (_) => calendar == null ? EventCalendar([]) : calendar(),
+        ),
         innPainterProvider.overrideWithValue((_, scene, phase) async {
           if (failure case final failure?) throw failure;
           painted.add(phase);
+          events.add(scene.eventId);
           return InnWidgetPicture(
             png: Uint8List.fromList([phase.index, scene.inn.areas.length]),
             focusLeft: 0,
@@ -210,5 +219,33 @@ void main() {
     leaveAndReturn(tester, const Duration(minutes: 1));
     await settle(tester);
     expect(phone.content, isNotNull);
+  });
+
+  testWidgets('dresses up for a festival, and stops when it is over', (
+    tester,
+  ) async {
+    // 16:00 in India on the last day but one.
+    now = DateTime.utc(2027, 1, 5, 10, 30);
+    await start(tester, calendar: () => testCalendar);
+    await settle(tester);
+    expect(events, {'long_night_fair', null});
+    const dressed = 'It is dressed up for Long Night Fair.';
+    expect(phone.content!.label, endsWith(dressed));
+
+    // 23:59 on the last day, and a minute later.
+    now = DateTime.utc(2027, 1, 6, 18, 29);
+    expect(phone.content!.label, endsWith(dressed));
+    final festive = phone.picture;
+    now = DateTime.utc(2027, 1, 6, 18, 30);
+    expect(phone.content!.label, isNot(contains(dressed)));
+    expect(phone.picture, isNot(same(festive)));
+  });
+
+  testWidgets('can do without a broken festival calendar', (tester) async {
+    await start(tester, calendar: () => throw const FormatException('broken'));
+    await settle(tester);
+    expect(tester.takeException(), isFormatException);
+    expect(phone.content!.title, 'Night Inn');
+    expect(events, {null});
   });
 }

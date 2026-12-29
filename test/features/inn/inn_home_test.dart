@@ -6,6 +6,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/local_time_zone.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/day_phase.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
@@ -13,6 +14,7 @@ import 'package:night_inn/game/inn/inn_view.dart';
 
 import '../../game/inn/support.dart';
 import '../../support/app_harness.dart';
+import '../events/support.dart';
 
 class _India extends LocalTimeZone {
   const new();
@@ -34,17 +36,18 @@ void main() {
   var now = DateTime.utc(2026, 12, 28, 11, 29);
   setUp(() => now = DateTime.utc(2026, 12, 28, 11, 29));
 
-  Future<ProviderContainer> start({Future<InnSprites> Function()? load}) =>
-      createTestContainer(
-        now: () => now,
-        routes: [route],
-        overrides: [
-          timeZoneProvider.overrideWithValue(const _India()),
-          innSpritesProvider.overrideWith(
-            (_) => load == null ? sprites : load(),
-          ),
-        ],
-      );
+  Future<ProviderContainer> start({
+    Future<InnSprites> Function()? load,
+    EventCalendar? calendar,
+  }) => createTestContainer(
+    now: () => now,
+    routes: [route],
+    overrides: [
+      timeZoneProvider.overrideWithValue(const _India()),
+      innSpritesProvider.overrideWith((_) => load == null ? sprites : load()),
+      eventCalendarProvider.overrideWith((_) => calendar ?? EventCalendar([])),
+    ],
+  );
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
@@ -121,5 +124,24 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isFormatException);
     expect(find.text('loading'), findsOneWidget);
+  });
+
+  testWidgets('a festival starts at midnight while the app is open', (
+    tester,
+  ) async {
+    // 23:30 in India on 14 December.
+    now = DateTime.utc(2026, 12, 14, 18);
+    await pumpApp(tester, await start(calendar: testCalendar));
+    await settle(tester);
+    expect(view(tester).state.eventId, isNull);
+
+    now = now.add(const Duration(minutes: 30));
+    await tester.pump(const Duration(minutes: 30));
+    await tester.pump();
+    expect(view(tester).state.eventId, 'long_night_fair');
+    expect(
+      view(tester).semanticLabel,
+      endsWith('It is dressed up for Long Night Fair.'),
+    );
   });
 }

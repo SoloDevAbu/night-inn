@@ -1,4 +1,5 @@
 import 'exterior.dart';
+import 'festivals.dart';
 import 'furniture.dart';
 import 'guests/common.dart';
 import 'guests/doll.dart';
@@ -14,6 +15,7 @@ import 'sheet.dart';
 /// Every sheet in assets/sprites/.
 List<Sheet> buildSheets() => [
   Sheet.pack('exterior', exteriorSprites(), width: 512),
+  Sheet.pack('festivals', festivalSprites(), width: 512),
   Sheet.pack('furniture', furnitureSprites(), width: 512),
   Sheet.pack('guests', [
     for (final guests in [

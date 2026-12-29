@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:ni_widget/ni_widget.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/core/value.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/home_widget/home_widget_strings.dart';
 import 'package:night_inn/features/home_widget/inn_picture.dart';
 import 'package:night_inn/features/home_widget/widget_timeline.dart';
@@ -51,6 +52,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
     follow(innDecorationsProvider);
     follow(innGuestBookProvider);
     follow(innSpritesProvider);
+    follow(eventCalendarProvider);
     follow(sleepScheduleProvider);
     follow(openNightProvider);
     follow(lastSettledNightProvider);
@@ -85,6 +87,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
     final decorations = ref.read(innDecorationsProvider).value;
     final book = ref.read(innGuestBookProvider).value;
     final sprites = ref.read(innSpritesProvider).value;
+    final calendar = ref.read(eventCalendarProvider);
     final schedule = ref.read(sleepScheduleProvider);
     final openNight = ref.read(openNightProvider);
     final lastSettled = ref.read(lastSettledNightProvider);
@@ -93,6 +96,8 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
         decorations == null ||
         book == null ||
         sprites == null ||
+        // The widget can do without the festivals if they fail.
+        (calendar.isLoading && !calendar.hasValue) ||
         !schedule.hasValue ||
         !openNight.hasValue ||
         !lastSettled.hasValue) {
@@ -112,6 +117,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
         today: date,
         hasArt: sprites.knows,
       ),
+      eventOn: (date) => calendar.value?.on(date)?.id,
     );
     final looks = [
       for (final moment in moments)
@@ -120,6 +126,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
             inn: inn,
             decorations: decorations,
             guestIds: moment.guestIds,
+            eventId: moment.eventId,
           ),
           moment.phase,
         ),
@@ -150,7 +157,15 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
               message: moment.message,
               label: HomeWidgetStrings.label(
                 moment.message,
-                InnStrings.describe(inn, moment.phase, moment.guestIds.length),
+                [
+                  InnStrings.describe(
+                    inn,
+                    moment.phase,
+                    moment.guestIds.length,
+                  ),
+                  if (moment.eventId case final id?)
+                    EventsStrings.dressedUp(calendar.requireValue[id]!),
+                ].join(' '),
               ),
               picture: names[looks[index]],
             ),

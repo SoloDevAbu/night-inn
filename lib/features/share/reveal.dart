@@ -47,6 +47,7 @@ final class Reveal extends Value {
     Iterable<RevealGuest> arrivals = const [],
     Iterable<String> othersInHouse = const [],
     Iterable<MonsterAttack> attacks = const [],
+    this.eventId,
     this.timeAsleep,
     this.talk,
   }) : decorations = List.unmodifiable(decorations),
@@ -65,6 +66,9 @@ final class Reveal extends Value {
   final List<String> othersInHouse;
   final List<MonsterAttack> attacks;
 
+  /// The seasonal event that the night belongs to.
+  final String? eventId;
+
   /// Null if the user keeps it to themselves.
   final Duration? timeAsleep;
   final RevealTalk? talk;
@@ -76,6 +80,7 @@ final class Reveal extends Value {
     arrivals: arrivals,
     othersInHouse: othersInHouse,
     attacks: attacks,
+    eventId: eventId,
     timeAsleep: timeAsleep ? this.timeAsleep : null,
     talk: talk,
   );
@@ -88,6 +93,7 @@ final class Reveal extends Value {
     arrivals,
     othersInHouse,
     attacks,
+    eventId,
     timeAsleep,
     talk,
   ];

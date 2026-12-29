@@ -80,6 +80,18 @@ void main() {
     }, 'film');
   });
 
+  testWidgets('shows the festival of the night', (tester) async {
+    await matches(tester, () async {
+      final stage = await RevealStage.film(
+        revealOf(eventId: 'long_night_fair'),
+        art,
+      );
+      final image = await strip(stage, [1, 4, 8, 14]);
+      stage.dispose();
+      return image;
+    }, 'film_festival');
+  });
+
   testWidgets('makes one image of it all', (tester) async {
     await matches(tester, () async {
       final stage = await RevealStage.still(revealOf(), art);

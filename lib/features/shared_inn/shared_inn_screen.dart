@@ -10,6 +10,7 @@ import 'package:night_inn/domain/balance/shared_inn_balance.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/features/shared_inn/shared_guests.dart';
@@ -255,15 +256,20 @@ class _Scene extends ConsumerWidget {
           ? [...?visit.value?.guestIds.where(art.knows)]
           : const [],
     );
+    final festival = ref.watch(currentFestivalProvider).value;
     return InnView(
       sprites: art,
       state: InnSceneState(
         inn: shared.inn,
         decorations: shared.decorations,
         guestIds: guests,
+        eventId: festival?.id,
       ),
       phase: phase,
-      semanticLabel: InnStrings.describe(shared.inn, phase, guests.length),
+      semanticLabel: [
+        InnStrings.describe(shared.inn, phase, guests.length),
+        if (festival != null) EventsStrings.dressedUp(festival),
+      ].join(' '),
     );
   }
 }

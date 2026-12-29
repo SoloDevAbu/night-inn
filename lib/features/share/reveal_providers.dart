@@ -4,6 +4,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/recording/sound_clip.dart';
 import 'package:night_inn/features/attacks/attacks.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/features/morning/morning.dart';
@@ -24,13 +25,14 @@ final FutureProviderFamily<Reveal?, String> revealProvider = FutureProvider
     .autoDispose
     .family<Reveal?, String>((ref, nightId) async {
       // All before the first wait, or they would not be watched in between.
-      final (night, home, owned, visitors, guests, pictures) = (
+      final (night, home, owned, visitors, guests, pictures, events) = (
         ref.watch(nightRecordProvider(nightId).future),
         ref.watch(innProvider.future),
         ref.watch(innDecorationsProvider.future),
         ref.watch(innGuestBookProvider.future),
         ref.watch(guestCatalogProvider.future),
         ref.watch(revealArtProvider.future),
+        ref.watch(eventCalendarProvider.future),
       );
       final record = await night;
       final inn = await home;
@@ -38,6 +40,7 @@ final FutureProviderFamily<Reveal?, String> revealProvider = FutureProvider
       final book = await visitors;
       final catalog = await guests;
       final art = await pictures;
+      final calendar = await events;
       final result = record?.result;
       if (record == null || result == null || inn == null) return null;
 
@@ -70,6 +73,7 @@ final FutureProviderFamily<Reveal?, String> revealProvider = FutureProvider
             if (!result.guestIds.contains(id)) id,
         ],
         attacks: attacks,
+        eventId: calendar.on(date)?.id,
         timeAsleep: record.night.timeAsleep,
       );
     }, retry: _never);

@@ -74,3 +74,18 @@ Decorations, named so that each can be used as a `Decoration` id. Their sizes
 are whole tiles. The pieces in `floorPieces` in `src/furniture.dart` stand with
 their last row on the floor, and those in `wallPieces` hang on the wall. `src/packs.dart` has the pieces of
 the decoration packs. `src/seasonal.dart` has those of the festivals.
+
+## `festivals.json`
+
+What the inn looks like during a seasonal event, for every id in
+`assets/content/events/events.json`. Drawn in `src/festivals.dart`.
+
+| Sprite | What it is |
+| --- | --- |
+| `<id>_garland` | Hangs from the ceiling of every indoor room, 160 wide |
+| `<id>_garland_lights` | The parts of it that shine in the dark, at the same place |
+| `<id>_yard_left`, `<id>_yard_right` | Stand beside the inn, below the sign and right of the garden |
+| `<id>_drift` | What floats through the air, in all the ways it turns. Only for some |
+| `<id>_ground` | What lies on the grass. Repeats sideways. Only for some |
+
+How things move through the air is in `lib/game/events/festival_look.dart`.
