@@ -83,16 +83,23 @@ class BlockingOnDeviceTest {
         val from = System.currentTimeMillis()
         openApp()
         waitFor("the app") { front() == app }
+        SystemClock.sleep(1_000)
+        val later = System.currentTimeMillis()
         SystemClock.sleep(3_000)
         apps.goHome()
         waitFor("the app to be left") { apps.isHome(front()) }
-        fun used(appIds: List<String>) =
-            onMain { blocker.timeInApps(appIds, from, System.currentTimeMillis()) }
+        fun used(appIds: List<String>, since: Long = from) =
+            onMain { blocker.timeInApps(appIds, since, System.currentTimeMillis()) }
 
         // The entries reach the log a little late.
         waitFor("the time in the app") { used(listOf(app)).sumOf { it.toMs - it.fromMs } >= 2_000 }
         assertTrue(used(listOf(app)).all { it.fromMs >= from && it.toMs > it.fromMs })
         assertTrue(used(listOf("com.example.gone")).isEmpty())
+
+        // It was in front already, as after an unlock from the notice.
+        val rest = used(listOf(app), since = later)
+        assertTrue(rest.sumOf { it.toMs - it.fromMs } >= 2_000)
+        assertTrue(rest.all { it.fromMs >= later })
     }
 
     @Test

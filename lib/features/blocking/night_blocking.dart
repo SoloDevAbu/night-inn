@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ni_blocking/ni_blocking.dart';
@@ -53,6 +54,11 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   /// An unlock that is not saved in its night yet. The apps must stay open even
   /// if saving fails. The night is null if the app did not know of one.
   ({DateTime at, String? nightId})? _unsavedUnlock;
+
+  /// The setting with the apps that were blocked in each night that is not
+  /// settled, as the night and the app with a space in between. The user can
+  /// choose other apps before the night is measured. Never leaves the phone.
+  static const _blockedKey = 'blocking.nights';
 
   /// Nights that may still be discarded, which leaves their events behind.
   final Set<String> _seenNights = {};
@@ -138,6 +144,11 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
     });
     return isGone;
   }
+
+  /// Call this once a night is settled. Which apps were blocked in it is of no
+  /// use any more. Never throws.
+  Future<void> forgetApps(String nightId) =>
+      _enqueue(() => _keepBlockedApps((blockedIn) => blockedIn != nightId));
 
   /// One at a time, so that two runs never undo each other. [run] must not
   /// throw, or nothing would ever run again.
@@ -243,6 +254,10 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   Future<NightBlocking> _start(Night night) async {
     final chosen = ref.read(chosenAppsProvider).toSet();
     if (chosen.isEmpty) return NightBlocking.nothingChosen;
+    // Before they are blocked, in case the app is stopped right after.
+    await _keepBlockedApps((id) => id != night.id, {
+      for (final app in chosen) '${night.id} $app',
+    });
     final result = await _blocker.start(
       BlockingPlan(
         nightId: night.id,
@@ -298,7 +313,10 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
   /// then spent in their chosen apps would count as sleep. The phone knows it.
   /// It costs nothing else, and time in any other app is never looked at.
   Future<void> _measureUse() async {
-    for (final night in await _nights.loadUnsettled()) {
+    final unsettled = await _nights.loadUnsettled();
+    final ids = {for (final night in unsettled) night.id};
+    await _keepBlockedApps(ids.contains);
+    for (final night in unsettled) {
       final closedAt = night.closedAt;
       final unlock = night.events.where(_isUnlock).firstOrNull;
       if (closedAt == null || unlock == null || !closedAt.isAfter(unlock.at)) {
@@ -306,7 +324,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
       }
       try {
         final uses = await _blocker.timeInApps(
-          ref.read(chosenAppsProvider).toSet(),
+          _blockedIn(night.id),
           from: unlock.at,
           to: closedAt,
         );
@@ -315,6 +333,40 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
         // Then the user gets the benefit of the doubt.
         _report(error, stack);
       }
+    }
+  }
+
+  List<String> _readBlockedApps() =>
+      switch (ref.read(settingsStoreProvider).read(_blockedKey)) {
+        final List<Object?> lines => lines.cast(),
+        _ => const [],
+      };
+
+  /// Empty if nothing was blocked or if that could not be saved. Then the user
+  /// gets the benefit of the doubt.
+  Set<String> _blockedIn(String nightId) => {
+    for (final line in _readBlockedApps())
+      if (line.startsWith('$nightId ')) line.substring(nightId.length + 1),
+  };
+
+  /// Drops the apps of all nights but those that [keeps] wants, and adds
+  /// [more]. A failure must not stop blocking, so it is only reported.
+  Future<void> _keepBlockedApps(
+    bool Function(String nightId) keeps, [
+    Set<String> more = const {},
+  ]) async {
+    if (!ref.mounted) return;
+    try {
+      final before = _readBlockedApps();
+      final after = [
+        for (final line in before)
+          if (keeps(line.split(' ').first)) line,
+        ...more,
+      ];
+      if (listEquals(before, after)) return;
+      await ref.read(settingsStoreProvider).write(_blockedKey, after);
+    } on Object catch (error, stack) {
+      _report(error, stack);
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_date.dart';
@@ -157,6 +158,59 @@ void main() {
       expect(
         (await container.savedNight()).timeInApps,
         const Duration(hours: 2),
+      );
+    });
+
+    test('looks at the apps of that night, whatever is chosen now', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      now = at(1);
+      await container.read(nightBlockingProvider.notifier).emergencyUnlock();
+      // One was blocked and is not chosen any more, the other never was.
+      await container.read(chosenAppsProvider.notifier).set([chirps]);
+      container.phone
+        ..useApp(reels, from: at(1), to: at(4))
+        ..useApp(chirps, from: at(4), to: at(6));
+      now = at(8);
+      await container.closeInn();
+      // The app may have been stopped meanwhile.
+      container.invalidate(nightBlockingProvider);
+      await settled(container);
+      expect((await container.savedNight()).events, [
+        EmergencyUnlocked(at(1)),
+        AppsUsed(at(1), at(4)),
+      ]);
+    });
+
+    test('forgets which apps were blocked once it is settled', () async {
+      final container = await start();
+      Object? kept() =>
+          container.read(settingsStoreProvider).read('blocking.nights');
+      await container.openInn();
+      await settled(container);
+      expect(kept(), ['night-1 $reels']);
+      now = at(8);
+      await container.closeInn();
+      await settled(container);
+      expect(kept(), ['night-1 $reels']);
+      await container.read(nightBlockingProvider.notifier).forgetApps('other');
+      expect(kept(), ['night-1 $reels']);
+      await container
+          .read(nightBlockingProvider.notifier)
+          .forgetApps('night-1');
+      expect(kept(), isEmpty);
+    });
+
+    test('forgets the apps of a discarded night', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      await container.read(nightRepositoryProvider).discard('night-1');
+      await settled(container);
+      expect(
+        container.read(settingsStoreProvider).read('blocking.nights'),
+        isEmpty,
       );
     });
 

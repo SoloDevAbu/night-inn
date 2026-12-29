@@ -26,8 +26,9 @@ abstract final class PermissionsStrings {
 
   static String reason(PermissionNeed need) => switch (need.permission) {
     InnPermission.usageAccess =>
-      'To notice at night when a blocked app opens. Which apps you use never '
-          'leaves your phone.',
+      'To notice at night when a blocked app opens, and to leave the time in '
+          'your chosen apps after an emergency unlock out of your sleep. Which '
+          'apps you use never leaves your phone.',
     InnPermission.overlay =>
       'To put the block screen in front of a blocked app.',
     InnPermission.exactAlarms =>

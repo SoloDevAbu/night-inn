@@ -6,6 +6,11 @@ import android.content.Context
 
 /** Which apps came to the front, from Android's own usage log. */
 internal class UsageLog(context: Context) {
+    private companion object {
+        /** Nobody stays in one app for longer without a break. */
+        const val LONGEST_USE_MS = 12 * 60 * 60 * 1000L
+    }
+
     private val usage = context.getSystemService(UsageStatsManager::class.java)
 
     /** The app that came to the front last, or null if none did since [fromMs]. */
@@ -23,8 +28,9 @@ internal class UsageLog(context: Context) {
 
     /** When any of [appIds] was in front. */
     fun timeIn(appIds: Set<String>, fromMs: Long, toMs: Long): List<UseMessage> {
-        val events = usage.queryEvents(fromMs, toMs) ?: return emptyList()
-        val meter = UseMeter(appIds)
+        // The log only says when an app came to the front, which may have been long before.
+        val events = usage.queryEvents(fromMs - LONGEST_USE_MS, toMs) ?: return emptyList()
+        val meter = UseMeter(appIds, fromMs)
         val event = UsageEvents.Event()
         while (events.getNextEvent(event)) {
             @Suppress("DEPRECATION")

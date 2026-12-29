@@ -108,6 +108,9 @@ class NightSettler extends Notifier<Settling> {
           );
       switch (outcome) {
         case NightSettled(:final morning):
+          if (ref.mounted) {
+            await ref.read(nightBlockingProvider.notifier).forgetApps(night.id);
+          }
           for (final guest in morning.arrivals) {
             telemetry.track(AnalyticsEvent.guestArrived(guest.rarity));
           }

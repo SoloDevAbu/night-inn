@@ -1,4 +1,3 @@
-import 'package:night_inn/domain/balance/balance.dart';
 import 'package:night_inn/domain/balance/building_prices.dart';
 import 'package:night_inn/domain/balance/challenge_balance.dart';
 import 'package:night_inn/domain/balance/friend_balance.dart';
@@ -299,9 +298,6 @@ final class Simulation {
       );
     }
   }
-
-  /// The most damage that a room can have.
-  static const int worstDamage = Balance.maxAreaDamage;
 }
 
 final class _Utc extends LocalTimeZone {

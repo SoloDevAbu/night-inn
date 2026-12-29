@@ -77,8 +77,9 @@ abstract final class HealthStrings {
   static const privacyParts = [
     (
       'What Night Inn writes',
-      'When you fell asleep, when you woke up, and breaks in between. Only '
-          'after you turn on "$saveNights". Never sounds, sleep talk or which '
+      'When you fell asleep, when you woke up, and breaks in between, such '
+          'as time in your chosen apps after an emergency unlock. Only after '
+          'you turn on "$saveNights". Never sounds, sleep talk or which '
           'apps you opened.',
     ),
     (

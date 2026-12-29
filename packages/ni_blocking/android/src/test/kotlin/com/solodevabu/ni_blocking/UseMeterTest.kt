@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class UseMeterTest {
-    private val meter = UseMeter(setOf("reels", "chirps"))
+    private val meter = UseMeter(setOf("reels", "chirps"), fromMs = 5)
 
     private fun uses(untilMs: Long = 1_000) = meter.finish(untilMs).map { it.fromMs to it.toMs }
 
@@ -48,6 +48,22 @@ class UseMeterTest {
     fun `an app that is still open counts until the end`() {
         meter.opened("reels", 10)
         assertEquals(listOf(10L to 90L), uses(untilMs = 90))
+    }
+
+    @Test
+    fun `an app that was in front already counts from the start`() {
+        meter.opened("reels", 1)
+        meter.closed("reels", 30)
+        assertEquals(listOf(5L to 30L), uses())
+    }
+
+    @Test
+    fun `what was over before the start does not count`() {
+        meter.opened("reels", 1)
+        meter.closed("reels", 3)
+        meter.opened("chirps", 3)
+        meter.closed("chirps", 5)
+        assertEquals(emptyList(), uses())
     }
 
     @Test
