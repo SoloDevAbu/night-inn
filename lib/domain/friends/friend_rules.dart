@@ -15,11 +15,15 @@ abstract final class FriendRules {
       (guest.area == null || openAreas.contains(guest.area));
 
   /// Whether [decoration] can be given to an inn with these [openAreas]. What
-  /// belongs to a paid pack cannot be given away.
+  /// belongs to a paid pack cannot be given away. A piece of a seasonal event
+  /// neither: the gift could be opened long after the event.
   static bool canGive(
     Decoration decoration, {
     required Set<AreaId> openAreas,
-  }) => decoration.packId == null && decoration.areas.any(openAreas.contains);
+  }) =>
+      decoration.packId == null &&
+      decoration.eventId == null &&
+      decoration.areas.any(openAreas.contains);
 
   /// [inn] as somebody sees it who has opened [ownAreas]. The basement is a
   /// secret that everyone finds for themselves.

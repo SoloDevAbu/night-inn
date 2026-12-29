@@ -123,19 +123,32 @@ void main() {
     });
 
     test('events change nothing while none is on', () {
-      List<Guest> arrive(List<Guest> guests, Set<String> events) =>
-          ArrivalRules.arrivals(
-            grade: NightGrade.wonderful,
-            streak: 3,
-            catalog: guests,
-            book: GuestBook(),
-            openAreas: const {AreaId.lobby},
-            activeEventIds: events,
-            random: SeededRandom(11),
-          );
-      final plain = catalog.where((guest) => guest.eventId == null).toList();
-      expect(arrive(catalog, const {}), arrive(plain, const {}));
-      expect(arrive(catalog, const {'other'}), arrive(plain, const {}));
+      List<String> arrive(int seed, Set<String> events) => [
+        for (final guest in ArrivalRules.arrivals(
+          grade: NightGrade.wonderful,
+          streak: 3,
+          catalog: catalog,
+          book: GuestBook(),
+          openAreas: const {AreaId.lobby},
+          activeEventIds: events,
+          random: SeededRandom(seed),
+        ))
+          guest.id,
+      ];
+      // Written down before there were events. One random number more would
+      // change them.
+      const before = [
+        ['uncommon-2', 'common-11'],
+        ['uncommon-5', 'common-7'],
+        ['uncommon-2', 'common-2'],
+        ['rare-5', 'common-2'],
+        ['uncommon-9', 'common-8'],
+        ['common-2', 'uncommon-4'],
+      ];
+      for (final (index, guests) in before.indexed) {
+        expect(arrive(index + 1, const {}), guests);
+        expect(arrive(index + 1, const {'other'}), guests);
+      }
     });
 
     test('everyone else still comes once the event has no one left', () {
