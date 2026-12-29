@@ -1,0 +1,111 @@
+import 'package:night_inn/domain/core/value.dart';
+import 'package:night_inn/domain/entitlement/entitlements.dart';
+
+enum PlanPeriod { monthly, yearly }
+
+enum TrialUnit { day, month, year }
+
+/// How long a new subscriber pays nothing.
+final class FreeTrial extends Value {
+  const new(this.count, this.unit);
+
+  final int count;
+  final TrialUnit unit;
+
+  @override
+  List<Object?> get props => [count, unit];
+}
+
+/// A plan as this user can buy it right now.
+final class PlanOffer extends Value {
+  const new({
+    required this.period,
+    required this.price,
+    this.monthlyPrice,
+    this.trial,
+  });
+
+  final PlanPeriod period;
+
+  /// What one period costs, written by the store in the user's own currency.
+  final String price;
+
+  /// What a yearly plan costs in a month.
+  final String? monthlyPrice;
+
+  /// Null if there is none, or if the user already had one.
+  final FreeTrial? trial;
+
+  @override
+  List<Object?> get props => [period, price, monthlyPrice, trial];
+}
+
+/// Why the store did not do what it was asked.
+enum StoreProblem {
+  /// No connection. Trying again later helps.
+  offline,
+
+  /// The user or the phone may not buy anything, such as without a Google
+  /// account.
+  notAllowed,
+
+  /// The phone's Google account already has it. Restoring helps.
+  alreadyOwned,
+
+  /// Anything else.
+  failed,
+}
+
+sealed class StoreReply<T> {
+  const new();
+}
+
+final class Answer<T> extends StoreReply<T> {
+  const new(this.value);
+
+  final T value;
+}
+
+/// The user closed the store's own window.
+final class Cancelled<T> extends StoreReply<T> {
+  const new();
+}
+
+/// The user still has to pay, such as in cash at a shop. The purchase arrives
+/// through [PlusStore.changes] later.
+final class Pending<T> extends StoreReply<T> {
+  const new();
+}
+
+final class Refused<T> extends StoreReply<T> {
+  const new(this.problem);
+
+  final StoreProblem problem;
+}
+
+/// Where the user buys things. RevenueCat, or a fake.
+///
+/// All answers about purchases are as the store last confirmed them, which can
+/// be a while ago without a connection.
+abstract interface class PlusStore {
+  /// Whether this only pretends, so that no money is ever paid.
+  bool get isPractice;
+
+  /// What the user owns, each time the store has news. It has none before
+  /// [open].
+  Stream<Entitlements> get changes;
+
+  /// Connects to the store for [userId], the user's id on our own server, or
+  /// null without one. Call it before anything else, and again when the user
+  /// changes. What the phone's Google account has bought moves along.
+  Future<StoreReply<void>> open(String? userId);
+
+  Future<StoreReply<List<PlanOffer>>> loadPlans();
+
+  Future<StoreReply<Entitlements>> buy(PlanOffer plan);
+
+  Future<StoreReply<Entitlements>> load();
+
+  /// Looks for everything that the phone's Google account has ever bought.
+  Future<StoreReply<Entitlements>> restore();
+}

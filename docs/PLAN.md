@@ -66,8 +66,8 @@ at night and monsters wreck it. Android first, offline first.
 | 3C-2 Shared inn and group challenges | | |
 | 3D-1 Home screen widget | | |
 | 3D-2 Morning reveal export | | |
-| 3E-1 Subscriptions and paywall | | |
-| 3E-2 Decoration packs | | |
+| 3E-1 Subscriptions and paywall | done | |
+| 3E-2 Decoration packs | next | |
 | 4A Onboarding and permissions | | |
 | 4B Daily quests | | |
 | 4C Seasonal events | | |

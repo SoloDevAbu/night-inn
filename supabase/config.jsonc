@@ -16,6 +16,11 @@
     "seed": { "enabled": false }
   },
 
+  "functions": {
+    // RevenueCat calls it without a sign-in. The function checks the signature.
+    "revenuecat_webhook": { "verify_jwt": false }
+  },
+
   "auth": {
     // Opens the app after a sign-in in the browser or from an email.
     "site_url": "com.solodevabu.nightinn://signed-in",

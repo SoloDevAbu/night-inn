@@ -39,7 +39,7 @@ Each folder in `functions/` is one function, with its own `deno.json` and
 ```sh
 cd supabase/functions/morning_story
 deno task test              # Format, lint, types and unit tests
-deno task test:local-stack  # On the local Supabase, with a stand-in for the AI
+deno task test:local-stack  # On the local Supabase, with a stand-in for other servers
 ```
 
 The second one needs this in `supabase/functions/.env`, which Git ignores,
@@ -49,6 +49,9 @@ before `supabase start`, and `API_URL` and `PUBLISHABLE_KEY` from
 ```sh
 ANTHROPIC_API_KEY=fake
 ANTHROPIC_BASE_URL=http://host.docker.internal:8787
+REVENUECAT_SECRET_KEY=fake
+REVENUECAT_WEBHOOK_SECRET=whsec_test
+REVENUECAT_API_URL=http://host.docker.internal:8788
 ```
 
 On the hosted platform, `auth: "user"` only accepts sign-ins signed with an
@@ -82,6 +85,27 @@ The default model requires that Anthropic keeps requests for 30 days.
 
 Each user gets at most 3 AI stories per day.
 
+### revenuecat_webhook
+
+RevenueCat calls this when something about a purchase changes. The function
+checks the signature, then asks RevenueCat what each user in the event owns now,
+and saves that with `record_purchases()`. The event itself is only a hint, so
+events may arrive twice, late or in the wrong order. Any answer but 200 makes
+RevenueCat try again, up to five times in about 80 minutes.
+
+The app does not wait for this: it asks the store itself. These tables are for
+what the server has to decide. A purchase made before the phone had a user on
+the server shows up here with its next event, at the latest with the renewal.
+
+| Secret | Meaning | If missing |
+| --- | --- | --- |
+| `REVENUECAT_WEBHOOK_SECRET` | Signing secret of the webhook | Every call gets status 503 |
+| `REVENUECAT_SECRET_KEY` | Secret API key (v1), to look up customers | Every call gets status 503 |
+| `REVENUECAT_API_URL` | Only for tests | The real RevenueCat |
+
+The entitlement is `plus`, the subscriptions are `plus_monthly` and
+`plus_yearly`, and a decoration pack is `pack_` and its id.
+
 ## Who writes what
 
 | Tables | Written by |
@@ -92,7 +116,7 @@ Each user gets at most 3 AI stories per day.
 | `friendships`, `shared_inn_members`, `challenge_group_members` | Functions add people, the app can only leave |
 | `shared_inns`, `shared_inn_areas`, `shared_inn_decorations`, `challenge_groups`, `challenges` | Functions only |
 | `challenge_progress` | The app, for the user's own nights while the week is open |
-| `entitlements`, `owned_packs` | The service role only |
+| `entitlements`, `owned_packs` | `revenuecat_webhook` only |
 
 `delete_account()` removes the signed-in user and all of their data.
 `count_function_use()` limits how often an Edge Function runs per day, for each
