@@ -93,9 +93,10 @@ select throws_ok(
   'The app cannot remove decorations'
 );
 
-select is_empty(
-  $$ delete from public.shared_inn_members where user_id = pg_temp.id('ben') returning 1 $$,
-  'Users cannot throw out their partner'
+select throws_ok(
+  'delete from public.shared_inn_members where user_id = auth.uid()', '42501',
+  'permission denied for table shared_inn_members',
+  'There is no way out, for oneself or the partner, that would lose the inn'
 );
 
 select pg_temp.sign_in('cat');
@@ -107,20 +108,15 @@ select is_empty(
   'Even a friend sees nothing of a shared inn'
 );
 
--- Leaving
-select pg_temp.sign_in('ann');
-select isnt_empty(
-  'delete from public.shared_inn_members where user_id = auth.uid() returning 1',
-  'Users can leave'
-);
-select is_empty('select * from public.shared_inns', 'Whoever left no longer sees the inn');
-select pg_temp.sign_in('ben');
-select isnt_empty('select * from public.shared_inns', 'The inn stays for the partner');
-select isnt_empty(
-  'delete from public.shared_inn_members where user_id = auth.uid() returning 1',
-  'The last partner can leave as well'
-);
+-- Leaving, which is tested with the functions, and deleting an account
 select pg_temp.sign_out();
+delete from public.shared_inn_members where user_id = pg_temp.id('ann');
+select pg_temp.sign_in('ann');
+select is_empty('select id from public.shared_inns', 'Whoever is out no longer sees the inn');
+select pg_temp.sign_in('ben');
+select isnt_empty('select id from public.shared_inns', 'The inn stays for the partner');
+select pg_temp.sign_out();
+delete from public.shared_inn_members where user_id = pg_temp.id('ben');
 select set_eq(
   'select inn_id from public.shared_inn_areas', array[pg_temp.id('other')],
   'An inn without anyone is deleted with all it holds, and no other inn is'
