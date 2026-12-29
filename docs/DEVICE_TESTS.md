@@ -72,3 +72,6 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2C-4-2 | In Decorate, swipe up and down with a finger on an empty part of the room, then on the list below | The screen scrolls | Not run |
 | 2C-4-3 | Turn on TalkBack, open Decorate and place a decoration with the arrow buttons only | Each button is read out, and so is the place where the decoration is or that something is in the way | Not run |
 | 2C-5-1 | Open the inn at bedtime, sleep, and tap I'm awake in the morning. Then tap To the inn | The morning lists who came and the coins, and the new guest walks around the inn | Not run |
+| 3A-1 | Choose an app to block, open the inn, open that app, tap "Back to bed", wait a minute and open Night Inn | A notice names the monster and the room it is in. Going back to the home screen shows the monster there, and the room is scuffed | Not run |
+| 3A-2 | Open the inn, open the blocked app and tap "Emergency unlock" on the block screen right away. Wait a minute and open Night Inn | No monster came and nothing is damaged | Not run |
+| 3A-3 | After 3A-1, tap "I'm awake" in the morning, then "Go and repair" | The morning names the monster and what it wrecked, and the button opens Build and repair. Back on the home screen the monster runs off | Not run |
