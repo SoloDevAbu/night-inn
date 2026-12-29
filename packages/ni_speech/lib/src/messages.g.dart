@@ -104,6 +104,9 @@ enum SpeechProblem {
   cancelled,
   failed,
 
+  /// Other apps need the memory right now. Worth another try later.
+  tooLittleMemory,
+
   /// This phone or build cannot turn speech into text.
   unsupported,
 }

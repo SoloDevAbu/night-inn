@@ -9,9 +9,12 @@ internal interface SpeechEngine : AutoCloseable {
 internal interface SpeechEngines {
     val isAvailable: Boolean
 
-    /** Returns null if there is too little memory. */
+    /** Whether there is room for the model now. */
+    fun hasMemory(): Boolean
+
+    /** Returns null if the model cannot be loaded. */
     fun load(): SpeechEngine?
 
-    /** Ends every job up to this number, from any thread. */
+    /** Ends every job up to this number, from any thread. Only if [isAvailable]. */
     fun cancel(lastJob: Long)
 }

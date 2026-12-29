@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ni_speech/ni_speech.dart';
 import 'package:night_inn/data/providers.dart';
@@ -11,13 +11,15 @@ import 'package:night_inn/domain/recording/sound_clip.dart';
 import 'package:night_inn/features/native/native.dart';
 
 /// The ids of clips that a try was started for and did not end well, once for
-/// each try. Saved before each try, because a clip could end the whole app.
+/// each try. Saved before each try, because a clip could end the whole app. A
+/// try that was interrupted, such as by leaving the app, is taken back.
 final NotifierProvider<SettingNotifier<List<String>>, List<String>>
 _triesProvider = settingProvider('transcripts.tries', const []);
 
-/// Turns sleep talk into text once the inn is closed, and saves it as
-/// [SoundClip.transcript]. An empty text means that no words were understood.
-/// Null means that it was not tried yet, or that this phone cannot do it.
+/// Turns sleep talk into text once the inn is closed and while the app is on
+/// the screen, and saves it as [SoundClip.transcript]. An empty text means that
+/// no words were understood. Null means that it was not tried yet, or that this
+/// phone cannot do it.
 ///
 /// Runs from the start of the app. Its state is whether it is writing now.
 final sleepTalkWriterProvider = NotifierProvider<SleepTalkWriter, bool>(
@@ -32,12 +34,17 @@ class SleepTalkWriter extends Notifier<bool> {
   final Set<String> _skipped = {};
   String? _current;
   bool _isOpen = true;
+  bool _isHidden = false;
   bool _isUnsupported = false;
+  bool _lacksMemory = false;
   bool _isRunning = false;
   bool _runAgain = false;
 
   RecordingRepository get _clips => ref.read(recordingRepositoryProvider);
   SpeechToText get _speech => ref.read(speechToTextProvider);
+
+  bool get _mayWork =>
+      ref.mounted && !_isOpen && !_isHidden && !_isUnsupported && !_lacksMemory;
 
   @override
   bool build() {
@@ -62,7 +69,27 @@ class SleepTalkWriter extends Notifier<bool> {
       }
       unawaited(_run());
     });
+    _isHidden = switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.hidden ||
+      AppLifecycleState.paused ||
+      AppLifecycleState.detached => true,
+      AppLifecycleState.resumed || AppLifecycleState.inactive || null => false,
+    };
+    final lifecycle = AppLifecycleListener(
+      // Android may end a hidden app at any time, which would look as if the
+      // clip had done it.
+      onHide: () {
+        _isHidden = true;
+        if (_current != null) unawaited(speech.cancelAll());
+      },
+      onShow: () {
+        _isHidden = false;
+        _lacksMemory = false;
+        unawaited(_run());
+      },
+    );
     ref
+      ..onDispose(lifecycle.dispose)
       ..onDispose(openNight.cancel)
       ..onDispose(clips.cancel)
       ..onDispose(() {
@@ -88,9 +115,9 @@ class SleepTalkWriter extends Notifier<bool> {
 
   /// Returns whether there may be more to do.
   Future<bool> _writeNext() async {
-    if (!ref.mounted || _isOpen || _isUnsupported) return false;
+    if (!_mayWork) return false;
     final clips = await _clips.loadAll();
-    if (!ref.mounted || _isOpen) return false;
+    if (!_mayWork) return false;
     final clip = _choose(clips);
     if (clip == null) return false;
 
@@ -103,8 +130,10 @@ class SleepTalkWriter extends Notifier<bool> {
     _current = clip.id;
     try {
       await _setTries([...tries, clip.id]);
-      if (!ref.mounted || _isOpen) return false;
-      final result = await _transcribe(clip);
+      if (!ref.mounted) return false;
+      final result = _mayWork
+          ? await _transcribe(clip)
+          : const TranscriptionFailed(SpeechProblem.cancelled);
       if (!ref.mounted) return false;
       switch (result) {
         case Transcript(:final text):
@@ -120,6 +149,9 @@ class SleepTalkWriter extends Notifier<bool> {
           await _setTries(tries);
         case TranscriptionFailed(problem: SpeechProblem.unsupported):
           _isUnsupported = true;
+          await _setTries(tries);
+        case TranscriptionFailed(problem: SpeechProblem.tooLittleMemory):
+          _lacksMemory = true;
           await _setTries(tries);
       }
       return true;

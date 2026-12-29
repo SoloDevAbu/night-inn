@@ -27,10 +27,13 @@ internal class WhisperEngine private constructor(private val handle: Long) : Spe
     class Loader(private val context: Context, private val modelAsset: String) : SpeechEngines {
         override val isAvailable get() = SpeechLibrary.isAvailable
 
-        override fun load(): SpeechEngine? {
+        override fun hasMemory(): Boolean {
             val memory = ActivityManager.MemoryInfo()
             context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
-            if (memory.lowMemory || memory.availMem < NEEDED_BYTES) return null
+            return !memory.lowMemory && memory.availMem >= NEEDED_BYTES
+        }
+
+        override fun load(): SpeechEngine? {
             val handle = SpeechLibrary.load(context.assets, modelAsset)
             return if (handle == 0L) null else WhisperEngine(handle)
         }

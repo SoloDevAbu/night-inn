@@ -5,6 +5,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 
@@ -15,7 +16,7 @@ class SpeechPlugin : FlutterPlugin {
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         val model = binding.flutterAssets.getAssetFilePathByName(WhisperEngine.ASSET)
         val engines = WhisperEngine.Loader(binding.applicationContext, model)
-        speech = PhoneSpeechToText(engines, worker)
+        speech = PhoneSpeechToText(engines, worker, main)
         SpeechHostApi.setUp(binding.binaryMessenger, speech)
     }
 
@@ -24,10 +25,12 @@ class SpeechPlugin : FlutterPlugin {
         // Nobody waits for the words anymore.
         val speech = speech ?: return
         this.speech = null
-        CoroutineScope(Dispatchers.Main.immediate).launch { speech.cancelAll() }
+        main.launch { speech.cancelAll() }
     }
 
     private companion object {
+        val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
         /** Lives as long as the app, so that the model is never loaded twice at the same time. */
         val worker = Executors.newSingleThreadExecutor { work ->
             Thread({

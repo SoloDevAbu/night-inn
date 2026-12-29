@@ -36,7 +36,9 @@ class Transcriber {
 
   // `samples` are 16 kHz mono. `language` is a code such as "en", or empty to
   // detect it. `fallback` is used if it is not clear which one it is. Asks
-  // `is_cancelled` all the time, from several threads, and ends when it is.
+  // `is_cancelled` often, from several threads, and ends when it is. Only while
+  // the language is being detected does it not ask, which takes a few seconds
+  // on a slow phone.
   Result Transcribe(const std::vector<int16_t>& samples,
                     const std::string& language, const std::string& fallback,
                     int threads, const std::function<bool()>& is_cancelled);

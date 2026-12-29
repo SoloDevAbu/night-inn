@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_speech/ni_speech.dart';
@@ -215,6 +216,53 @@ void main() {
     expect(asked(), isEmpty);
     expect(await transcripts(), {'a': ''});
     expect(tries(), isEmpty);
+  });
+
+  void move(List<AppLifecycleState> states) => states.forEach(
+    TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged,
+  );
+  void hide() => move([
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ]);
+  void show() => move([
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]);
+
+  test('takes the try back when the user leaves the app', () async {
+    speech.isSlow = true;
+    await add('a', words: 'Soup');
+    await settle();
+    addTearDown(show);
+    hide();
+    await settle();
+    final store = container.read(settingsStoreProvider);
+    expect(store.read('transcripts.tries'), isEmpty);
+    expect(asked(), ['a.wav']);
+
+    speech.isSlow = false;
+    show();
+    await settle();
+    expect(await transcripts(), {'a': 'Soup'});
+  });
+
+  test('waits for memory without counting a try', () async {
+    speech.problem = SpeechProblem.tooLittleMemory;
+    await add('a', words: 'Soup');
+    await add('b', words: 'Cake');
+    await settle();
+    final store = container.read(settingsStoreProvider);
+    expect(store.read('transcripts.tries'), isEmpty);
+    expect(asked(), ['a.wav']);
+
+    speech.problem = null;
+    hide();
+    show();
+    await settle();
+    expect(await transcripts(), {'a': 'Soup', 'b': 'Cake'});
   });
 
   test('counts a try before it starts, in case it ends the app', () async {

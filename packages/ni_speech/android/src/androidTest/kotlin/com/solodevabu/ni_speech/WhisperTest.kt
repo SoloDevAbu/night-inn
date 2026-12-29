@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -22,6 +23,7 @@ class WhisperTest {
         // build.gradle.kts puts the app's model there for these tests.
         WhisperEngine.Loader(context, File(WhisperEngine.ASSET).name),
         Dispatchers.IO.limitedParallelism(1),
+        CoroutineScope(Dispatchers.Main),
     )
 
     @AfterTest
