@@ -18,10 +18,7 @@ class PlanEditor extends ConsumerStatefulWidget {
   });
 
   /// Makes the first schedule, the same for every night.
-  const new first({super.key})
-    : schedule = null,
-      weekday = null,
-      onSaved = null;
+  const new first({super.key, this.onSaved}) : schedule = null, weekday = null;
 
   final SleepSchedule? schedule;
   final int? weekday;

@@ -68,7 +68,7 @@ at night and monsters wreck it. Android first, offline first.
 | 3D-2 Morning reveal export | done | [#46](https://github.com/SoloDevAbu/night-inn/pull/46), [#48](https://github.com/SoloDevAbu/night-inn/pull/48) |
 | 3E-1 Subscriptions and paywall | done | [#36](https://github.com/SoloDevAbu/night-inn/pull/36) |
 | 3E-2 Decoration packs | done | [#42](https://github.com/SoloDevAbu/night-inn/pull/42) |
-| 4A Onboarding and permissions | next | |
+| 4A Onboarding and permissions | in progress | |
 | 4B Daily quests | next | |
 | 4C Seasonal events | next | |
 | 4D Balancing | | |

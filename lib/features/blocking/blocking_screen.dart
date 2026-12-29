@@ -5,6 +5,7 @@ import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/blocking/app_picker_screen.dart';
 import 'package:night_inn/features/blocking/blocking_strings.dart';
+import 'package:night_inn/features/blocking/choose_apps.dart';
 import 'package:night_inn/features/blocking/emergency_unlock_button.dart';
 import 'package:night_inn/features/blocking/night_blocking.dart';
 import 'package:night_inn/features/native/native.dart';
@@ -59,7 +60,7 @@ class BlockingScreen extends ConsumerWidget {
                   title: BlockingStrings.apps,
                   subtitle: BlockingStrings.chosen(count),
                   trailing: const PixelIcon(PixelGlyph.right),
-                  onTap: () => _chooseApps(context, ref),
+                  onTap: () => chooseAppsToBlock(context, ref),
                 ),
                 const PixelDivider(),
                 PixelListRow(
@@ -97,23 +98,6 @@ class BlockingScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _chooseApps(BuildContext context, WidgetRef ref) async {
-    final blocker = ref.read(appBlockerProvider);
-    final chosen = ref.read(chosenAppsProvider.notifier);
-    final before = ref.read(chosenAppsProvider);
-    final blocking = ref.read(nightBlockingProvider.notifier);
-    if (await blocker.usesSystemPicker()) {
-      final picked = await blocker.pickApps(before.toSet());
-      if (picked != null) await chosen.set(picked.toList());
-    } else if (context.mounted) {
-      // Apps may have been installed since.
-      ref.invalidate(blockableAppsProvider);
-      await context.push('/blocking/apps');
-    }
-    // Starts right away if the inn is open and nothing was chosen before.
-    await blocking.sync();
   }
 
   Future<void> _request(
