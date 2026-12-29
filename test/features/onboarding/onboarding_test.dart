@@ -8,6 +8,9 @@ import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/app/night_inn_app.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/remote/account_keeper.dart';
+import 'package:night_inn/data/remote/fake_backend.dart';
+import 'package:night_inn/data/remote/remote_providers.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
@@ -19,7 +22,9 @@ import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/onboarding/onboarding.dart';
+import 'package:night_inn/features/onboarding/onboarding_strings.dart';
 import 'package:night_inn/features/permissions/permissions.dart';
+import 'package:night_inn/features/privacy/privacy.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/title/title_screen.dart';
@@ -43,6 +48,7 @@ void main() {
     Map<String, Object> preferences = const {},
     AppDatabase? database,
     List<ProviderListenable<Object?>> startup = const [],
+    List<Override> overrides = const [],
   }) async {
     final container = await createTestContainer(
       now: () => evening,
@@ -51,6 +57,7 @@ void main() {
         timeZoneProvider.overrideWithValue(utcZone),
         staffSheetProvider.overrideWith((_) => staff),
         analyticsServiceProvider.overrideWithValue(analytics),
+        ...overrides,
       ],
       routes: [
         GoRoute(
@@ -62,6 +69,7 @@ void main() {
             recordingRoute,
             bedtimesRoute,
             nightRoute,
+            privacyRoute,
           ],
         ),
       ],
@@ -164,6 +172,27 @@ void main() {
     expect(find.byKey(const Key('home')), findsOneWidget);
     expect(isDone(container), isTrue);
     expect(finished(), hasLength(1));
+  });
+
+  testWidgets('says that the inn is on the server, if there is one', (
+    tester,
+  ) async {
+    const step = {'onboarding.step': 'privacy'};
+    await start(tester, await create(preferences: step));
+    expect(find.text(OnboardingStrings.privacyInn), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await start(
+      tester,
+      await create(
+        preferences: step,
+        overrides: [backendProvider.overrideWith((_) => FakeBackend())],
+        startup: [accountKeeperProvider],
+      ),
+    );
+    expect(find.text(OnboardingStrings.privacyInn), findsOneWidget);
+    await tapText(tester, 'Privacy policy');
+    expect(find.byType(PrivacyScreen), findsOneWidget);
   });
 
   testWidgets('needs no yes to anything', (tester) async {

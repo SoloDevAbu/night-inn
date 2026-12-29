@@ -6,9 +6,10 @@ import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/friends/friends_providers.dart';
 import 'package:night_inn/features/friends/friends_strings.dart';
+import 'package:night_inn/features/friends/house_rules.dart';
 
-/// Shows [builder] once the user can have friends, and otherwise what is
-/// missing.
+/// Shows [builder] once the user can have friends and has agreed to the house
+/// rules, and otherwise what is missing.
 class FriendsGate extends ConsumerWidget {
   const new({required this.builder, super.key});
 
@@ -17,7 +18,11 @@ class FriendsGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(friendsAccessProvider);
-    if (access == FriendsAccess.ready) return builder(context);
+    if (access == FriendsAccess.ready) {
+      return ref.watch(acceptedRulesProvider) >= HouseRules.version
+          ? builder(context)
+          : const HouseRulesQuestion();
+    }
     return ListView(
       padding: const EdgeInsets.all(PixelMetrics.gap),
       children: [
