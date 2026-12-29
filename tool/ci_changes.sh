@@ -6,7 +6,8 @@
 #   speech=true  something that the slow tests of the speech model depend on
 #              changed. Only other plugins and the app's own tests are known not
 #              to matter
-#   supabase=true  the backend changed: run the Supabase checks
+#   supabase=true  the backend changed, or the part of the app that talks to it:
+#              run the Supabase checks
 # Main and manual runs always get everything. A run on main can stand in for
 # earlier commits that were skipped, so its own change doesn't say enough.
 # Usage: tool/ci_changes.sh <event name>
@@ -39,6 +40,10 @@ while IFS= read -r -d '' file; do
     # These decide which jobs run, so a change here runs all of them.
     .github/workflows/ci.yml | tool/ci_changes.sh) app=true full=true speech=true supabase=true ;;
     assets/models/whisper/*) app=true full=true speech=true ;;
+    # test/journeys/on_server.dart plays these against the real backend.
+    lib/data/remote/* | lib/data/sync/* | test/journeys/on_server.dart | \
+      lib/features/account/* | lib/features/challenges/* | lib/features/friends/* | \
+      lib/features/morning/* | lib/features/shared_inn/*) app=true supabase=true ;;
     lib/* | test/* | assets/*) app=true ;;
     packages/ni_speech/*) app=true full=true speech=true ;;
     packages/ni_*/* | integration_test/*) app=true full=true ;;
