@@ -1,5 +1,7 @@
 plugins {
     id("com.android.library")
+    // Glance is written in Compose. This must be the Kotlin version of android/settings.gradle.kts.
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
 }
 
 android {
@@ -11,9 +13,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures { compose = true }
+
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // Lets the tests draw the real widget on this computer.
+    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.targetSdk = 36
 }
 
 kotlin {
@@ -23,6 +32,10 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("org.jetbrains.kotlin:kotlin-test-junit")
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown before the app has sent anything. Everything else comes from the app. -->
+<resources>
+    <string name="ni_widget_name">Night Inn</string>
+    <string name="ni_widget_description">Your inn, live on the home screen</string>
+    <string name="ni_widget_empty">Tap to open your inn</string>
+</resources>

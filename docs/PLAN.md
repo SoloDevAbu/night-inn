@@ -64,7 +64,7 @@ at night and monsters wreck it. Android first, offline first.
 | 3B-2 Speech bubbles and morning story | | |
 | 3C-1 Friends, visits, gifts, pranks | | |
 | 3C-2 Shared inn and group challenges | | |
-| 3D-1 Home screen widget | | |
+| 3D-1 Home screen widget | done | [#34](https://github.com/SoloDevAbu/night-inn/pull/34) |
 | 3D-2 Morning reveal export | | |
 | 3E-1 Subscriptions and paywall | | |
 | 3E-2 Decoration packs | | |
