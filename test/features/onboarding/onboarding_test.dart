@@ -1,14 +1,18 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ni_blocking/ni_blocking.dart' show BlockingPermission;
 import 'package:night_inn/app/first_inn.dart';
 import 'package:night_inn/app/night_inn_app.dart';
+import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/domain/night/night.dart';
+import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
@@ -36,6 +40,8 @@ void main() {
 
   Future<ProviderContainer> create({
     Map<String, Object> preferences = const {},
+    AppDatabase? database,
+    List<ProviderListenable<Object?>> startup = const [],
   }) async {
     final container = await createTestContainer(
       now: () => evening,
@@ -54,10 +60,12 @@ void main() {
             blockingRoute,
             recordingRoute,
             bedtimesRoute,
+            nightRoute,
           ],
         ),
       ],
-      startup: [firstInnProvider, onboardingGuideProvider],
+      database: database,
+      startup: [firstInnProvider, onboardingGuideProvider, ...startup],
     );
     container.blocker.granted.clear();
     container.alarm.granted.clear();
@@ -187,6 +195,71 @@ void main() {
     final container = await create(preferences: {'onboarding.done': true});
     await start(tester, container);
     expect(location(container), '/');
+  });
+
+  group('with a bedtime', () {
+    final schedule = SleepSchedule.everyDay(
+      SleepPlan(bedtime: WallTime(23, 0), wakeTime: WallTime(7, 0)),
+    );
+
+    /// The database that an earlier start left behind.
+    Future<AppDatabase> database({bool openNight = false}) async {
+      final before = await createTestContainer(startup: const []);
+      await before.read(scheduleRepositoryProvider).save(schedule);
+      if (openNight) {
+        await before
+            .read(nightRepositoryProvider)
+            .open(
+              Night.open(
+                id: 'night',
+                plan: schedule.nightOf(LocalDate(2026, 6, 1), utcZone),
+                at: evening,
+              ),
+            );
+      }
+      final saved = before.read(databaseProvider);
+      return saved;
+    }
+
+    for (final step in ['', 'welcome']) {
+      testWidgets('leaves alone whoever set up the inn without it ($step)', (
+        tester,
+      ) async {
+        final container = await create(
+          preferences: {if (step.isNotEmpty) 'onboarding.step': step},
+          database: await database(),
+        );
+        await start(tester, container);
+        expect(location(container), '/');
+        expect(isDone(container), isTrue);
+        expect(finished(), isEmpty);
+      });
+    }
+
+    testWidgets('goes on after a restart behind the bedtime page', (
+      tester,
+    ) async {
+      final container = await create(
+        preferences: {'onboarding.step': 'apps'},
+        database: await database(),
+      );
+      await start(tester, container);
+      expect(find.text('What keeps you up?'), findsOneWidget);
+      expect(isDone(container), isFalse);
+    });
+
+    for (final step in ['', 'apps']) {
+      testWidgets('an open night comes first ($step)', (tester) async {
+        final container = await create(
+          preferences: {if (step.isNotEmpty) 'onboarding.step': step},
+          database: await database(openNight: true),
+          startup: [nightKeeperProvider],
+        );
+        await start(tester, container);
+        await settle(tester);
+        expect(location(container), nightLocation);
+      });
+    }
   });
 
   testWidgets('goes on where it was, and back a page at a time', (

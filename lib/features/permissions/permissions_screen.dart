@@ -52,15 +52,15 @@ class PermissionsScreen extends ConsumerWidget {
   }
 }
 
-class _PermissionRow extends ConsumerWidget {
+class _PermissionRow extends StatelessWidget {
   const new(this.need);
 
   final PermissionNeed need;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PixelListRow(
+  Widget build(BuildContext context) => PixelListRow(
     title: PermissionsStrings.name(need.permission),
-    subtitle: PermissionsStrings.reason(need.permission),
+    subtitle: PermissionsStrings.reason(need),
     leading: Semantics(
       label: need.isAllowed
           ? PermissionsStrings.allowed
@@ -70,18 +70,12 @@ class _PermissionRow extends ConsumerWidget {
           : const PixelIcon(PixelGlyph.warning, color: NightPalette.action),
     ),
     trailing: need.isAllowed ? null : const PixelIcon(PixelGlyph.right),
-    onTap: need.isAllowed ? null : () => _ask(context, ref),
+    onTap: need.isAllowed
+        ? null
+        : () => showPixelDialog<bool>(
+            context: context,
+            // A no is not remembered, because the user came here themselves.
+            builder: (_) => PermissionQuestion(need),
+          ),
   );
-
-  Future<void> _ask(BuildContext context, WidgetRef ref) async {
-    final asker = ref.read(permissionAskerProvider);
-    final isAllowed = await showPixelDialog<bool>(
-      context: context,
-      builder: (_) => PermissionQuestion(need.permission),
-    );
-    // A no stays as it was. The user came here by themselves.
-    if (isAllowed ?? false) {
-      await asker.remember(need.permission, declined: false);
-    }
-  }
 }

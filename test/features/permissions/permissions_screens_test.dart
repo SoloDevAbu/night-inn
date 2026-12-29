@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_alarm/ni_alarm.dart' show AlarmPermission;
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:ni_night/ni_night.dart' show MicrophonePermission;
+import 'package:ni_night/ni_night_fake.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
+import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/permissions/permissions.dart';
 
 import '../../support/app_harness.dart';
@@ -19,6 +21,21 @@ class _NothingToOpen extends PermissionAsker {
 
   @override
   Future<bool> request(InnPermission permission) async => false;
+}
+
+/// Like Android, where the question for the microphone also brings the one for
+/// notifications.
+class _AllowsBoth extends PermissionAsker {
+  const new(super.ref);
+
+  @override
+  Future<bool> request(InnPermission permission) async {
+    (ref.read(nightRecorderProvider) as FakeNightRecorder)
+      ..noticeAllowed = true
+      ..permission = MicrophonePermission.granted;
+    ref.invalidate(permissionNeedsProvider);
+    return true;
+  }
 }
 
 void main() {
@@ -116,7 +133,7 @@ void main() {
       expect(find.text('Show over other apps'), findsOneWidget);
       expect(
         container
-            .read(permissionAskerProvider)
+            .read(permissionMemoryProvider)
             .isDeclined(InnPermission.usageAccess),
         isTrue,
       );
@@ -139,6 +156,92 @@ void main() {
       await leaveAndReturn(tester);
       expect(find.text('Usage access'), findsNothing);
       expect(find.text('Show over other apps'), findsOneWidget);
+    });
+
+    testWidgets('does not ask for what the last answer also allowed', (
+      tester,
+    ) async {
+      final container = await createPermissionsContainer(
+        apps: [],
+        alarm: false,
+        recording: true,
+        overrides: [permissionAskerProvider.overrideWith(_AllowsBoth.new)],
+      );
+      await show(tester, container);
+      await tapText(tester, 'Open the Inn');
+      expect(find.text('Microphone'), findsOneWidget);
+      await tapText(tester, 'Allow');
+      expect(find.byType(PermissionQuestion), findsNothing);
+      expect(await container.openNight, isNotNull);
+    });
+
+    testWidgets('does not ask for what was allowed on the same trip', (
+      tester,
+    ) async {
+      final container = await createPermissionsContainer(alarm: false);
+      container.blocker.grantsWhenAsked = false;
+      await show(tester, container);
+      await tapText(tester, 'Open the Inn');
+      await tapText(tester, 'Allow');
+      container.blocker.granted.addAll(BlockingPermission.values);
+      await leaveAndReturn(tester);
+      expect(find.byType(PermissionQuestion), findsNothing);
+      expect(
+        container
+            .read(permissionMemoryProvider)
+            .isDeclined(InnPermission.overlay),
+        isFalse,
+      );
+    });
+
+    testWidgets('asks again after a no, a yes elsewhere and a loss', (
+      tester,
+    ) async {
+      final container = await createPermissionsContainer(alarm: false);
+      await show(tester, container);
+      await container
+          .read(permissionMemoryProvider)
+          .rememberNo(InnPermission.usageAccess);
+      container.blocker.granted.addAll(BlockingPermission.values);
+      await leaveAndReturn(tester);
+      container.blocker.granted.remove(BlockingPermission.usageAccess);
+      await leaveAndReturn(tester);
+      await tapText(tester, 'Open the Inn');
+      expect(find.text('Usage access'), findsOneWidget);
+    });
+
+    testWidgets('a second tap while the phone thinks changes nothing', (
+      tester,
+    ) async {
+      final container = await createPermissionsContainer(
+        overrides: [
+          permissionNeedsProvider.overrideWith((_) async {
+            await Future<void>.delayed(const Duration(seconds: 1));
+            return const [
+              PermissionNeed(
+                permission: InnPermission.usageAccess,
+                isAllowed: false,
+                requiredBy: {NightHelper.blocking},
+              ),
+            ];
+          }),
+        ],
+      );
+      await show(tester, container);
+      final button = find.text('Open the Inn');
+      await tester.tap(button);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(button);
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      expect(
+        find.byType(PermissionQuestion, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(await container.openNight, isNull);
+      await tapText(tester, 'Not now');
+      expect(find.byType(PermissionQuestion), findsNothing);
+      expect(await container.openNight, isNotNull);
     });
 
     testWidgets('says so if the phone has no such setting', (tester) async {

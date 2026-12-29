@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/features/home/home.dart';
 
@@ -18,8 +19,21 @@ final NotifierProvider<SettingNotifier<String>, String> onboardingStepProvider =
 
 /// Shows the welcome at the start of the app until it is done.
 ///
-/// A night that is still open wins, because its screen opens a moment later.
-final onboardingGuideProvider = Provider<void>((ref) {
+/// Whoever set up the inn without it does not need it any more. That is only
+/// known a moment later, so they see it for that moment, once. A night that is
+/// open or just over wins, because its screen also opens a moment later.
+final onboardingGuideProvider = FutureProvider<void>((ref) async {
   if (ref.read(onboardingDoneProvider)) return;
-  ref.read(routerProvider).go(onboardingLocation);
-});
+  final router = ref.read(routerProvider)..go(onboardingLocation);
+  // Further in, the bedtime may come from the welcome itself.
+  final step = ref.read(onboardingStepProvider);
+  if (step.isNotEmpty && step != OnboardingStep.welcome.name) return;
+  if (await ref.read(scheduleRepositoryProvider).load() == null) return;
+  if (!ref.mounted) return;
+  // The user is faster than that only if the phone is very slow.
+  if (ref.read(onboardingStepProvider) != step) return;
+  await ref.read(onboardingDoneProvider.notifier).set(true);
+  if (router.routeInformationProvider.value.uri.path == onboardingLocation) {
+    router.go('/');
+  }
+}, retry: (_, _) => null);

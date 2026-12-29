@@ -20,60 +20,65 @@ Future<void> askBeforeNight(BuildContext context, WidgetRef ref) =>
 /// Asks for those of [wanted] that a feature in use lacks.
 ///
 /// Completes once everything is answered. Never throws, because nothing in the
-/// app may depend on a permission.
+/// app may depend on a permission. Calling it again meanwhile, such as with a
+/// second tap, only waits for the questions that are already being asked.
 Future<void> askForPermissions(
   BuildContext context,
   WidgetRef ref,
   Set<InnPermission> wanted,
+) {
+  final round = ref.read(_roundProvider);
+  return round.running ??= _ask(
+    context,
+    ref,
+    wanted,
+  ).whenComplete(() => round.running = null);
+}
+
+final _roundProvider = Provider<_Round>((_) => _Round());
+
+final class _Round {
+  Future<void>? running;
+}
+
+Future<void> _ask(
+  BuildContext context,
+  WidgetRef ref,
+  Set<InnPermission> wanted,
 ) async {
-  final asker = ref.read(permissionAskerProvider);
-  final List<PermissionNeed> needs;
-  try {
-    // The user may have changed a feature a moment ago.
-    needs = await ref
-        .read(permissionNeedsProvider.future)
-        .timeout(const Duration(seconds: 3));
-  } on Object catch (error, stack) {
-    // The app reports a failed provider by itself, but not a slow phone.
-    if (error is TimeoutException) _report(error, stack);
-    return;
-  }
-  for (final need in needs) {
-    final permission = need.permission;
-    if (need.isAllowed ||
-        !wanted.contains(permission) ||
-        asker.isDeclined(permission)) {
-      continue;
+  final memory = ref.read(permissionMemoryProvider);
+  for (final permission in InnPermission.values.where(wanted.contains)) {
+    if (!context.mounted) return;
+    final List<PermissionNeed> needs;
+    try {
+      // Each time, because one answer can allow several things at once.
+      needs = await ref
+          .read(permissionNeedsProvider.future)
+          .timeout(const Duration(seconds: 3));
+    } on Object catch (error, stack) {
+      // The app reports a failed provider by itself, but not a slow phone.
+      if (error is TimeoutException) reportPermissionFailure(error, stack);
+      return;
     }
+    final need = needs
+        .where((need) => need.permission == permission && !need.isAllowed)
+        .firstOrNull;
+    if (need == null || memory.isDeclined(permission)) continue;
     if (!context.mounted) return;
     final isAllowed = await showPixelDialog<bool>(
       context: context,
-      builder: (_) => PermissionQuestion(permission),
+      builder: (_) => PermissionQuestion(need),
     );
-    try {
-      await asker.remember(permission, declined: !(isAllowed ?? false));
-    } on Object catch (error, stack) {
-      // Then the question comes once more, which is no reason to stop here.
-      _report(error, stack);
-    }
+    if (!(isAllowed ?? false)) await memory.rememberNo(permission);
   }
 }
-
-void _report(Object error, StackTrace stack) => FlutterError.reportError(
-  FlutterErrorDetails(
-    exception: error,
-    stack: stack,
-    library: 'night_inn',
-    context: ErrorDescription('while asking for a permission'),
-  ),
-);
 
 /// Explains one permission before the phone asks for it. Closes by itself, with
 /// true, as soon as it is allowed.
 class PermissionQuestion extends ConsumerStatefulWidget {
-  const new(this.permission, {super.key});
+  const new(this.need, {super.key});
 
-  final InnPermission permission;
+  final PermissionNeed need;
 
   @override
   ConsumerState<PermissionQuestion> createState() => _PermissionQuestionState();
@@ -98,9 +103,9 @@ class _PermissionQuestionState extends ConsumerState<PermissionQuestion> {
     try {
       opened = await ref
           .read(permissionAskerProvider)
-          .request(widget.permission);
+          .request(widget.need.permission);
     } on Object catch (error, stack) {
-      _report(error, stack);
+      reportPermissionFailure(error, stack);
     }
     if (!mounted) return;
     setState(() {
@@ -114,14 +119,15 @@ class _PermissionQuestionState extends ConsumerState<PermissionQuestion> {
     ref.listen(permissionNeedsProvider, (_, needs) {
       final isMissing =
           needs.value?.any(
-            (need) => need.permission == widget.permission && !need.isAllowed,
+            (need) =>
+                need.permission == widget.need.permission && !need.isAllowed,
           ) ??
           true;
       if (!needs.isLoading && !isMissing) _close(isAllowed: true);
     });
     final isUnavailable = _answer == _Answer.unavailable;
     return PixelDialog(
-      title: PermissionsStrings.name(widget.permission),
+      title: PermissionsStrings.name(widget.need.permission),
       actions: [
         if (!isUnavailable)
           PixelButton(
@@ -140,20 +146,22 @@ class _PermissionQuestionState extends ConsumerState<PermissionQuestion> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: PixelMetrics.gap,
         children: [
-          PixelText(PermissionsStrings.reason(widget.permission)),
-          Semantics(
-            liveRegion: _answer != _Answer.none,
-            child: PixelText(
-              switch (_answer) {
-                _Answer.none => PermissionsStrings.howTo(widget.permission),
-                _Answer.asked => PermissionsStrings.stillMissing,
-                _Answer.unavailable => PermissionsStrings.unavailable,
-              },
-              color: _answer == _Answer.none
-                  ? NightPalette.textMuted
-                  : NightPalette.lamp,
+          PixelText(PermissionsStrings.reason(widget.need)),
+          if (!isUnavailable)
+            PixelText(
+              PermissionsStrings.howTo(widget.need.permission),
+              color: NightPalette.textMuted,
             ),
-          ),
+          if (_answer != _Answer.none)
+            Semantics(
+              liveRegion: true,
+              child: PixelText(
+                isUnavailable
+                    ? PermissionsStrings.unavailable
+                    : PermissionsStrings.stillMissing,
+                color: NightPalette.lamp,
+              ),
+            ),
         ],
       ),
     );

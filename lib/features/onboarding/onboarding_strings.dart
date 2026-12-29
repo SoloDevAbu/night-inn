@@ -46,8 +46,8 @@ abstract final class OnboardingStrings {
       'If you like, I listen for snoring and sleep talk. In the morning a '
       'guest repeats what you said.';
   static const recordingPrivacy =
-      'This is off until you turn it on. Clips stay on this phone, and you can '
-      'delete them at any time.';
+      'This is off until you turn it on. Clips stay on this phone unless you '
+      'share one, and you can delete them at any time.';
   static const recordingOn = 'The inn will listen at night.';
   static const recordingOpen = 'See how it works';
   static const recordingChange = 'Change this';

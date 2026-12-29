@@ -34,20 +34,24 @@ final class PermissionNeed extends Value {
   const new({
     required this.permission,
     required this.isAllowed,
+    this.usedBy = const {},
     this.requiredBy = const {},
   });
 
   final InnPermission permission;
   final bool isAllowed;
 
-  /// The features that do nothing without it. The others only work less well.
+  /// The features in use that ask for it.
+  final Set<NightHelper> usedBy;
+
+  /// Those that do nothing without it. The others only work less well.
   final Set<NightHelper> requiredBy;
 
   /// Whether a feature that the user turned on is held up by this.
   bool get isBlocking => !isAllowed && requiredBy.isNotEmpty;
 
   @override
-  List<Object?> get props => [permission, isAllowed, requiredBy];
+  List<Object?> get props => [permission, isAllowed, usedBy, requiredBy];
 }
 
 /// What the features in use need. Empty if the user turned none of them on.
@@ -67,6 +71,7 @@ final permissionNeedsProvider = FutureProvider<List<PermissionNeed>>((
   final blocker = ref.watch(appBlockerProvider);
   final alarm = ref.watch(gentleAlarmProvider);
   final recorder = ref.watch(nightRecorderProvider);
+  final memory = ref.watch(permissionMemoryProvider);
 
   final (blockingLacks, alarmLacks, hasMicrophone, showsNotice) = await (
     blocks
@@ -88,10 +93,11 @@ final permissionNeedsProvider = FutureProvider<List<PermissionNeed>>((
   }) => PermissionNeed(
     permission: permission,
     isAllowed: !blockingLacks.contains(native),
+    usedBy: const {NightHelper.blocking},
     requiredBy: {if (isRequired) NightHelper.blocking},
   );
 
-  return [
+  final needs = [
     if (blocks) ...[
       blocking(InnPermission.usageAccess, BlockingPermission.usageAccess),
       blocking(InnPermission.overlay, BlockingPermission.overlay),
@@ -100,12 +106,14 @@ final permissionNeedsProvider = FutureProvider<List<PermissionNeed>>((
       PermissionNeed(
         permission: InnPermission.exactAlarms,
         isAllowed: !alarmLacks.contains(AlarmPermission.exactAlarms),
+        usedBy: const {NightHelper.alarm},
         requiredBy: const {NightHelper.alarm},
       ),
     if (records)
       PermissionNeed(
         permission: InnPermission.microphone,
         isAllowed: hasMicrophone,
+        usedBy: const {NightHelper.recording},
         requiredBy: const {NightHelper.recording},
       ),
     if (blocks || rings || records)
@@ -115,12 +123,18 @@ final permissionNeedsProvider = FutureProvider<List<PermissionNeed>>((
             !blockingLacks.contains(BlockingPermission.notifications) &&
             !alarmLacks.contains(AlarmPermission.notifications) &&
             showsNotice,
+        usedBy: {
+          if (blocks) NightHelper.blocking,
+          if (rings) NightHelper.alarm,
+          if (records) NightHelper.recording,
+        },
         requiredBy: {if (records) NightHelper.recording},
       ),
     if (rings)
       PermissionNeed(
         permission: InnPermission.fullScreen,
         isAllowed: !alarmLacks.contains(AlarmPermission.fullScreen),
+        usedBy: const {NightHelper.alarm},
       ),
     if (blocks)
       blocking(
@@ -129,12 +143,53 @@ final permissionNeedsProvider = FutureProvider<List<PermissionNeed>>((
         isRequired: false,
       ),
   ];
+  // Wherever it was allowed: if it is taken away later, that is a new question.
+  await memory.forgetNo({
+    for (final need in needs)
+      if (need.isAllowed) need.permission,
+  });
+  return needs;
 }, retry: (_, _) => null);
 
 /// Permissions that the user said "Not now" to, so that no night starts with
 /// the same question again.
 final NotifierProvider<SettingNotifier<List<String>>, List<String>>
 _declinedProvider = settingProvider('permissions.declined', const []);
+
+/// Which permissions the user said "Not now" to.
+final permissionMemoryProvider = Provider<PermissionMemory>(
+  PermissionMemory.new,
+);
+
+final class PermissionMemory {
+  const new(this._ref);
+
+  final Ref _ref;
+
+  bool isDeclined(InnPermission permission) =>
+      _ref.read(_declinedProvider).contains(permission.name);
+
+  /// Remembers the user's no. Never throws: if it cannot be saved, the question
+  /// just comes once more.
+  Future<void> rememberNo(InnPermission permission) =>
+      _save({..._ref.read(_declinedProvider), permission.name});
+
+  /// Forgets an earlier no to those of [allowed]. Never throws.
+  Future<void> forgetNo(Set<InnPermission> allowed) => _save(
+    _ref.read(_declinedProvider).toSet().difference({
+      for (final permission in allowed) permission.name,
+    }),
+  );
+
+  Future<void> _save(Set<String> declined) async {
+    if (declined.length == _ref.read(_declinedProvider).length) return;
+    try {
+      await _ref.read(_declinedProvider.notifier).set([...declined]);
+    } on Object catch (error, stack) {
+      reportPermissionFailure(error, stack);
+    }
+  }
+}
 
 /// Asks the phone for permissions, whichever plugin that takes.
 final permissionAskerProvider = Provider<PermissionAsker>(PermissionAsker.new);
@@ -144,19 +199,6 @@ class PermissionAsker {
 
   @protected
   final Ref ref;
-
-  bool isDeclined(InnPermission permission) =>
-      ref.read(_declinedProvider).contains(permission.name);
-
-  Future<void> remember(InnPermission permission, {required bool declined}) {
-    final before = ref.read(_declinedProvider);
-    if (before.contains(permission.name) == declined) return Future.value();
-    return ref.read(_declinedProvider.notifier).set([
-      for (final name in before)
-        if (name != permission.name) name,
-      if (declined) permission.name,
-    ]);
-  }
 
   /// Opens the phone's question or setting. Returns false if it has none.
   Future<bool> request(InnPermission permission) async {
@@ -222,3 +264,13 @@ class PermissionAsker {
     return true;
   }
 }
+
+void reportPermissionFailure(Object error, StackTrace stack) =>
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'night_inn',
+        context: ErrorDescription('while asking for a permission'),
+      ),
+    );

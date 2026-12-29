@@ -4,6 +4,7 @@ import 'package:ni_alarm/ni_alarm.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:ni_night/ni_night.dart';
 import 'package:night_inn/features/permissions/permissions.dart';
+import 'package:night_inn/features/permissions/permissions_strings.dart';
 
 import 'support.dart';
 
@@ -119,14 +120,30 @@ void main() {
 
   test('remembers a no until it becomes a yes', () async {
     final container = await createPermissionsContainer();
-    final asker = container.read(permissionAskerProvider);
-    await asker.remember(InnPermission.overlay, declined: true);
-    await asker.remember(InnPermission.overlay, declined: true);
-    await asker.remember(InnPermission.usageAccess, declined: true);
-    expect(asker.isDeclined(InnPermission.overlay), isTrue);
+    final memory = container.read(permissionMemoryProvider);
+    await memory.rememberNo(InnPermission.overlay);
+    await memory.rememberNo(InnPermission.overlay);
+    await memory.rememberNo(InnPermission.usageAccess);
+    expect(memory.isDeclined(InnPermission.overlay), isTrue);
 
-    await asker.remember(InnPermission.overlay, declined: false);
-    expect(asker.isDeclined(InnPermission.overlay), isFalse);
-    expect(asker.isDeclined(InnPermission.usageAccess), isTrue);
+    // Allowed in the phone's settings, without any question of ours.
+    container.blocker.granted.add(BlockingPermission.overlay);
+    await needsOf(container);
+    expect(memory.isDeclined(InnPermission.overlay), isFalse);
+    expect(memory.isDeclined(InnPermission.usageAccess), isTrue);
+  });
+
+  test('says what notifications are for in the features in use', () {
+    String reason(Set<NightHelper> usedBy) => PermissionsStrings.reason(
+      PermissionNeed(
+        permission: InnPermission.notifications,
+        isAllowed: false,
+        usedBy: usedBy,
+      ),
+    );
+    expect(reason({NightHelper.recording}), contains('nothing is recorded'));
+    expect(reason({NightHelper.recording}), isNot(contains('alarm')));
+    expect(reason({NightHelper.alarm}), isNot(contains('recorded')));
+    expect(reason({NightHelper.blocking}), contains('unlocks your apps'));
   });
 }
