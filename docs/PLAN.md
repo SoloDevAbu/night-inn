@@ -70,7 +70,7 @@ at night and monsters wreck it. Android first, offline first.
 | 3E-2 Decoration packs | done | [#42](https://github.com/SoloDevAbu/night-inn/pull/42) |
 | 4A Onboarding and permissions | next | |
 | 4B Daily quests | done | [#51](https://github.com/SoloDevAbu/night-inn/pull/51) |
-| 4C Seasonal events | next | |
+| 4C Seasonal events | in progress | |
 | 4D Balancing | | |
 | 4E Sound and animation polish | | |
 | 5A Full test pass | | |

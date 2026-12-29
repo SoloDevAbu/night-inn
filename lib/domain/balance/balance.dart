@@ -35,6 +35,10 @@ abstract final class Balance {
   /// Guests that the user has not met yet come up this many times as often.
   static const newGuestWeight = 3;
 
+  /// How often an arrival is a guest of the seasonal event, in percent. There
+  /// are only a few of them, and they would drown among the others.
+  static const eventGuestChance = 35;
+
   // Coins.
   static const minimumNightCoins = 5;
   static const coinsPerStreakNight = 1;
