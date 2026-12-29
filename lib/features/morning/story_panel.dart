@@ -15,6 +15,32 @@ class StoryPanel extends ConsumerWidget {
 
   final NightRecord record;
 
+  Future<void> _report(
+    BuildContext context,
+    WidgetRef ref,
+    String story,
+  ) async {
+    final server = ref.read(storyServerProvider.future);
+    final isSure = await showPixelConfirm(
+      context: context,
+      title: MorningStrings.reportTitle,
+      message: MorningStrings.reportDetail,
+      confirmLabel: MorningStrings.reportConfirm,
+    );
+    if (!isSure) return;
+    var isDone = false;
+    try {
+      isDone = await (await server)?.report(story) ?? false;
+    } on Object catch (_) {
+      // The provider reports it, and the user hears that it did not work.
+    }
+    if (!context.mounted) return;
+    showPixelToast(
+      context,
+      isDone ? MorningStrings.reported : MorningStrings.reportFailed,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Someone who got up at three may still go back to sleep.
@@ -44,6 +70,12 @@ class StoryPanel extends ConsumerWidget {
           if (story.value?.isByAi ?? false) ...[
             const SizedBox(height: PixelMetrics.gapSmall),
             const PixelText(MorningStrings.byAi, color: NightPalette.textMuted),
+            const SizedBox(height: PixelMetrics.gapSmall),
+            PixelButton(
+              label: MorningStrings.report,
+              kind: PixelButtonKind.secondary,
+              onPressed: () => _report(context, ref, story.requireValue.text),
+            ),
           ],
           if (mayAsk) ...[
             const SizedBox(height: PixelMetrics.gap),

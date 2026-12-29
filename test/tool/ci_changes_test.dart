@@ -62,6 +62,11 @@ void main() {
     expect(changes(), outputs(app: false, full: false));
   });
 
+  test('the privacy policy, which is part of the app', () {
+    write('docs/PRIVACY.md');
+    expect(changes(), outputs(app: true, full: false));
+  });
+
   test('Dart only', () {
     write('lib/b.dart');
     expect(changes(), outputs(app: true, full: false));

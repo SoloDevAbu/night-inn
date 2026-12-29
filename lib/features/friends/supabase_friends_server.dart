@@ -145,6 +145,19 @@ final class SupabaseFriendsServer extends SupabaseReader
   );
 
   @override
+  Future<Reply<List<PastPerson>>> loadPastPeople() => load(
+    (_) => client.rpc<List<Object?>>('past_people'),
+    (rows) => [
+      for (final row in rows.cast<Map<String, Object?>>())
+        PastPerson(
+          id: row['id']! as String,
+          name: row['display_name']! as String,
+          innName: row['inn_name'] as String?,
+        ),
+    ],
+  );
+
+  @override
   Future<Reply<List<BlockedPerson>>> loadBlocked() => load(
     (_) => client
         .from('friend_blocks')
