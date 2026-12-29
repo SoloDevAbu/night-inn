@@ -300,6 +300,7 @@ class _DecoratorState extends ConsumerState<_Decorator> {
               ),
               Expanded(
                 child: Semantics(
+                  container: true,
                   liveRegion: true,
                   child: PixelText(
                     EconomyStrings.areaName(_area),

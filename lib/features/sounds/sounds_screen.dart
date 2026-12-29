@@ -33,6 +33,7 @@ class SoundsScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(PixelMetrics.gapSmall),
                   child: Semantics(
+                    container: true,
                     liveRegion: true,
                     child: PixelText(
                       _describe(context, ref, status, mix),
