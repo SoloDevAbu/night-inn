@@ -21,6 +21,7 @@ import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
+import 'package:night_inn/features/home_widget/home_widget.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
@@ -64,6 +65,7 @@ final List<HomeAction> homeActions = [
 final List<SettingsItem> settingsItems = [
   // One on each line.
   innNameItem,
+  homeWidgetItem,
   alarmItem,
   shareUsageItem,
   shareCrashesItem,
@@ -107,4 +109,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   accountKeeperProvider,
   storeKeeperProvider,
   coinPurseProvider,
+  homeWidgetKeeperProvider,
 ];
