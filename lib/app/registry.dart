@@ -23,6 +23,7 @@ import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/home_widget/home_widget.dart';
+import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/recording/recording.dart';
@@ -82,13 +83,16 @@ final List<SettingsItem> settingsItems = [
   accountItem,
   paywallItem,
   recordingItem,
+  aiStoriesItem,
 ];
 
 /// What features tell about a night on the morning screen, in order.
 final List<MorningPart> morningParts = [
   // One on each line.
+  storyMorningPart,
   arrivalsMorningPart,
   attacksMorningPart,
+  sleepTalkMorningPart,
   friendsMorningPart,
 ];
 

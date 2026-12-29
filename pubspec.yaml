@@ -61,6 +61,7 @@ flutter:
     - assets/blocking/closed_inn.png
     - assets/content/guests/
     - assets/content/items/
+    - assets/content/stories/
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
     - assets/models/whisper/
