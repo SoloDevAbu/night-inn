@@ -33,6 +33,15 @@ class FakeStoryServer implements StoryServer {
   /// Set to keep requests waiting until it completes.
   Completer<void>? gate;
 
+  final List<String> reports = [];
+  bool canReport = true;
+
+  @override
+  Future<bool> report(String story) async {
+    reports.add(story);
+    return canReport;
+  }
+
   @override
   Future<String?> write(SleepStats stats) async {
     requests.add(stats);

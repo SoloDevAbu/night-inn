@@ -15,8 +15,9 @@ abstract final class AccountStrings {
       'happens when you sign in on another phone.';
   static const signInAgain = 'You were signed out';
   static const privacy =
-      'The backup holds your inn, guests, coins and streak. Never your sleep '
-      'times, recordings or blocked apps.';
+      'The backup holds your inn, coins, streak, and your guests with the days '
+      'of their first and last visit. Never your sleep times, recordings or '
+      'blocked apps.';
   static const email = 'Email';
   static const emailHint = 'you@example.com';
   static const sendCode = 'Send me a code';

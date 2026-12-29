@@ -20,6 +20,7 @@ import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/morning/morning_story.dart';
+import 'package:night_inn/features/morning/morning_strings.dart';
 import 'package:night_inn/features/morning/story_book.dart';
 import 'package:night_inn/features/morning/story_server.dart';
 import 'package:night_inn/features/native/native.dart';
@@ -224,6 +225,33 @@ void main() {
       expect(find.text('Overheard that night'), findsNothing);
     });
 
+    testWidgets('by an AI can be reported', (tester) async {
+      await start();
+      await show(tester);
+      await tester.tap(find.text(MorningStrings.report));
+      await settle(tester);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(server.reports, isEmpty);
+
+      for (final (canReport, answer) in [
+        (false, MorningStrings.reportFailed),
+        (true, MorningStrings.reported),
+      ]) {
+        server
+          ..canReport = canReport
+          ..reports.clear();
+        await tester.tap(find.text(MorningStrings.report));
+        await settle(tester);
+        await tester.tap(find.text(MorningStrings.reportConfirm));
+        await settle(tester);
+        expect(server.reports, [server.story]);
+        expect(find.text(answer), findsOneWidget);
+        await tester.pump(const Duration(seconds: 6));
+        await settle(tester);
+      }
+    });
+
     testWidgets('comes from the book without a server', (tester) async {
       server.story = null;
       await start();
@@ -231,6 +259,7 @@ void main() {
       expect(find.text('From the innkeeper'), findsOneWidget);
       expect(find.textContaining('spectacles'), findsNothing);
       expect(find.textContaining('Written by an AI'), findsNothing);
+      expect(find.text(MorningStrings.report), findsNothing);
       await matches('story');
     });
 

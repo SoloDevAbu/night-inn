@@ -7,6 +7,16 @@ abstract final class MorningStrings {
       'Written by an AI from your sleep numbers. You can turn this off in '
       'Settings.';
 
+  static const report = 'Report this story';
+  static const reportTitle = 'Is something wrong with it?';
+  static const reportDetail =
+      'We get the text of this story, without your name or account, so that we '
+      'can stop the AI from writing things like that.';
+  static const reportConfirm = 'Report';
+  static const reported = 'Thank you. We will look at it.';
+  static const reportFailed =
+      'That did not work. Check your connection and try again later.';
+
   static const _whatIsSent =
       'the numbers of each night, such as hours slept and how often you opened '
       'a blocked app, go to our server under your account. From there they go '

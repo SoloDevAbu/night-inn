@@ -102,6 +102,21 @@ void main() {
     ]);
   });
 
+  test('lists people from before', () async {
+    await signIn();
+    answers['POST /rest/v1/rpc/past_people'] = (
+      200,
+      [
+        {'id': 'mina', 'display_name': 'Mina', 'inn_name': 'The Yawn'},
+        {'id': 'omar', 'display_name': 'Omar', 'inn_name': null},
+      ],
+    );
+    expect(value(await friends.loadPastPeople()), [
+      PastPerson(id: 'mina', name: 'Mina', innName: 'The Yawn'),
+      PastPerson(id: 'omar', name: 'Omar'),
+    ]);
+  });
+
   test('visits an inn', () async {
     await signIn();
     answers['GET /rest/v1/inns'] = (200, <Object?>[]);
