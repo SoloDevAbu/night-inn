@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/quest/quest.dart';
 import 'package:night_inn/domain/quest/quest_rules.dart';
+import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/quests/quest_providers.dart';
@@ -14,12 +15,22 @@ import 'package:night_inn/features/sleep/sleep.dart';
 
 /// One quest: what to do, how far it is, and its reward.
 class QuestCard extends ConsumerWidget {
-  const new(this.quest, {required this.isDaytime, super.key, this.title});
+  const new(
+    this.quest, {
+    required this.isDaytime,
+    super.key,
+    this.title,
+    this.night,
+  });
 
   final DailyQuest quest;
 
   /// Rewards are only handed out in the daytime.
   final bool isDaytime;
+
+  /// The night that decides about it, if it is known. Its plan can be newer
+  /// than the quest.
+  final PlannedNight? night;
 
   /// Stands above the quest.
   final String? title;
@@ -45,7 +56,12 @@ class QuestCard extends ConsumerWidget {
     final idea = ref.watch(questBookProvider).value?.ideaOf(quest);
     final isForNight = QuestRules.isForNight(kind);
     final goal = kind == QuestKind.sleepMinutes
-        ? QuestsStrings.sleepFor(formatDuration(Duration(minutes: target)))
+        ? switch (night) {
+            final night? => QuestsStrings.sleepFor(
+              formatDuration(Duration(minutes: QuestRules.sleepTarget(night))),
+            ),
+            null => QuestsStrings.sleepAsPlanned,
+          }
         : QuestsStrings.goal(kind, target);
     return PixelPanel(
       title: title,

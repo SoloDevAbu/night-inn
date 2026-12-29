@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:night_inn/domain/balance/balance.dart';
 import 'package:night_inn/domain/balance/quest_balance.dart';
 import 'package:night_inn/domain/core/seeded_random.dart';
@@ -80,8 +82,9 @@ abstract final class QuestRules {
   /// same day, once there is more to do.
   ///
   /// [today] are those that the day has already, and [yesterday] those of the
-  /// day before, which do not come again at once. Once it is bedtime,
-  /// [isDaytime] is false, and nothing is added that is too late to do.
+  /// day before, which do not come again at once. Nothing is added that is too
+  /// late to do: [isDaytime] says whether there is time for the daytime quests,
+  /// and [canOpenOnTime] whether the inn can still open on time for [night].
   static List<DailyQuest> missing({
     required Iterable<QuestIdea> ideas,
     required PlannedNight night,
@@ -90,6 +93,7 @@ abstract final class QuestRules {
     required List<DailyQuest> today,
     required List<DailyQuest> yesterday,
     required bool isDaytime,
+    required bool canOpenOnTime,
   }) {
     final kinds = {for (final quest in today) quest.kind};
     final added = <DailyQuest>[];
@@ -139,7 +143,7 @@ abstract final class QuestRules {
       add(0, [
         for (final kind in QuestKind.values)
           if (isForNight(kind) &&
-              (isDaytime || kind != QuestKind.openInnOnTime))
+              (canOpenOnTime || kind != QuestKind.openInnOnTime))
             kind,
       ]);
     }
@@ -170,6 +174,9 @@ abstract final class QuestRules {
 
   /// How far a finished night takes [quest], from 0 to its target.
   ///
+  /// Its sleep is compared with [plan], the plan it was slept by. The bedtimes
+  /// may have changed since the quest was handed out.
+  ///
   /// Only a good night counts. Otherwise somebody could open the inn on time,
   /// close it a minute later and stay up all night without a slip.
   static int progressOfNight(
@@ -177,13 +184,17 @@ abstract final class QuestRules {
     required NightScore score,
     required NightGrade grade,
     required Duration asleep,
+    required PlannedNight plan,
   }) {
     if (!grade.isGood) return 0;
     final progress = switch (quest.kind) {
       QuestKind.openInnOnTime =>
         score.punctuality >= Balance.punctualityPoints ? quest.target : 0,
       QuestKind.sleepWithoutSlips => score.slips == 0 ? quest.target : 0,
-      QuestKind.sleepMinutes => asleep.inMinutes,
+      QuestKind.sleepMinutes =>
+        asleep.inMinutes >= sleepTarget(plan)
+            ? quest.target
+            : min(asleep.inMinutes, quest.target - 1),
       QuestKind.repairDamage ||
       QuestKind.placeDecoration ||
       QuestKind.readGuestStory => 0,

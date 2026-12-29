@@ -33,6 +33,7 @@ class QuestsMorning extends ConsumerWidget {
     return QuestCard(
       quest,
       title: QuestsStrings.morning,
+      night: record.night.plan,
       isDaytime: ref.watch(questKeeperProvider).day?.isDaytime ?? false,
     );
   }

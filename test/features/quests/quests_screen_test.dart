@@ -228,7 +228,7 @@ void main() {
     await container.give(QuestKind.repairDamage);
     await _show(tester, container);
     expect(find.text('A small favor'), findsOneWidget);
-    expect(find.text('Repair a room'), findsOneWidget);
+    expect(find.text('Repair a room of your own inn'), findsOneWidget);
   });
 
   group('the morning', () {

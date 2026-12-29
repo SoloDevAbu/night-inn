@@ -177,7 +177,11 @@ class _List extends StatelessWidget {
   Widget _card(DailyQuest quest) => Padding(
     key: ValueKey(quest.id),
     padding: const EdgeInsets.only(bottom: PixelMetrics.gap),
-    child: QuestCard(quest, isDaytime: day.isDaytime),
+    child: QuestCard(
+      quest,
+      isDaytime: day.isDaytime,
+      night: quest.date == day.date ? day.night : null,
+    ),
   );
 }
 

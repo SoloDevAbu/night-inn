@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/quest/quest.dart';
 import 'package:night_inn/domain/quest/quest_rules.dart';
+import 'package:night_inn/domain/time/sleep_schedule.dart';
+import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/economy/economy.dart';
 
 import '../../domain/support.dart';
@@ -84,6 +87,100 @@ void main() {
     });
   });
 
+  group('changing the bedtimes at night', () {
+    SleepSchedule every(int bedtime, int wakeTime) => SleepSchedule.everyDay(
+      SleepPlan(bedtime: WallTime(bedtime, 0), wakeTime: WallTime(wakeTime, 0)),
+    );
+
+    for (final isRestarted in [false, true]) {
+      for (final (name, now, schedule) in [
+        ('later', _june(2, 23, 30), every(1, 9)),
+        ('to an earlier morning', _june(3, 2), every(23, 2)),
+      ]) {
+        test('$name brings nothing back'
+            '${isRestarted ? ', nor does a restart' : ''}', () async {
+          var container = await questContainer(clock);
+          await container.give(QuestKind.readGuestStory);
+          await container.meet(['common-1']);
+          // The last time that the app looks before bedtime.
+          await container.update();
+          final quest = await container.questOf(1, QuestKind.readGuestStory);
+          await container.read(questRepositoryProvider).advance(quest.id, 1);
+
+          clock.now = now;
+          await container.read(scheduleRepositoryProvider).save(schedule);
+          if (isRestarted) {
+            container = await questContainer(
+              clock,
+              hasBedtime: false,
+              database: container.read(databaseProvider),
+              preferences: {
+                'quests.last_day': container
+                    .read(settingsStoreProvider)
+                    .read('quests.last_day')!,
+              },
+            );
+          }
+          final day = (await container.update())!;
+          expect(day.date, plannedNight(1).date);
+          expect(day.isDaytime, isFalse);
+          expect(await container.master.collect(quest), isFalse);
+          expect(await container.questsOf(2), isEmpty);
+        });
+      }
+    }
+
+    test('does not count a repair of that night in the morning', () async {
+      final container = await questContainer(clock);
+      await container.earn(500);
+      await container.wreck(AreaId.lobby);
+      await container.update();
+      clock.now = _june(3, 2);
+      await container.read(scheduleRepositoryProvider).save(every(23, 2));
+      await container.update();
+      await container.read(innBuilderProvider).repair(AreaId.lobby);
+      clock.now = _june(3, 7);
+      await container.give(QuestKind.repairDamage, day: 2);
+      expect((await container.update())!.date, plannedNight(2).date);
+      expect((await container.questOf(2, QuestKind.repairDamage)).progress, 0);
+    });
+
+    test('works at once in the daytime', () async {
+      final container = await questContainer(clock);
+      await container.update();
+      await container.read(scheduleRepositoryProvider).save(every(22, 6));
+      await container.update();
+      clock.now = _june(2, 22);
+      expect((await container.update())!.isDaytime, isFalse);
+      clock.now = _june(3, 6);
+      expect((await container.update())!.date, plannedNight(2).date);
+    });
+  });
+
+  test(
+    'the night quest can be to open on time while the inn is open',
+    () async {
+      final container = await questContainer(clock);
+      await container
+          .read(nightRepositoryProvider)
+          .open(
+            Night.open(
+              id: 'n',
+              plan: plannedNight(1),
+              at: plannedNight(1).bedtime,
+            ),
+          );
+      clock.now = _june(3, 7, 1);
+      final day = (await container.update())!;
+      expect(day.date, plannedNight(2).date);
+      expect(day.isDaytime, isFalse);
+      expect(day.canOpenOnTime, isTrue);
+
+      clock.now = _june(3, 0);
+      expect((await container.master.loadDay())!.canOpenOnTime, isFalse);
+    },
+  );
+
   group('reading', () {
     test('counts every guest once, and no strangers', () async {
       final container = await questContainer(clock);
@@ -161,6 +258,17 @@ void main() {
       expect(await progressAfter([placed], [stored]), 0);
       expect(await progressAfter([], [placed]), 0);
       expect(await progressAfter([placed], [placed]), 0);
+      const other = OwnedDecoration(id: 'b', decorationId: 'rug');
+      expect(
+        await progressAfter(
+          [stored, other],
+          [
+            placed,
+            other.placeAt(const Placement(area: AreaId.lobby, x: 5, y: 1)),
+          ],
+        ),
+        0,
+      );
     });
 
     test('needs two pieces if it asks for two', () async {
@@ -211,6 +319,38 @@ void main() {
         (await container.questOf(1, QuestKind.sleepMinutes)).isComplete,
         isTrue,
       );
+    });
+
+    test('is judged by the plan it was slept by', () async {
+      final container = await questContainer(clock);
+      await container.give(QuestKind.sleepMinutes, target: 430);
+      final schedule = SleepSchedule.everyDay(
+        SleepPlan(bedtime: WallTime(23, 0), wakeTime: WallTime(5, 0)),
+      );
+      await container.read(scheduleRepositoryProvider).save(schedule);
+      await container.settle(
+        finishedNight(plan: schedule.nightOf(plannedNight(1).date, utcZone)),
+      );
+      clock.now = _june(3, 8);
+      await container.update();
+      expect(
+        (await container.questOf(1, QuestKind.sleepMinutes)).isComplete,
+        isTrue,
+      );
+    });
+
+    test('that did not count finishes no quest', () async {
+      final container = await questContainer(clock);
+      await container.give(QuestKind.sleepMinutes, target: 430);
+      // The streak covers the later night first.
+      await container.settle(finishedNight(plan: plannedNight(2)));
+      await container.settle(finishedNight(plan: plannedNight(1)));
+      final night = await container
+          .read(nightRepositoryProvider)
+          .load('night-${plannedNight(1).date}');
+      expect(night!.result!.coins, 0);
+      await container.update();
+      expect((await container.questOf(1, QuestKind.sleepMinutes)).progress, 0);
     });
 
     test('leaves the quest alone if the user stayed up', () async {

@@ -29,14 +29,21 @@ final class QuestDay extends Value {
     required this.night,
     required this.startsAt,
     required this.isDaytime,
+    required this.canOpenOnTime,
   });
 
   /// The night that ends the day.
   final PlannedNight night;
+
+  /// What the user did before belongs to an earlier day.
   final DateTime startsAt;
 
   /// False from bedtime on, and while the inn is open. Then the quests rest.
   final bool isDaytime;
+
+  /// Whether [night] can still begin on time. That also holds when the inn is
+  /// still open from the night before.
+  final bool canOpenOnTime;
 
   LocalDate get date => night.date;
 
@@ -44,7 +51,7 @@ final class QuestDay extends Value {
   DateTime get changesAt => isDaytime ? night.bedtime : night.wakeTime;
 
   @override
-  List<Object?> get props => [night, startsAt, isDaytime];
+  List<Object?> get props => [night, startsAt, isDaytime, canOpenOnTime];
 }
 
 /// Hands out the quests of each day and sees what the user has done for them.
@@ -72,6 +79,10 @@ final class QuestMaster {
   /// then one entry for each deed. Only on this phone.
   static const _diary = 'quests.diary';
 
+  /// The day as it was last seen: the start, then the date, bedtime, wake time
+  /// and offsets of its night. Only on this phone.
+  static const _lastDay = 'quests.last_day';
+
   final QuestRepository _quests;
   final ScheduleRepository _schedule;
   final StreakRepository _streak;
@@ -85,25 +96,101 @@ final class QuestMaster {
   final LocalTimeZone _zone;
 
   /// Null until the user has chosen a bedtime.
+  ///
+  /// Once the bedtime that [update] last saw has passed, that night stays the
+  /// one that counts until it is over, whatever the schedule says by then. Or a
+  /// later bedtime, or an earlier morning, would bring the quests back in the
+  /// middle of the night. After a flight the quests can rest too long for once.
   Future<QuestDay?> loadDay() async {
     final schedule = await _schedule.load();
     if (schedule == null) return null;
     final now = _clock();
-    final night = schedule.currentOrNext(
-      now,
-      _zone,
-      lastSettled: (await _streak.load()).lastNight,
-    );
+    final lastSettled = (await _streak.load()).lastNight;
+    final last = _readLastDay();
+    final night = last != null && _isUnderWay(last.night, now, lastSettled)
+        ? last.night
+        : schedule.currentOrNext(now, _zone, lastSettled: lastSettled);
+    final open = await _nights.loadOpen();
+    final isBeforeBedtime = now.isBefore(night.bedtime);
     return QuestDay(
       night: night,
-      // From when on the night before may be over.
-      startsAt: schedule
-          .nightOf(night.date.addDays(-1), _zone)
-          .wakeTime
-          .subtract(Night.earlyWake),
-      isDaytime:
-          now.isBefore(night.bedtime) && await _nights.loadOpen() == null,
+      startsAt: _startOf(night, schedule, last, now),
+      isDaytime: isBeforeBedtime && open == null,
+      canOpenOnTime: isBeforeBedtime && open?.plan.date != night.date,
     );
+  }
+
+  static bool _isUnderWay(
+    PlannedNight night,
+    DateTime now,
+    PlannedNight? lastSettled,
+  ) {
+    if (now.isBefore(night.bedtime) || !now.isBefore(night.wakeTime)) {
+      return false;
+    }
+    // Who gets up a little early has a day that starts early. A night that was
+    // opened by a changed schedule may settle long before that.
+    final isSettled =
+        lastSettled != null &&
+        lastSettled.date == night.date &&
+        !now.isBefore(night.wakeTime.subtract(Night.earlyWake));
+    return !isSettled;
+  }
+
+  DateTime _startOf(
+    PlannedNight night,
+    SleepSchedule schedule,
+    ({DateTime startsAt, PlannedNight night})? last,
+    DateTime now,
+  ) {
+    if (last != null && last.night.date == night.date) return last.startsAt;
+    final planned = schedule
+        .nightOf(night.date.addDays(-1), _zone)
+        .wakeTime
+        .subtract(Night.earlyWake);
+    // Earlier than planned if the user got up early, and never before the night
+    // that was really under way had ended.
+    if (last == null || last.night.date > night.date) return planned;
+    final ended = _earliest(now, last.night.wakeTime);
+    return ended.isAfter(planned) ? ended : planned;
+  }
+
+  static DateTime _earliest(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
+
+  ({DateTime startsAt, PlannedNight night})? _readLastDay() =>
+      switch (_settings.read(_lastDay)) {
+        [
+          final String startsAt,
+          final String date,
+          final String bedtime,
+          final String wakeTime,
+          final String bedtimeOffset,
+          final String wakeOffset,
+        ] =>
+          (
+            startsAt: DateTime.parse(startsAt),
+            night: PlannedNight(
+              date: LocalDate.parse(date),
+              bedtime: DateTime.parse(bedtime),
+              wakeTime: DateTime.parse(wakeTime),
+              bedtimeOffset: Duration(minutes: int.parse(bedtimeOffset)),
+              wakeOffset: Duration(minutes: int.parse(wakeOffset)),
+            ),
+          ),
+        _ => null,
+      };
+
+  Future<void> _saveLastDay(QuestDay day) async {
+    final QuestDay(:startsAt, :night) = day;
+    if (_readLastDay() == (startsAt: startsAt, night: night)) return;
+    await _settings.write(_lastDay, [
+      startsAt.toIso8601String(),
+      '${night.date}',
+      night.bedtime.toIso8601String(),
+      night.wakeTime.toIso8601String(),
+      '${night.bedtimeOffset.inMinutes}',
+      '${night.wakeOffset.inMinutes}',
+    ]);
   }
 
   /// Brings the quests up to date. [cheapestDecoration] is what the shop asks
@@ -113,8 +200,10 @@ final class QuestMaster {
     required int cheapestDecoration,
   }) async {
     final day = await loadDay();
+    if (day == null) return null;
+    await _saveLastDay(day);
     final inn = await _inns.load();
-    if (day == null || inn == null) return day;
+    if (inn == null) return day;
     await _countNights(day.date);
     await _handOut(day, book, inn, cheapestDecoration);
     await _countDeeds(day);
@@ -124,7 +213,9 @@ final class QuestMaster {
   Future<void> _countNights(LocalDate today) async {
     final records = await _nights.loadHistory(today.addDays(-daysKept), today);
     for (final NightRecord(:night, :result) in records) {
-      if (result == null) continue;
+      // The streak covers this night already, such as after the clock was
+      // wrong. It paid nothing, while every night that counts pays a little.
+      if (result == null || result.coins == 0) continue;
       for (final quest in await _quests.loadDay(night.plan.date)) {
         await _reach(
           quest,
@@ -133,6 +224,7 @@ final class QuestMaster {
             score: result.score,
             grade: result.grade,
             asleep: night.timeAsleep,
+            plan: night.plan,
           ),
         );
       }
@@ -166,6 +258,7 @@ final class QuestMaster {
         today: await _quests.loadDay(day.date),
         yesterday: await _quests.loadDay(day.date.addDays(-1)),
         isDaytime: day.isDaytime,
+        canOpenOnTime: day.canOpenOnTime,
       ),
     );
   }
@@ -215,15 +308,19 @@ final class QuestMaster {
     List<OwnedDecoration> before,
     List<OwnedDecoration> now,
   ) async {
-    // Pieces that nobody had before come from a backup, already in place.
     final places = {for (final piece in before) piece.id: piece.placement};
-    await _note({
-      for (final OwnedDecoration(:id, :placement) in now)
-        if (placement != null &&
-            places.containsKey(id) &&
-            places[id] != placement)
-          'placed $id',
-    });
+    final changed = [
+      for (final piece in now)
+        if (!places.containsKey(piece.id) ||
+            places[piece.id] != piece.placement)
+          piece,
+    ];
+    // The user changes one piece at a time. More at once, or one that nobody
+    // had before and that stands already, come from a backup.
+    if (now.length < before.length || changed.length != 1) return;
+    final OwnedDecoration(:id, :placement) = changed.single;
+    if (placement == null || !places.containsKey(id)) return;
+    await _note({'placed $id'});
   }
 
   Future<void> _note(Set<String> deeds) async {

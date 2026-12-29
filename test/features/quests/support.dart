@@ -48,11 +48,12 @@ Future<ProviderContainer> questContainer(
   AppDatabase? database,
   FakeTelemetryService<AnalyticsEvent>? analytics,
   QuestBook Function()? book,
+  Map<String, Object> preferences = const {},
 }) async {
   final container = await createTestContainer(
     now: clock.call,
     database: database,
-    preferences: {'telemetry.usage': analytics != null},
+    preferences: {'telemetry.usage': analytics != null, ...preferences},
     startup: const [],
     routes: [
       GoRoute(

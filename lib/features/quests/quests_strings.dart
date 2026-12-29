@@ -40,16 +40,17 @@ abstract final class QuestsStrings {
     QuestKind.openInnOnTime => 'Open the inn on time',
     QuestKind.sleepWithoutSlips => 'Open no blocked app all night',
     QuestKind.sleepMinutes => throw ArgumentError.value(kind, 'kind'),
-    QuestKind.repairDamage => 'Repair a room',
+    QuestKind.repairDamage => 'Repair a room of your own inn',
     QuestKind.placeDecoration =>
       target == 1
-          ? 'Place or move a decoration'
-          : 'Place or move $target decorations',
+          ? 'Place or move a decoration in your own inn'
+          : 'Place or move $target decorations in your own inn',
     QuestKind.readGuestStory =>
       target == 1
           ? 'Read the page of a guest you have met'
           : 'Read the pages of $target guests you have met',
   };
+  static const sleepAsPlanned = 'Sleep almost as long as planned';
   static String sleepFor(String duration) => 'Sleep for $duration';
   static String progress(int done, int target) => '$done of $target';
   static String reward(int coins) => 'Reward: ${_coins(coins)}';

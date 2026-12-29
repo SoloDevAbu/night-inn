@@ -30,6 +30,7 @@ List<DailyQuest> _missing({
   List<DailyQuest> today = const [],
   List<DailyQuest> yesterday = const [],
   bool isDaytime = true,
+  bool? canOpenOnTime,
 }) => QuestRules.missing(
   ideas: _ideas,
   night: plannedNight(day),
@@ -38,6 +39,7 @@ List<DailyQuest> _missing({
   today: today,
   yesterday: yesterday,
   isDaytime: isDaytime,
+  canOpenOnTime: canOpenOnTime ?? isDaytime,
 );
 
 DailyQuest _quest(QuestKind kind, {int target = 1}) => DailyQuest(
@@ -55,6 +57,7 @@ int _progress(DailyQuest quest, Night night) {
     score: score,
     grade: score.grade,
     asleep: night.timeAsleep,
+    plan: night.plan,
   );
 }
 
@@ -123,6 +126,14 @@ void main() {
         isIn([QuestKind.sleepWithoutSlips, QuestKind.sleepMinutes]),
       );
     }
+  });
+
+  test('an inn still open from last night can open on time again', () {
+    final kinds = {
+      for (var day = 0; day < 100; day++)
+        _missing(day: day, isDaytime: false, canOpenOnTime: true).single.kind,
+    };
+    expect(kinds, contains(QuestKind.openInnOnTime));
   });
 
   test('asks for a little less sleep than planned', () {
