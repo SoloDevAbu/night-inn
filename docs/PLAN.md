@@ -62,12 +62,12 @@ at night and monsters wreck it. Android first, offline first.
 | 3A Monster attacks | done | [#32](https://github.com/SoloDevAbu/night-inn/pull/32), [#35](https://github.com/SoloDevAbu/night-inn/pull/35) |
 | 3B-1 Sleep talk to text | next | |
 | 3B-2 Speech bubbles and morning story | | |
-| 3C-1 Friends, visits, gifts, pranks | in progress | [#33](https://github.com/SoloDevAbu/night-inn/pull/33) |
-| 3C-2 Shared inn and group challenges | | |
-| 3D-1 Home screen widget | | |
+| 3C-1 Friends, visits, gifts, pranks | done | [#33](https://github.com/SoloDevAbu/night-inn/pull/33), [#37](https://github.com/SoloDevAbu/night-inn/pull/37) |
+| 3C-2 Shared inn and group challenges | next | |
+| 3D-1 Home screen widget | done | [#34](https://github.com/SoloDevAbu/night-inn/pull/34) |
 | 3D-2 Morning reveal export | | |
-| 3E-1 Subscriptions and paywall | | |
-| 3E-2 Decoration packs | | |
+| 3E-1 Subscriptions and paywall | done | [#36](https://github.com/SoloDevAbu/night-inn/pull/36) |
+| 3E-2 Decoration packs | next | |
 | 4A Onboarding and permissions | | |
 | 4B Daily quests | | |
 | 4C Seasonal events | | |
