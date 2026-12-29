@@ -65,7 +65,7 @@ at night and monsters wreck it. Android first, offline first.
 | 3C-1 Friends, visits, gifts, pranks | done | [#33](https://github.com/SoloDevAbu/night-inn/pull/33), [#37](https://github.com/SoloDevAbu/night-inn/pull/37) |
 | 3C-2 Shared inn and group challenges | in progress | [#40](https://github.com/SoloDevAbu/night-inn/pull/40) |
 | 3D-1 Home screen widget | done | [#34](https://github.com/SoloDevAbu/night-inn/pull/34) |
-| 3D-2 Morning reveal export | next | |
+| 3D-2 Morning reveal export | in progress | |
 | 3E-1 Subscriptions and paywall | done | [#36](https://github.com/SoloDevAbu/night-inn/pull/36) |
 | 3E-2 Decoration packs | done | [#42](https://github.com/SoloDevAbu/night-inn/pull/42) |
 | 4A Onboarding and permissions | | |
