@@ -1,0 +1,36 @@
+// Maven Central refuses downloads from GitHub's runners when they ask too often
+// (status 429). So look in Google's copy of it first. Maven Central itself stays
+// as the fallback, because the copy lags a few days behind.
+// The setup action puts this file in ~/.gradle/init.d.
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def addMirror = { repositories ->
+    repositories.maven { repository ->
+        repository.name = 'mavenCentralMirror'
+        repository.url = mirrorUrl
+        // These come from Google's own repository, so don't ask here first.
+        repository.content {
+            excludeGroupByRegex('androidx\\..*')
+            excludeGroupByRegex('com\\.android(\\..*)?')
+        }
+    }
+}
+
+// Runs before the settings files, so the mirror is first in each list.
+beforeSettings { settings ->
+    addMirror(settings.pluginManagement.repositories)
+    // Flutter's own build names no repositories for plugins. Now that the list
+    // isn't empty any more, Gradle leaves out its default, so add it back.
+    if (settings.gradle.parent != null) {
+        settings.pluginManagement.repositories.gradlePluginPortal()
+    }
+    // Flutter's own build takes its repositories from its settings. The app's
+    // build has none there, and lists them per project.
+    addMirror(settings.dependencyResolutionManagement.repositories)
+}
+allprojects { project ->
+    if (project.gradle.parent == null) addMirror(project.repositories)
+    // Robolectric downloads Android itself while the tests run.
+    project.tasks.withType(Test).configureEach {
+        systemProperty 'robolectric.dependency.repo.url', mirrorUrl
+    }
+}

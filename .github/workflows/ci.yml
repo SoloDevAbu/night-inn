@@ -26,6 +26,7 @@ jobs:
     outputs:
       app: ${{ steps.diff.outputs.app }}
       full: ${{ steps.diff.outputs.full }}
+      speech: ${{ steps.diff.outputs.speech }}
       supabase: ${{ steps.diff.outputs.supabase }}
     steps:
       # Depth 2 includes the first parent: the base branch for a pull request's
@@ -144,13 +145,33 @@ jobs:
         with:
           android: "true"
       # Build first, so Gradle and the emulator do not fight over the CPU.
-      - run: flutter build apk --debug --target-platform android-x64 --target integration_test/app_test.dart
+      - run: tool/app_device_tests.sh build
+      - uses: ./.github/actions/emulator
+        with:
+          script: tool/app_device_tests.sh run
+
+  plugins:
+    name: Plugin tests on the emulator
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Listening to clips takes the speech model minutes on an emulator.
+      SKIP: ${{ needs.changes.outputs.speech != 'true' && 'ni_speech' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          android: "true"
+      # Creates the Gradle wrapper without building the app.
+      - run: flutter build apk --debug --config-only
       - run: tool/plugin_device_tests.sh assembleDebugAndroidTest
       - uses: ./.github/actions/emulator
         with:
-          script: |
-            flutter test integration_test -d emulator-5554
-            tool/plugin_device_tests.sh connectedDebugAndroidTest
+          script: tool/plugin_device_tests.sh connectedDebugAndroidTest
 
   # The tests above run the debug app. This starts the release app that was just
   # built, because R8 can remove code that only the release app then misses.
@@ -181,7 +202,7 @@ jobs:
   # The one required check. Skipped jobs are fine; failed or cancelled are not.
   ci-ok:
     name: CI OK
-    needs: [changes, analyze, test, android, emulator, release-start, supabase]
+    needs: [changes, analyze, test, android, emulator, plugins, release-start, supabase]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

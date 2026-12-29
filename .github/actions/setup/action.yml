@@ -29,5 +29,11 @@ runs:
         cache-provider: basic
         cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+    - if: inputs.android == 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cp .github/actions/setup/mirror.init.gradle ~/.gradle/init.d/
+
     - shell: bash
       run: flutter pub get --enforce-lockfile
