@@ -64,7 +64,14 @@ final class SharedInnSite implements BuildSite {
       (result: BuildResult.noAnswer, piece: null);
 
   @override
-  Future<BuildResult> place(WidgetRef ref, OwnedDecoration piece) async =>
-      await ref.read(sharedBuilderProvider)?.place(piece) ??
+  Future<BuildResult> place(
+    WidgetRef ref,
+    OwnedDecoration piece, {
+    required OwnedDecoration from,
+    required bool Function(List<OwnedDecoration> owned) fits,
+  }) async =>
+      await ref
+          .read(sharedBuilderProvider)
+          ?.place(piece, from: from, fits: fits) ??
       BuildResult.noAnswer;
 }

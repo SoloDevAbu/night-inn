@@ -20,6 +20,10 @@ enum GiveResult {
 /// Takes coins from the wallet on this phone to the purse on the server. They
 /// never get lost on the way and never arrive twice, whenever the app or the
 /// connection ends.
+///
+/// The notes stay on this phone, under the user who paid. Two cases are beyond
+/// it: after moving to a new phone, coins that were still on their way are
+/// gone, and if somebody else signs in here, they wait until that user is back.
 final class SharedPayments {
   new({
     required this._server,
@@ -29,8 +33,11 @@ final class SharedPayments {
     required this._newId,
   });
 
-  /// What may still be on the way: the user, the id and the coins of each.
+  /// What may still be on the way: the user, the id and the coins of each, and
+  /// [_isPaid] once the wallet has paid. The wallet alone cannot tell, because
+  /// it starts over when the user brings an inn back.
   static const settingKey = 'shared_inn.payments';
+  static const _isPaid = 'paid';
 
   final SharedInnServer _server;
   final SettingsStore _settings;
@@ -83,24 +90,38 @@ final class SharedPayments {
       await _forget(entry);
       return GiveResult.notEnoughCoins;
     }
-    return await _send(entry, id, coins);
+    return await _send(await _markPaid(entry), id, coins);
   });
+
+  Future<String> _markPaid(String entry) async {
+    final paid = '$entry|$_isPaid';
+    await _settings.write(settingKey, [
+      for (final other in _waiting)
+        if (other == entry) paid else other,
+    ]);
+    return paid;
+  }
 
   /// Sends what [me] has paid and the server has not confirmed. Returns whether
   /// any of it arrived.
   Future<bool> deliver(String me) => _inTurn(() async {
     var arrived = false;
     for (final entry in _waiting) {
-      if (entry.split('|') case [final user, final id, final amount]
-          when user == me) {
-        final known = await _wallet.loadKnown([_paid(id), _returned(id)]);
-        if (known.contains(_paid(id)) && !known.contains(_returned(id))) {
-          final result = await _send(entry, id, int.parse(amount));
-          arrived |= result == GiveResult.given;
-        } else {
-          await _forget(entry);
-        }
+      final [user, id, amount, ...marks] = entry.split('|');
+      if (user != me) continue;
+      final known = await _wallet.loadKnown([_paid(id), _returned(id)]);
+      final isMarked = marks.contains(_isPaid);
+      if (known.contains(_returned(id)) ||
+          !isMarked && !known.contains(_paid(id))) {
+        await _forget(entry);
+        continue;
       }
+      final result = await _send(
+        isMarked ? entry : await _markPaid(entry),
+        id,
+        int.parse(amount),
+      );
+      arrived |= result == GiveResult.given;
     }
     return arrived;
   });

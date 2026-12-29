@@ -123,6 +123,31 @@ void main() {
       expect(waiting(), isEmpty);
     });
 
+    test('still arrive after the user has brought an inn back', () async {
+      server.problem = BackendProblem.unreachable;
+      expect(await payments.give('me', 100), GiveResult.onTheWay);
+      // As SavedGameRepository.replaceWith() does.
+      final db = container.read(databaseProvider);
+      await db.delete(db.coinEntries).go();
+      server.problem = null;
+      expect(await payments.deliver('me'), isTrue);
+      expect(server.inn!.coins, 400);
+      expect(waiting(), isEmpty);
+    });
+
+    test('arrive if the app ended right after the wallet paid', () async {
+      server.problem = BackendProblem.unreachable;
+      await payments.give('me', 100);
+      final settings = container.read(settingsStoreProvider);
+      final [note] = settings.read(SharedPayments.settingKey)! as List<String>;
+      await settings.write(SharedPayments.settingKey, [
+        note.substring(0, note.lastIndexOf('|')),
+      ]);
+      server.problem = null;
+      expect(await payments.deliver('me'), isTrue);
+      expect(server.inn!.coins, 400);
+    });
+
     test('are not sent again after they came back', () async {
       server.inn = null;
       await payments.give('me', 100);
@@ -136,7 +161,7 @@ void main() {
       final payment = back.id.substring('shared-'.length, back.id.length - 5);
       await container.read(settingsStoreProvider).write(
         SharedPayments.settingKey,
-        ['me|$payment|100'],
+        ['me|$payment|100|paid'],
       );
       server.inn = sharedInn();
       expect(await payments.deliver('me'), isFalse);

@@ -93,7 +93,7 @@ class _NoInn extends ConsumerWidget {
     padding: const EdgeInsets.all(PixelMetrics.gapSmall),
     children: [
       if (house.invitations.isNotEmpty) ...[
-        _Invitations(house.invitations, hasInn: false),
+        _Invitations(house.invitations, inn: null),
         const SizedBox(height: PixelMetrics.gap),
       ],
       const PixelPanel(
@@ -112,25 +112,29 @@ class _NoInn extends ConsumerWidget {
 }
 
 class _Invitations extends ConsumerWidget {
-  const new(this.invitations, {required this.hasInn});
+  const new(this.invitations, {required this.inn});
 
   final List<Partner> invitations;
-  final bool hasInn;
+
+  /// The one that the user has now.
+  final SharedInn? inn;
 
   Future<void> _answer(
     BuildContext context,
     WidgetRef ref,
     Partner inviter,
   ) async {
+    final partner = inn?.partner;
     final joins = await showPixelDialog<bool>(
       context: context,
       builder: (context) => PixelDialog(
         title: SharedInnStrings.joinTitle(inviter.name),
         actions: [
-          PixelButton(
-            label: SharedInnStrings.join,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
+          if (partner == null)
+            PixelButton(
+              label: SharedInnStrings.join,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
           PixelButton(
             label: SharedInnStrings.decline,
             kind: PixelButtonKind.secondary,
@@ -145,11 +149,15 @@ class _Invitations extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (hasInn) ...[
-              const PixelText(SharedInnStrings.moveIn),
-              const SizedBox(height: PixelMetrics.gap),
+            if (partner != null)
+              PixelText(SharedInnStrings.leaveFirst(partner.name))
+            else ...[
+              if (inn != null) ...[
+                const PixelText(SharedInnStrings.moveIn),
+                const SizedBox(height: PixelMetrics.gap),
+              ],
+              const PixelText(SharedInnStrings.privacy),
             ],
-            const PixelText(SharedInnStrings.privacy),
           ],
         ),
       ),
@@ -315,7 +323,7 @@ class _Actions extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (invitations.isNotEmpty) ...[
-          _Invitations(invitations, hasInn: true),
+          _Invitations(invitations, inn: inn),
           const SizedBox(height: PixelMetrics.gap),
         ],
         PixelText(

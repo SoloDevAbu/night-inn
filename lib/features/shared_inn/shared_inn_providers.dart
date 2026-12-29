@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/remote/backend.dart';
@@ -123,6 +125,8 @@ final sharedInnKeeperProvider = Provider<void>((ref) {
   if (payments == null || nights == null) return;
   if (me == ref.watch(innFreeUserProvider) && !payments.isWaiting(me)) return;
 
+  // An error in it is one of this phone, such as a full disk, and goes to the
+  // crash report.
   Future<void> bring(Reply<SharedHouse>? reply) async {
     if (reply is! Done<SharedHouse>) return;
     final inn = reply.value.inn;
@@ -136,9 +140,9 @@ final sharedInnKeeperProvider = Provider<void>((ref) {
 
   ref
     ..listen(sharedHouseProvider, (_, house) {
-      if (!house.isLoading) bring(house.value).ignore();
+      if (!house.isLoading) unawaited(bring(house.value));
     }, fireImmediately: true)
     ..listen(settledNightsProvider, (_, _) {
-      bring(ref.read(sharedHouseProvider).value).ignore();
+      unawaited(bring(ref.read(sharedHouseProvider).value));
     });
 });

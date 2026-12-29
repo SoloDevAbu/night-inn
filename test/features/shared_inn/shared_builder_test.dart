@@ -30,6 +30,18 @@ void main() {
     builder = container.read(sharedBuilderProvider)!;
   }
 
+  /// Pieces fit if nothing else has the same place.
+  Future<BuildResult> place(
+    OwnedDecoration piece, {
+    required OwnedDecoration from,
+  }) => builder.place(
+    piece,
+    from: from,
+    fits: (owned) => !owned.any(
+      (other) => other.id != piece.id && other.placement == piece.placement,
+    ),
+  );
+
   test('opens an area once, even on a double tap', () async {
     await start();
     final results = await Future.wait([
@@ -93,13 +105,57 @@ void main() {
     expect(result, BuildResult.done);
     expect(server.inn!.coins, 260);
     const spot = Placement(area: AreaId.bedrooms, x: 1, y: 5);
-    expect(await builder.place(piece!.placeAt(spot)), BuildResult.done);
+    expect(await place(piece!.placeAt(spot), from: piece), BuildResult.done);
     expect(server.inn!.decorations, [lamp, piece.placeAt(spot)]);
     expect(server.inn!.coins, 260);
     // Where it is already, there is nothing to send.
     final version = server.inn!.version;
-    expect(await builder.place(piece.placeAt(spot)), BuildResult.done);
+    expect(await place(piece.placeAt(spot), from: piece), BuildResult.done);
     expect(server.inn!.version, version);
+  });
+
+  test('puts only one piece in one place', () async {
+    await start();
+    const one = OwnedDecoration(id: 'one', decorationId: 'rug');
+    const two = OwnedDecoration(id: 'two', decorationId: 'rug');
+    server.inn = sharedInn(partner: mina, decorations: [one, two]);
+    container.invalidate(sharedHouseProvider);
+    await container.read(sharedHouseProvider.future);
+    const spot = Placement(area: AreaId.lobby, x: 1, y: 5);
+    expect(
+      await Future.wait([
+        place(one.placeAt(spot), from: one),
+        place(two.placeAt(spot), from: two),
+      ]),
+      [BuildResult.done, BuildResult.notPossible],
+    );
+    expect(server.inn!.decorations, [two, one.placeAt(spot)]);
+  });
+
+  test('moves a piece only from where the user saw it', () async {
+    await start();
+    Placement at(int x) => Placement(area: AreaId.lobby, x: x, y: 4);
+    // Twice in a row, the second time while the first is on its way.
+    expect(
+      await Future.wait([
+        place(lamp.placeAt(at(4)), from: lamp),
+        place(lamp.placeAt(at(6)), from: lamp.placeAt(at(4))),
+      ]),
+      [BuildResult.done, BuildResult.done],
+    );
+    expect(
+      await place(lamp.placeAt(at(1)), from: lamp),
+      BuildResult.notPossible,
+    );
+    expect(server.inn!.decorations, [lamp.placeAt(at(6))]);
+    // The kitchen is closed.
+    expect(
+      await place(
+        lamp.placeAt(const Placement(area: AreaId.kitchen, x: 1, y: 4)),
+        from: lamp.placeAt(at(6)),
+      ),
+      BuildResult.notPossible,
+    );
   });
 
   test('never sells what belongs to a pack', () async {

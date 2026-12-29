@@ -11,6 +11,9 @@ class FakeSharedInnServer implements SharedInnServer {
   /// Makes every request fail.
   BackendProblem? problem;
 
+  /// Holds every answer back until it completes.
+  Future<void>? delay;
+
   /// Does the work, but loses the answer, once.
   bool losesAnswer = false;
 
@@ -27,6 +30,7 @@ class FakeSharedInnServer implements SharedInnServer {
   final nights = <LocalDate, NightEffect>{};
 
   Future<Reply<T>> _answer<T>(T Function() work) async {
+    await delay;
     if (problem case final problem?) return Failed(problem);
     final result = work();
     if (losesAnswer) {

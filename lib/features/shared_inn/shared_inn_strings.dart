@@ -29,10 +29,12 @@ abstract final class SharedInnStrings {
   static String invitedBy(String name) => '$name asks you to run an inn';
   static const look = 'Tap to answer';
   static String joinTitle(String name) => 'Run an inn with $name?';
-  static const String joinDetail = privacy;
   static const moveIn =
       'The shared inn that you have now moves in with it: the better one of '
       'each room, all coins and all decorations.';
+  static String leaveFirst(String partner) =>
+      'You run an inn with $partner now. Leave that one first, and then answer '
+      'here. The invitation stays.';
   static const join = 'Yes, together';
   static const decline = 'No, thanks';
   static const later = 'Not now';

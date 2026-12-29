@@ -86,8 +86,20 @@ final class SharedBuilder {
     return (result: result, piece: result == BuildResult.done ? piece : null);
   }
 
-  Future<BuildResult> place(OwnedDecoration piece) => _change((inn) {
+  /// Moves [piece], which the user saw as [from]. Changes that wait before it
+  /// can take its place, and so can the partner, so [fits] is asked last.
+  Future<BuildResult> place(
+    OwnedDecoration piece, {
+    required OwnedDecoration from,
+    required bool Function(List<OwnedDecoration> owned) fits,
+  }) => _change((inn) {
     if (inn.decorations.contains(piece)) return const _Skip(BuildResult.done);
+    final area = piece.placement?.area;
+    if (!inn.decorations.contains(from) ||
+        (area != null && !inn.inn.isOpen(area)) ||
+        !fits(inn.decorations)) {
+      return const _Skip(BuildResult.notPossible);
+    }
     return _Step(0, piece: piece);
   });
 

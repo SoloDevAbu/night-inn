@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
+import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/features/friends/fake_friends_server.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/home/home.dart';
@@ -184,6 +187,21 @@ void main() {
     expect(find.text(SharedInnStrings.invitedBy('Mina')), findsNothing);
   });
 
+  testWidgets('tells someone with a partner to leave first', (tester) async {
+    server
+      ..inn = sharedInn(
+        partner: Partner(id: 'ben', name: 'Ben'),
+      )
+      ..invitations.add(mina);
+    await open(tester);
+    await tap(tester, SharedInnStrings.invitedBy('Mina'));
+    expect(find.text(SharedInnStrings.leaveFirst('Ben')), findsOneWidget);
+    expect(find.text(SharedInnStrings.moveIn), findsNothing);
+    expect(find.text(SharedInnStrings.join), findsNothing);
+    await tap(tester, SharedInnStrings.later);
+    expect(server.invitations, hasLength(1));
+  });
+
   testWidgets('says what happens to the inn that the user has', (tester) async {
     server
       ..inn = sharedInn()
@@ -277,6 +295,41 @@ void main() {
     await tap(tester, EconomyStrings.putHere);
     expect(server.inn!.decorations.single.placement?.area, AreaId.lobby);
     expect(server.inn!.decorations.single.decorationId, item.id);
+  });
+
+  testWidgets('keeps pieces in view while a slow server saves them', (
+    tester,
+  ) async {
+    const portrait = OwnedDecoration(
+      id: 'portrait',
+      decorationId: 'ghost_portrait',
+      placement: Placement(area: AreaId.lobby, x: 4, y: 1),
+    );
+    server.inn = sharedInn(partner: mina, decorations: [lamp, portrait]);
+    await open(tester, location: '/shared/build/decorate/lobby');
+    final answers = Completer<void>();
+    server.delay = answers.future;
+    final names = readCatalog();
+    for (final piece in [lamp, portrait]) {
+      await tap(tester, names[piece.decorationId]!.name);
+      await tester.ensureVisible(find.bySemanticsLabel(EconomyStrings.right));
+      await tester.tap(find.bySemanticsLabel(EconomyStrings.right));
+      await tap(tester, EconomyStrings.putHere);
+    }
+    final moved = [
+      lamp.placeAt(const Placement(area: AreaId.lobby, x: 3, y: 4)),
+      portrait.placeAt(const Placement(area: AreaId.lobby, x: 5, y: 1)),
+    ];
+    List<OwnedDecoration> shown() =>
+        tester.widget<RoomPicture>(find.byType(RoomPicture)).decorations;
+    expect(server.inn!.decorations, [lamp, portrait]);
+    expect(shown(), moved);
+
+    answers.complete();
+    await settle(tester);
+    expect(server.inn!.decorations, moved);
+    expect(shown(), moved);
+    expect(find.text(EconomyStrings.changed), findsNothing);
   });
 
   testWidgets('puts a piece back where the partner has moved it', (

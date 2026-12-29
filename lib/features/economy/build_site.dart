@@ -46,8 +46,15 @@ abstract interface class BuildSite {
     Decoration decoration,
   );
 
-  /// Puts [piece] where it says.
-  Future<BuildResult> place(WidgetRef ref, OwnedDecoration piece);
+  /// Puts [piece] where it says. The user saw it as [from], and [fits] tells
+  /// whether it has room among these decorations. An inn that others change too
+  /// checks both when it is the turn of this change.
+  Future<BuildResult> place(
+    WidgetRef ref,
+    OwnedDecoration piece, {
+    required OwnedDecoration from,
+    required bool Function(List<OwnedDecoration> owned) fits,
+  });
 }
 
 extension BuildSiteLocations on BuildSite {
@@ -137,7 +144,12 @@ final class OwnInnSite implements BuildSite {
   }
 
   @override
-  Future<BuildResult> place(WidgetRef ref, OwnedDecoration piece) async {
+  Future<BuildResult> place(
+    WidgetRef ref,
+    OwnedDecoration piece, {
+    required OwnedDecoration from,
+    required bool Function(List<OwnedDecoration> owned) fits,
+  }) async {
     await ref.read(decorationRepositoryProvider).save(piece);
     return BuildResult.done;
   }
