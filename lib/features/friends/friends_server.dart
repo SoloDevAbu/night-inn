@@ -153,6 +153,24 @@ final class BlockedPerson extends Value {
   List<Object?> get props => [id, name];
 }
 
+/// Someone who was a friend or in the same group until a while ago.
+final class PastPerson extends Value {
+  new({required this.id, required String name, String? innName})
+    : name = shortName(name),
+      innName = innName == null ? null : shortName(innName);
+
+  final String id;
+
+  /// Both as they were when the two parted.
+  final String name;
+
+  /// Null if they were not friends.
+  final String? innName;
+
+  @override
+  List<Object?> get props => [id, name, innName];
+}
+
 /// The server knows these by name, so do not rename.
 enum ReportReason { name, harassment, other }
 
@@ -190,6 +208,10 @@ abstract interface class FriendsServer {
   /// Also ends the friendship. With a [reason], the owner of the app hears
   /// about it.
   Future<Reply<void>> block(String id, {ReportReason? reason});
+
+  /// Whom the user knew in the last 30 days and does not know any more. They
+  /// can still be blocked and reported.
+  Future<Reply<List<PastPerson>>> loadPastPeople();
   Future<Reply<List<BlockedPerson>>> loadBlocked();
   Future<Reply<void>> unblock(String id);
 }

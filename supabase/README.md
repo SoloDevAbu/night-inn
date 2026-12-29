@@ -147,12 +147,14 @@ Whoever ends a friendship or blocks someone gets a new code, so that the other
 one cannot come back with the old one.
 
 `block_person()` ends the friendship, takes away unopened gifts and can report
-the person. It works for people whom the user can see. Someone who ends the
-friendship first can therefore not be blocked or reported any more. That is a
-known limit: nothing of them is left to see, a new code keeps them out, and if
-they do come back, they can be blocked. Reports are for the owner of the app, who finds them in the Supabase
-dashboard, in the table `friend_reports` of the schema `private`. To take away a
-bad name, run this in the SQL editor:
+the person. It works for people whom the user can see, and for 30 days after
+that. When a friendship ends or somebody leaves a group, triggers write down for
+both sides whom they knew, with the names of that time. `past_people()` lists
+them. So nobody escapes a report by leaving first.
+
+Reports are for the owner of the app, who finds them in the Supabase dashboard,
+in the table `friend_reports` of the schema `private`. To take away a bad name,
+run this in the SQL editor:
 
 ```sql
 update public.profiles set display_name = 'Innkeeper' where id = '<reported_id>';
@@ -233,6 +235,31 @@ until an answer comes.
 update public.challenge_groups set name = 'Night Owls' where name = '<name>';
 update public.shared_inns set name = 'Night Inn' where name = '<name>';
 ```
+
+## Reports about stories
+
+`report_story()` keeps the text of a story by the AI that a user found offensive
+in `private.story_reports`, without the user and for a year. Read them there. If
+they show a pattern, change the instructions in
+`functions/morning_story/`. Removing the secret `ANTHROPIC_API_KEY` stops all
+stories by the AI at once. A user can send 5 a day, and all users together 1000.
+Beyond that the function returns false.
+
+## What is deleted by itself
+
+Three jobs of `pg_cron` run every night. The times are promises of
+`docs/PRIVACY.md`, so change both together.
+
+- `delete_idle_guests()`: guests without an email who have not used the app for a
+  year. Guests with a shared inn stay, because that inn exists only here.
+- `delete_unconfirmed_emails()`: emails that were typed but not confirmed, a day
+  after the last code.
+- `delete_old_rows()`: rows that are of no use any more, such as people from
+  before after 30 days. When you add a table with dates or counts of what
+  someone does, add it here.
+
+Supabase itself keeps the internet address of a phone in `auth.sessions` until the
+session ends.
 
 ## Signing in
 

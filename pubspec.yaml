@@ -71,6 +71,7 @@ flutter:
     - assets/models/whisper/
     - assets/models/yamnet/
     - assets/sprites/
+    - docs/PRIVACY.md # The app shows it, so that both say the same.
   fonts:
     - family: Jersey10
       fonts:

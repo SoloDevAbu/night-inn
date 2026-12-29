@@ -103,6 +103,31 @@ abstract final class FriendsStrings {
       'You do not become friends again, but either of you can add the other.';
   static const unblockConfirm = 'Unblock';
 
+  static const pastTitle = 'People from before';
+  static const pastHint = 'Block or report someone who is gone';
+  static const pastAbout =
+      'Friends and group members of the last 30 days who are not there any '
+      'more, by the names they had. They see you in their list as well.';
+  static const nobodyPast = 'Nobody has gone lately.';
+  static const pastDetail =
+      'You two are not friends or in a group together any more.';
+
+  static const rulesTitle = 'House rules';
+  static const rulesIntro =
+      'Other people see your name, and the names of your inn, your shared inn '
+      'and the groups you start. So that everyone sleeps well:';
+  static const rules = [
+    'No hateful, sexual, threatening or insulting names.',
+    'Do not pretend to be someone else.',
+    'Give away nothing private about anyone.',
+    'Do not bother people. If someone wants no contact, leave them alone.',
+  ];
+  static const rulesEnd =
+      'You can block and report anyone you meet here. We look at reports, '
+      'change bad names, and delete the accounts of people who keep breaking '
+      'the rules.';
+  static const rulesYes = 'I agree';
+
   // Visiting.
   static const notAFriend = 'You two are not friends any more.';
   static const innMissing =

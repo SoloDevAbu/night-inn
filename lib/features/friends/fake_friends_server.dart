@@ -19,6 +19,7 @@ class FakeFriendsServer implements FriendsServer {
   final friends = <Friend>[];
   final inns = <String, FriendInn>{};
   final gifts = <Gift>[];
+  final past = <PastPerson>[];
   final blocked = <BlockedPerson>[];
   final reports = <(String, ReportReason)>[];
   final sent = <(String friendId, GiftKind, String contentId)>[];
@@ -76,7 +77,13 @@ class FakeFriendsServer implements FriendsServer {
   Future<Reply<List<Friend>>> loadFriends() => _answer(() => [...friends]);
 
   @override
-  Future<Reply<void>> removeFriend(String id) => _answer(() => _leave(id));
+  Future<Reply<void>> removeFriend(String id) => _answer(() {
+    final Friend(:name, :innName) = friends.firstWhere(
+      (friend) => friend.id == id,
+    );
+    past.add(PastPerson(id: id, name: name, innName: innName));
+    _leave(id);
+  });
 
   void _leave(String id) {
     friends.removeWhere((friend) => friend.id == id);
@@ -120,11 +127,18 @@ class FakeFriendsServer implements FriendsServer {
 
   @override
   Future<Reply<void>> block(String id, {ReportReason? reason}) => _answer(() {
-    final friend = friends.firstWhere((friend) => friend.id == id);
-    blocked.add(BlockedPerson(id: id, name: friend.name));
+    final name = [
+      for (final friend in friends) (friend.id, friend.name),
+      for (final person in past) (person.id, person.name),
+    ].firstWhere((person) => person.$1 == id).$2;
+    blocked.add(BlockedPerson(id: id, name: name));
+    past.removeWhere((person) => person.id == id);
     if (reason != null) reports.add((id, reason));
     _leave(id);
   });
+
+  @override
+  Future<Reply<List<PastPerson>>> loadPastPeople() => _answer(() => [...past]);
 
   @override
   Future<Reply<List<BlockedPerson>>> loadBlocked() =>

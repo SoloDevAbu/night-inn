@@ -8,6 +8,10 @@ abstract interface class StoryServer {
   /// Null if there is no story by the AI, for whatever reason: the innkeeper
   /// then tells one from the book. Never throws.
   Future<String?> write(SleepStats stats);
+
+  /// Shows [story] to the owner of the app, because the user found it
+  /// offensive. False if that did not work. Never throws.
+  Future<bool> report(String story);
 }
 
 /// The Edge Function `morning_story`. supabase/README.md describes it.
@@ -43,5 +47,15 @@ final class SupabaseStoryServer implements StoryServer {
         story.trim(),
       _ => null,
     };
+  }
+
+  @override
+  Future<bool> report(String story) async {
+    if (_requests.account == null) return false;
+    final reply = await _requests.ask(
+      () => _client.rpc<bool>('report_story', params: {'story': story}),
+    );
+    // It says false to someone who has reported many today.
+    return reply is Done<bool> && reply.value;
   }
 }

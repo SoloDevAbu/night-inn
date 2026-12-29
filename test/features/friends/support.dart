@@ -58,6 +58,7 @@ Future<ProviderContainer> friendsContainer(
   FakeFriendsServer server, {
   bool hasBackend = true,
   bool isSignedIn = true,
+  bool hasAcceptedRules = true,
   String? email,
   int coins = 0,
   Iterable<String> met = const [],
@@ -74,6 +75,7 @@ Future<ProviderContainer> friendsContainer(
     routes: routes,
     startup: [if (routes.isNotEmpty) accountKeeperProvider],
     preferences: {
+      if (hasAcceptedRules) 'friends.accepted_rules': 1,
       'telemetry.usage': analytics != null,
       if (email != null) 'sync.owner': 'me',
       if (!isSignedIn) 'account.signed_out': true,

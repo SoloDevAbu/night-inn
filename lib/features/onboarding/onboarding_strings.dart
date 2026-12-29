@@ -57,6 +57,10 @@ abstract final class OnboardingStrings {
       'Two things that help us fix the inn. Both are off unless you turn them '
       'on, and you can change your mind in the settings.';
 
+  static const privacyInn =
+      'So that friends can visit, the look of your inn is also kept on our '
+      'server: its name, rooms and last guests. Never when you slept.';
+
   static const readyTitle = 'The beds are made';
   static String ready(String bedtime) =>
       'At $bedtime, press "Open the Inn" and put your phone down. I take care '

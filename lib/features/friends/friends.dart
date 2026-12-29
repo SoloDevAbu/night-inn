@@ -5,6 +5,7 @@ export 'package:night_inn/features/friends/friends_providers.dart';
 export 'package:night_inn/features/friends/friends_routes.dart';
 export 'package:night_inn/features/friends/friends_server.dart';
 export 'package:night_inn/features/friends/friends_strings.dart';
+export 'package:night_inn/features/friends/house_rules.dart';
 export 'package:night_inn/features/friends/names.dart';
 export 'package:night_inn/features/friends/person_dialog.dart';
 export 'package:night_inn/features/friends/supabase_reader.dart';
