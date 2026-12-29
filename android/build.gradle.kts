@@ -19,6 +19,19 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// posthog_flutter accepts any 4.x, so every build could get another one, and Gradle
+// asks every repository which versions exist. When that package is upgraded, check
+// whether this version still fits.
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "com.posthog" && requested.name == "posthog-android") {
+                useVersion("4.7.0")
+            }
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
