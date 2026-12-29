@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/domain/entitlement/entitlements.dart';
+import 'package:night_inn/features/paywall/fake_store.dart';
 import 'package:night_inn/features/paywall/plus_store.dart';
 import 'package:night_inn/features/paywall/revenuecat_store.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -296,6 +297,17 @@ void main() {
         containsPair('productIdentifier', 'pack_spooky'),
         containsPair('type', 'nonSubscription'),
       ),
+    );
+  });
+
+  test('refuses a plan that is no longer sold', () async {
+    await store.open(null);
+    // Nothing was loaded, as if the plan had gone since.
+    final reply = await store.buy(FakeStore.offers.first);
+    expect((reply as Refused).problem, StoreProblem.failed);
+    expect(
+      calls.map((call) => call.method),
+      isNot(contains('purchasePackage')),
     );
   });
 
