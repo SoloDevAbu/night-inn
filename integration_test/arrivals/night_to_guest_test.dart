@@ -27,6 +27,8 @@ void main() {
     final folder = await Directory.systemTemp.createTemp('night_to_guest');
     addTearDown(() => folder.delete(recursive: true));
 
+    // The welcome has a test of its own.
+    await (await SettingsStore.open()).write('onboarding.done', true);
     ProviderContainer? running;
     Future<ProviderContainer> start() async {
       if (running case final old?) {
@@ -77,6 +79,13 @@ void main() {
     await tap(find.text('Save'));
     await waitFor(find.text('Tonight'));
     await tap(find.text('Open the Inn'));
+    // What it asks depends on the version of Android. A no is always fine.
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('Close the inn').evaluate().isNotEmpty) break;
+      final no = find.text('Not now').hitTestable();
+      if (no.evaluate().isNotEmpty) await tester.tap(no);
+    }
     await waitFor(find.text('Close the inn'));
 
     now = DateTime(now.year, now.month, now.day + 1, 6, 58);

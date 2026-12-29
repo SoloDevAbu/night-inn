@@ -34,6 +34,8 @@ void main() {
     var now = bedtime.add(const Duration(hours: 1));
     final folder = await Directory.systemTemp.createTemp('monster');
     addTearDown(() => folder.delete(recursive: true));
+    // The welcome has a test of its own.
+    await (await SettingsStore.open()).write('onboarding.done', true);
     final container = createAppContainer([
       appFoldersProvider.overrideWithValue(AppFolders(folder)),
       settingsStoreProvider.overrideWithValue(await SettingsStore.open()),
