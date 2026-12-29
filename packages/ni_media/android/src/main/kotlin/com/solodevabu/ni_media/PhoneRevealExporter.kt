@@ -27,12 +27,21 @@ internal class PhoneRevealExporter(
     private var running: Running? = null
     private var isOpening = false
 
+    /** Nobody wants the video that is being opened anymore. */
+    private var isUnwanted = false
+
     override suspend fun beginVideo(format: VideoFormat, audio: List<CueMessage>): ExportProblem? {
         if (isOpening || running != null) return ExportProblem.BUSY
         isOpening = true
+        isUnwanted = false
         try {
             return attempt {
-                running = withContext(worker) { open(format, audio) }
+                val opened = withContext(worker) { open(format, audio) }
+                if (isUnwanted) {
+                    withContext(worker) { opened.delete() }
+                    throw ExportCancelled()
+                }
+                running = opened
                 null
             }
         } finally {
@@ -84,6 +93,7 @@ internal class PhoneRevealExporter(
     }
 
     override suspend fun cancelVideo() {
+        isUnwanted = true
         val running = running ?: return
         running.video.cancel()
         discard(running)
@@ -139,6 +149,7 @@ internal class PhoneRevealExporter(
 
     /** Flutter is gone, so nobody will ask for the rest. */
     fun detach() {
+        isUnwanted = true
         val ended = running ?: return
         running = null
         ended.video.cancel()
@@ -155,6 +166,9 @@ internal class PhoneRevealExporter(
         failed(e)
     } catch (e: IllegalStateException) {
         // Also what encoders throw.
+        failed(e)
+    } catch (e: IllegalArgumentException) {
+        // From an encoder or a file that does not like what it got.
         failed(e)
     }
 

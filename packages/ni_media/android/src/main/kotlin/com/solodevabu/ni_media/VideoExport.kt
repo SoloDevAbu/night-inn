@@ -191,8 +191,9 @@ internal class VideoExport(
             while (true) {
                 val index = codec.dequeueOutputBuffer(info, waitUs)
                 when {
+                    // Some encoders say it again later, which changes nothing in the file.
                     index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED ->
-                        track = movie.addTrack(codec.outputFormat)
+                        if (track < 0) track = movie.addTrack(codec.outputFormat)
                     index == MediaCodec.INFO_TRY_AGAIN_LATER -> return false
                     index >= 0 -> {
                         // The format has the setup data already.
@@ -250,9 +251,14 @@ private class Movie(file: File, private val tracks: Int) : AutoCloseable {
     /** Throws if the file is not complete. */
     fun end() = muxer.stop()
 
-    override fun close() = try {
-        muxer.release()
-    } catch (_: IllegalStateException) {
-        // Android ends the file first, which fails for one that was broken off.
+    override fun close() {
+        // Android ends the file first, which fails for one that was broken off. Only the second
+        // call then lets go of it.
+        repeat(2) {
+            try {
+                return muxer.release()
+            } catch (_: IllegalStateException) {
+            }
+        }
     }
 }

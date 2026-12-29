@@ -6,6 +6,10 @@
             android:name="com.solodevabu.ni_media.ExportProvider"
             android:authorities="${applicationId}.ni_media.exports"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ni_media_exports" />
+        </provider>
     </application>
 </manifest>

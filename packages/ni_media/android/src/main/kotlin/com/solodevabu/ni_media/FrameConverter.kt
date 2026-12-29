@@ -43,16 +43,21 @@ internal class FrameConverter(
         // The last value has no gap behind it, and the buffer may end there.
         val line = ByteArray((columns - 1) * stride + 1)
         val buffer = plane.buffer.duplicate()
+        var drawn = -1
         for (row in 0 until rows) {
             val start = row * plane.rowStride
+            val from = row * step / scale * width
             if (stride > 1) {
                 // The other color can be in the gaps, and must stay.
                 buffer.position(start)
                 buffer.get(line)
             }
-            val from = row * step / scale * width
-            for (column in 0 until columns) {
-                line[column * stride] = values[from + column * step / scale]
+            // Without gaps, every row of the same art pixels is the same.
+            if (stride > 1 || from != drawn) {
+                for (column in 0 until columns) {
+                    line[column * stride] = values[from + column * step / scale]
+                }
+                drawn = from
             }
             buffer.position(start)
             buffer.put(line)

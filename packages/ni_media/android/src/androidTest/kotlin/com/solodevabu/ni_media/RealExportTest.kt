@@ -236,6 +236,32 @@ class RealExportTest {
     }
 
     @Test
+    fun aCancelOrTheEndOfFlutterWhileAVideoOpensLeavesNothing() {
+        for (end in listOf<suspend () -> Unit>({ exporter.cancelVideo() }, { exporter.detach() })) {
+            onMain {
+                val opening = CoroutineScope(Dispatchers.Main).async {
+                    exporter.beginVideo(format, emptyList())
+                }
+                yield()
+                end()
+                assertEquals(ExportProblem.CANCELLED, opening.await())
+                assertEquals(ExportProblem.CANCELLED, exporter.addFrame(frame()))
+            }
+            assertEquals(emptyList(), folder.list().orEmpty().toList())
+        }
+        assertTrue(makeVideo(frames = 2).length() > 0)
+    }
+
+    @Test
+    fun aFrameOfTheWrongSizeEndsTheVideo() {
+        onMain {
+            assertNull(exporter.beginVideo(format, emptyList()))
+            assertEquals(ExportProblem.FAILED, exporter.addFrame(byteArrayOf(1)))
+        }
+        assertEquals(emptyList(), folder.list().orEmpty().toList())
+    }
+
+    @Test
     fun aSoundThatIsGoneMakesNoVideo() {
         val cues = listOf(CueMessage("${context.cacheDir}/gone.wav", 0))
         assertEquals(ExportProblem.FAILED, onMain { exporter.beginVideo(format, cues) })
