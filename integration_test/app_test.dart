@@ -28,6 +28,11 @@ void main() {
 
   testWidgets('the app starts and saves to the phone', (tester) async {
     await app.main();
+    // A new phone gets the welcome first.
+    await waitFor(tester, find.text('Skip the tour'));
+    await tester.ensureVisible(find.text('Skip the tour'));
+    await tester.pump();
+    await tester.tap(find.text('Skip the tour'));
     await waitFor(tester, find.byType(HomeScreen));
 
     await tester.ensureVisible(find.text(settingsHomeAction.label));

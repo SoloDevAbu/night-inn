@@ -8,15 +8,16 @@ import 'package:night_inn/features/guests/guest_catalog.dart';
 /// Where the app's own files are read from. Tests replace it.
 final guestAssetsProvider = Provider<AssetBundle>((_) => rootBundle);
 
-/// Everyone who may visit the inn.
-final guestCatalogProvider = FutureProvider<GuestCatalog>(
-  (ref) async => GuestCatalog.parse(
-    await ref
-        .watch(guestAssetsProvider)
-        .loadString('assets/content/guests/guests.json'),
-  ),
-  retry: _never,
-);
+/// Everyone who may visit the inn, also those who only come to a festival.
+final guestCatalogProvider = FutureProvider<GuestCatalog>((ref) async {
+  final assets = ref.watch(guestAssetsProvider);
+  return GuestCatalog([
+    for (final folder in ['guests', 'events'])
+      ...GuestCatalog.parse(
+        await assets.loadString('assets/content/$folder/guests.json'),
+      ).profiles,
+  ]);
+}, retry: _never);
 
 /// Everyone the user has met.
 final StreamProvider<GuestBook> guestBookProvider =

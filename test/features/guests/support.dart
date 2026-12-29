@@ -6,9 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/guests/guests.dart';
 
-final testCatalog = GuestCatalog.parse(
-  File('assets/content/guests/guests.json').readAsStringSync(),
-);
+const _content = [
+  'assets/content/guests/guests.json',
+  'assets/content/events/guests.json',
+];
+
+/// Everyone, also those who only come to a festival.
+final testCatalog = GuestCatalog([
+  for (final path in _content)
+    ...GuestCatalog.parse(File(path).readAsStringSync()).profiles,
+]);
 
 /// The real guests with one simple picture for all of them, so that new art
 /// does not change these tests.
@@ -32,9 +39,7 @@ Future<TestGuestAssets> testGuestAssets() async {
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return TestGuestAssets({
-    'assets/content/guests/guests.json': File(
-      'assets/content/guests/guests.json',
-    ).readAsBytesSync(),
+    for (final path in _content) path: File(path).readAsBytesSync(),
     'assets/sprites/guests.png': png!.buffer.asUint8List(),
     'assets/sprites/guests.json': utf8.encode(
       jsonEncode({

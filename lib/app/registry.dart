@@ -21,13 +21,16 @@ import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/challenges/challenges.dart';
 import 'package:night_inn/features/decor_packs/decor_packs.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/home_widget/home_widget.dart';
 import 'package:night_inn/features/morning/morning.dart';
+import 'package:night_inn/features/onboarding/onboarding.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
+import 'package:night_inn/features/permissions/permissions.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/quests/quests.dart';
 import 'package:night_inn/features/recording/recording.dart';
@@ -37,6 +40,7 @@ import 'package:night_inn/features/shared_inn/shared_inn.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
 import 'package:night_inn/features/telemetry/telemetry.dart';
+import 'package:night_inn/features/title/title_screen.dart';
 import 'package:night_inn/features/transcripts/transcripts.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
@@ -62,6 +66,9 @@ final List<RouteBase> featureRoutes = [
   paywallRoute(plusPerks),
   packsRoute,
   shareRoute,
+  permissionsRoute,
+  onboardingRoute(const TitleScreen()),
+  eventsRoute(festivalParts),
   questsRoute,
 ];
 
@@ -74,6 +81,7 @@ final List<HomeAction> homeActions = [
   progressHomeAction,
   blockingHomeAction,
   guestsHomeAction,
+  eventsHomeAction,
   friendsHomeAction,
   challengesHomeAction,
   sharedInnHomeAction,
@@ -99,6 +107,7 @@ final List<SettingsItem> settingsItems = [
   packsItem,
   recordingItem,
   aiStoriesItem,
+  permissionsItem,
 ];
 
 /// What features tell about a night on the morning screen, in order.
@@ -111,6 +120,13 @@ final List<MorningPart> morningParts = [
   sleepTalkMorningPart,
   friendsMorningPart,
   shareMorningPart,
+];
+
+/// What features show about the festival that is on, in order.
+final List<FestivalPart> festivalParts = [
+  // One on each line.
+  guestsFestivalPart,
+  decorationsFestivalPart,
 ];
 
 /// What features add to the top of the decoration shop, in order.
@@ -131,6 +147,7 @@ final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   telemetryProvider, // First, to see the errors of the others.
   firstInnProvider,
+  onboardingGuideProvider,
   healthConsentProvider,
   nightSavingProvider,
   nightRecordingProvider,

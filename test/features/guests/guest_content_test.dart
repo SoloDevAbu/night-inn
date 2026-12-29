@@ -1,16 +1,14 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/guests/guests.dart';
 
+import 'support.dart';
+
 /// Checks what is written about the guests, not the code that shows it.
 void main() {
-  final catalog = GuestCatalog.parse(
-    File('assets/content/guests/guests.json').readAsStringSync(),
-  );
+  final catalog = testCatalog;
   final guests = catalog.guests.toList();
   final startingAreas = {null, AreaId.lobby, AreaId.bedrooms};
 
@@ -44,9 +42,14 @@ void main() {
     }, AreaId.values.toSet().difference(startingAreas));
   });
 
-  test('the book is in order of rarity', () {
-    final order = [for (final guest in guests) guest.rarity.index];
-    expect(order, [...order]..sort());
+  test('each content file is in order of rarity', () {
+    for (final seasonal in [false, true]) {
+      final order = [
+        for (final guest in guests)
+          if ((guest.eventId != null) == seasonal) guest.rarity.index,
+      ];
+      expect(order, [...order]..sort());
+    }
   });
 
   test('names, looks and stories are all different', () {

@@ -101,12 +101,28 @@ void main() {
       expect(catalog.inPack('other'), isEmpty);
     });
 
+    test('a piece of an event is not sold all year', () {
+      final catalog = parse([
+        lamp(),
+        lamp()
+          ..['id'] = 'moon'
+          ..['event'] = 'harvest',
+      ]);
+      expect([for (final item in catalog.forCoins) item.id], ['lamp']);
+      expect(
+        [for (final item in catalog.inEvent('harvest')) item.id],
+        ['moon'],
+      );
+      expect(catalog.inEvent('other'), isEmpty);
+    });
+
     test('names what is wrong', () {
       for (final (key, value) in <(String, Object?)>[
         ('id', null),
         ('price', 0),
         ('price', null),
         ('pack', 'spooky'),
+        ('event', 3),
         ('mount', 'ceiling'),
         ('columns', 11),
         ('rows', 6),
@@ -119,6 +135,15 @@ void main() {
           reason: '$key $value',
         );
       }
+      expect(
+        () => parse([
+          lamp()
+            ..remove('price')
+            ..['pack'] = 'spooky'
+            ..['event'] = 'harvest',
+        ]),
+        throwsFormatException,
+      );
       expect(() => parse([lamp(), lamp()]), throwsFormatException);
       expect(() => DecorationCatalog.parse('[]'), throwsFormatException);
     });

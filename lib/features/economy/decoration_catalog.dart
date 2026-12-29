@@ -68,10 +68,14 @@ final class DecorationCatalog {
         _ => (0, null),
       };
       final mount = Mount.values.asNameMap()[mountName];
+      final event = entry['event'];
       final areas = {
         for (final name in areaNames) ?AreaId.values.asNameMap()[name],
       };
       if ((price > 0 || packId != null) &&
+          event is String? &&
+          // A pack that is paid for is never out of season.
+          (event == null || packId == null) &&
           mount != null &&
           areas.isNotEmpty &&
           areas.length == areaNames.length &&
@@ -86,6 +90,7 @@ final class DecorationCatalog {
             price: price,
             areas: areas,
             packId: packId,
+            eventId: event,
           ),
           footprint: Footprint(columns: columns, rows: rows, mount: mount),
           look: look,
@@ -97,9 +102,14 @@ final class DecorationCatalog {
 
   final List<DecorationItem> items;
 
-  /// What the shop sells for coins.
-  Iterable<DecorationItem> get forCoins =>
-      items.where((item) => item.decoration.packId == null);
+  /// What the shop sells for coins all year.
+  Iterable<DecorationItem> get forCoins => items.where(
+    (item) => item.decoration.packId == null && item.decoration.eventId == null,
+  );
+
+  /// What the shop sells for coins during a seasonal event.
+  Iterable<DecorationItem> inEvent(String eventId) =>
+      items.where((item) => item.decoration.eventId == eventId);
 
   Iterable<DecorationItem> inPack(String packId) =>
       items.where((item) => item.decoration.packId == packId);

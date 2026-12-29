@@ -16,14 +16,17 @@ import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/streak/streak.dart';
+import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/block_screen_content.dart';
+import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/native/native.dart';
 
 import '../../data/support.dart';
 import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../domain/support.dart';
+import '../events/support.dart';
 import '../guests/support.dart';
 import 'support.dart';
 
@@ -379,6 +382,50 @@ void main() {
     await settler.settle();
     expect(container.read(nightSettlerProvider), Settling.fine);
     expect((await container.game()).payments, 1);
+  });
+
+  test('festival guests go by the evening of the night', () async {
+    final catalog = GuestCatalog([testCatalog['flurry']!]);
+    Future<List<String>> arrivals(LocalDate evening) async {
+      final night = finishedNight(
+        plan: plannedNight(evening.daysSince(LocalDate(2026, 6, 1))),
+      );
+      // Settled only after ten days, when the festival may have come or gone.
+      now = night.plan.wakeTime.add(const Duration(days: 10));
+      final container = await arrivalsContainer(
+        now: () => now,
+        nights: [night],
+        catalog: () => catalog,
+      );
+      await catchUp(container.startSettler());
+      return (await container.result(night))!.guestIds;
+    }
+
+    expect(await arrivals(LocalDate(2026, 12, 14)), isEmpty);
+    expect(await arrivals(LocalDate(2026, 12, 15)), ['flurry']);
+    // They arrive on the morning of 7 January.
+    expect(await arrivals(LocalDate(2027, 1, 6)), ['flurry']);
+    expect(await arrivals(LocalDate(2027, 1, 7)), isEmpty);
+  });
+
+  test('reads the calendar again if that failed', () async {
+    collectErrors();
+    var isBroken = true;
+    final night = finishedNight();
+    final container = await arrivalsContainer(
+      now: () => now,
+      nights: [night],
+      calendar: () =>
+          isBroken ? throw const FormatException('broken') : testCalendar,
+    );
+    final settler = container.startSettler();
+    await catchUp(settler);
+    expect(container.read(nightSettlerProvider), Settling.failed);
+    expect(await container.result(night), isNull);
+
+    isBroken = false;
+    await settler.settle();
+    expect(await container.result(night), isNotNull);
   });
 
   test('reads the guests again if that failed', () async {

@@ -7,6 +7,7 @@ import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
+import 'package:night_inn/features/permissions/permissions.dart';
 import 'package:night_inn/features/sleep/inn_scene.dart';
 import 'package:night_inn/features/sleep/night_keeper.dart';
 import 'package:night_inn/features/sleep/sleep_format.dart';
@@ -59,6 +60,8 @@ class TonightView extends ConsumerWidget {
       );
       if (!confirmed) return;
     }
+    // Nobody who only goes back to sleep wants to be asked anything.
+    if (_paused == null && context.mounted) await askBeforeNight(context, ref);
     await keeper.open();
   }
 
@@ -126,6 +129,7 @@ class TonightView extends ConsumerWidget {
               ),
               const PixelDivider(),
               const AlarmNotice(),
+              const PermissionsNotice(),
             ],
           ),
         ),
