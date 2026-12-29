@@ -79,6 +79,3 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 3E-1-5 | Buy with the test card that is approved after a few minutes, then close the window and wait | The app says that the payment is on its way, and Plus turns on by itself or when the app is opened again | Not run |
 | 3E-1-6 | Buy with the test card that always declines, and once more close Google's window without buying | The first shows a message, the second nothing. Nothing was bought | Not run |
 | 3E-1-7 | Needs the server too. With a running plan as a guest, sign in to an account that already exists | Plus is still on after signing in | Not run |
-| 3A-1 | Choose an app to block, open the inn, open that app, tap "Back to bed", wait a minute and open Night Inn | A notice names the monster and the room it is in. Going back to the home screen shows the monster there, and the room is scuffed | Not run |
-| 3A-2 | Open the inn, open the blocked app and tap "Emergency unlock" on the block screen right away. Wait a minute and open Night Inn | No monster came and nothing is damaged | Not run |
-| 3A-3 | After 3A-1, tap "I'm awake" in the morning, then "Go and repair" | The morning names the monster and what it wrecked, and the button opens Build and repair. Back on the home screen the monster runs off | Not run |

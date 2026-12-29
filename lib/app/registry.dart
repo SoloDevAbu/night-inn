@@ -15,7 +15,6 @@ import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
-import 'package:night_inn/features/attacks/attacks.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
@@ -82,7 +81,6 @@ final List<SettingsItem> settingsItems = [
 final List<MorningPart> morningParts = [
   // One on each line.
   arrivalsMorningPart,
-  attacksMorningPart,
 ];
 
 /// What Night Inn Plus adds, as the paywall lists it, in order.
@@ -106,7 +104,6 @@ final List<ProviderListenable<Object?>> startupProviders = [
   nightBlockingProvider,
   nightKeeperProvider,
   nightSettlerProvider,
-  monsterSenderProvider,
   accountKeeperProvider,
   storeKeeperProvider,
   coinPurseProvider,

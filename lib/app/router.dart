@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/registry.dart';
-import 'package:night_inn/features/attacks/attacks.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/features/title/title_screen.dart';
@@ -10,10 +9,7 @@ GoRouter createAppRouter() => GoRouter(
     GoRoute(
       path: '/',
       builder: (_, _) => HomeScreen(
-        scene: MonsterWatch(
-          builder: (layers) =>
-              InnHome(loading: const TitleScreen(), layers: layers),
-        ),
+        scene: const InnHome(loading: TitleScreen()),
         actions: homeActions,
       ),
       // Below home, so that going back always ends there.
