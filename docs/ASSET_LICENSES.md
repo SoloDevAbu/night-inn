@@ -17,6 +17,7 @@ merged.
 | Alarm screens and bell icon, `packages/ni_alarm/`, `lib/features/alarm/` | Drawn in code for this project | Original |
 | Guest names and stories, `assets/content/guests/` | Written for this project | Original |
 | Morning stories for when there is no connection, `assets/content/stories/` | Written for this project | Original |
+| Decoration pack names and stories, `assets/content/packs/` | Written for this project | Original |
 | Block screen picture, `assets/blocking/closed_inn.png` | Drawn in code for this project, in `test/features/blocking/closed_inn_test.dart` | Original |
 | Rain and fireplace loops, `assets/audio/ambient/` | Made from random numbers for this project by `tool/audio/make_ambient.dart` | Original |
 | Sleep sounds scene and icons, `lib/features/sounds/`, `packages/ni_sounds/android/src/main/res/` | Drawn in code for this project | Original |

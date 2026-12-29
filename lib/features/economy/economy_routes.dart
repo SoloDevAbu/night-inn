@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/inn.dart';
@@ -35,7 +36,8 @@ const buildHomeAction = HomeAction(
   location: buildLocation,
 );
 
-final buildRoute = GoRoute(
+/// [shopParts] are what other features add to the top of the shop.
+GoRoute buildRoute(List<WidgetBuilder> shopParts) => GoRoute(
   path: 'build',
   builder: (_, _) => const BuildScreen(),
   routes: [
@@ -46,7 +48,8 @@ final buildRoute = GoRoute(
       routes: [
         GoRoute(
           path: 'shop',
-          builder: (_, state) => ShopScreen(area: _area(state)),
+          builder: (_, state) =>
+              ShopScreen(area: _area(state), parts: shopParts),
         ),
       ],
     ),
