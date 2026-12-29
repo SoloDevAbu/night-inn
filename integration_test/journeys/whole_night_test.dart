@@ -70,7 +70,8 @@ void main() {
       ),
     );
     await journey.goTo(nightLocation);
-    await journey.see(find.text('Close the inn'));
+    // So close to the wake time, getting up ends the night without a question.
+    await journey.see(find.text("I'm awake"));
     await journey.until(
       'the phone listens',
       () => container.read(nightRecordingProvider) == RecordingStatus.recording,
