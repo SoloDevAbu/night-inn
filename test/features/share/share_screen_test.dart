@@ -14,8 +14,11 @@ import 'package:night_inn/data/recording/recording_repository.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/domain/event/seasonal_event.dart';
 import 'package:night_inn/domain/recording/sound_clip.dart';
+import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/features/attacks/attacks.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/features/native/native.dart';
@@ -90,11 +93,12 @@ void main() {
     }
   }
 
-  Future<void> start({bool isSettled = true}) async {
+  Future<void> start({bool isSettled = true, EventCalendar? calendar}) async {
     analytics = FakeTelemetryService<AnalyticsEvent>();
     container = await arrivalsContainer(
       now: morningOf,
       analytics: analytics,
+      calendar: calendar == null ? null : () => calendar,
       routes: [
         GoRoute(
           path: '/',
@@ -186,6 +190,30 @@ void main() {
     await start(isSettled: false);
     await show(tester);
     expect(find.textContaining('nothing to share'), findsOneWidget);
+  });
+
+  testWidgets('has the festival of the evening, even if it is over', (
+    tester,
+  ) async {
+    final evening = MonthDay(6, 1);
+    await start(
+      calendar: EventCalendar([
+        Festival(
+          event: SeasonalEvent(
+            id: 'long_night_fair',
+            name: 'Long Night Fair',
+            firstDay: evening,
+            lastDay: evening,
+          ),
+          story: '',
+        ),
+      ]),
+    );
+    await show(tester);
+    expect(night.plan.date, LocalDate(2026, 6, 1));
+    expect(morningOf().day, 2);
+    expect(shown(tester).eventId, 'long_night_fair');
+    expect(shown(tester).sharing(timeAsleep: false).eventId, 'long_night_fair');
   });
 
   testWidgets('leaves sleep talk out unless it is added', (tester) async {

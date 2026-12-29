@@ -18,6 +18,7 @@ final class WidgetMoment extends Value {
     required this.phase,
     required this.guestIds,
     required this.message,
+    this.eventId,
   });
 
   final DateTime from;
@@ -25,13 +26,17 @@ final class WidgetMoment extends Value {
   final List<String> guestIds;
   final String message;
 
+  /// The seasonal event that is on.
+  final String? eventId;
+
   bool _looksLike(WidgetMoment other) =>
       phase == other.phase &&
       message == other.message &&
+      eventId == other.eventId &&
       const ListEquality<String>().equals(guestIds, other.guestIds);
 
   @override
-  List<Object?> get props => [from, phase, guestIds, message];
+  List<Object?> get props => [from, phase, guestIds, message, eventId];
 }
 
 /// Plans the widget ahead, so that it stays right while the app is not running.
@@ -43,6 +48,7 @@ List<WidgetMoment> planWidget({
   required LocalTimeZone zone,
   required Inn inn,
   required List<String> Function(LocalDate date) guestsOn,
+  String? Function(LocalDate date)? eventOn,
   SleepSchedule? schedule,
   Night? openNight,
   PlannedNight? lastSettled,
@@ -68,7 +74,7 @@ List<WidgetMoment> planWidget({
   final starts = {
     // Yesterday's last phase can still be going.
     for (var day = -1; day <= days; day++) ...[
-      // The guests change with the date.
+      // The guests and the festivals change with the date.
       zone.instantOf(today.addDays(day), WallTime(0, 0)),
       for (final phase in DayPhase.values)
         zone.instantOf(today.addDays(day), WallTime(phase.startHour, 0)),
@@ -112,6 +118,7 @@ List<WidgetMoment> planWidget({
       phase: DayPhase.at(WallTime(local.hour, local.minute)),
       guestIds: guests,
       message: message ?? messageAt(at, guests.length),
+      eventId: eventOn?.call(date),
     );
   }
 

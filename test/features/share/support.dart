@@ -37,6 +37,7 @@ Reveal revealOf({
   List<MonsterAttack> attacks = const [],
   Duration? timeAsleep = const Duration(hours: 7, minutes: 45),
   RevealTalk? talk,
+  String? eventId,
 }) => Reveal(
   inn: inn ?? fullInn,
   grade: grade,
@@ -45,6 +46,7 @@ Reveal revealOf({
     for (final guest in testCatalog.guests.skip(3).take(4)) guest.id,
   ],
   attacks: attacks,
+  eventId: eventId,
   timeAsleep: timeAsleep,
   talk: talk,
 );

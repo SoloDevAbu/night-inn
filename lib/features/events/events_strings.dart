@@ -1,4 +1,5 @@
 import 'package:night_inn/domain/event/seasonal_event.dart';
+import 'package:night_inn/features/events/event_calendar.dart';
 
 /// What the festival screen says. The festivals themselves are in
 /// assets/content/events/events.json.
@@ -27,4 +28,8 @@ abstract final class EventsStrings {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
   static String day(MonthDay day) => '${day.day} ${_months[day.month - 1]}';
+
+  /// Tells screen reader users why the inn looks different.
+  static String dressedUp(Festival festival) =>
+      'It is dressed up for ${festival.name}.';
 }

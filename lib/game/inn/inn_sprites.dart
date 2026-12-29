@@ -13,6 +13,7 @@ class InnSprites {
     required this.guests,
     required this.staff,
     required this.furniture,
+    required this.festivals,
   });
 
   final PixelSpriteSheet rooms;
@@ -20,6 +21,7 @@ class InnSprites {
   final PixelSpriteSheet guests;
   final PixelSpriteSheet staff;
   final PixelSpriteSheet furniture;
+  final PixelSpriteSheet festivals;
 
   /// Whoever loads the sprites calls [dispose] when no scene uses them anymore.
   static Future<InnSprites> load({AssetBundle? bundle}) async {
@@ -40,6 +42,7 @@ class InnSprites {
         guests: await sheet('guests'),
         staff: await sheet('staff'),
         furniture: await sheet('furniture'),
+        festivals: await sheet('festivals'),
       );
     } on Object {
       for (final sheet in loaded) {
@@ -50,7 +53,14 @@ class InnSprites {
   }
 
   void dispose() {
-    for (final sheet in [rooms, exterior, guests, staff, furniture]) {
+    for (final sheet in [
+      rooms,
+      exterior,
+      guests,
+      staff,
+      furniture,
+      festivals,
+    ]) {
       sheet.dispose();
     }
   }

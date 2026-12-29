@@ -4,8 +4,8 @@ import 'package:flame/components.dart' show Component;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/data/providers.dart';
-import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/inn/guests_in_house.dart';
 import 'package:night_inn/features/inn/inn_providers.dart';
 import 'package:night_inn/features/inn/inn_strings.dart';
@@ -35,7 +35,6 @@ class _InnHomeState extends ConsumerState<InnHome> {
   late final AppLifecycleListener _lifecycle;
   Timer? _nextPhase;
   late DayPhase _phase;
-  late LocalDate _today;
 
   @override
   void initState() {
@@ -53,7 +52,6 @@ class _InnHomeState extends ConsumerState<InnHome> {
     final zone = ref.read(timeZoneProvider);
     final local = now.add(zone.offsetAt(now));
     final time = WallTime(local.hour, local.minute);
-    _today = zone.dateAt(now);
     _phase = DayPhase.at(time);
     _nextPhase?.cancel();
     _nextPhase = Timer(_phase.remainingAt(time), () => setState(_readClock));
@@ -79,20 +77,26 @@ class _InnHomeState extends ConsumerState<InnHome> {
     final guests = guestsInHouse(
       book: book,
       inn: inn,
-      today: _today,
+      today: ref.watch(todayProvider),
       hasArt: art.knows,
     );
+    // Without it the inn just looks as it always does.
+    final festival = ref.watch(currentFestivalProvider).value;
     return InnView(
       sprites: art,
       state: InnSceneState(
         inn: inn,
         decorations: decorations,
         guestIds: guests,
+        eventId: festival?.id,
       ),
       phase: _phase,
       layers: widget.layers,
       onRoomTap: widget.onRoomTap,
-      semanticLabel: InnStrings.describe(inn, _phase, guests.length),
+      semanticLabel: [
+        InnStrings.describe(inn, _phase, guests.length),
+        if (festival != null) EventsStrings.dressedUp(festival),
+      ].join(' '),
     );
   }
 }

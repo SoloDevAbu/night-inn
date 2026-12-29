@@ -10,6 +10,7 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/friends/fake_friends_server.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/home/home.dart';
@@ -26,6 +27,7 @@ import 'package:night_inn/game/inn/inn_view.dart';
 import '../../game/inn/support.dart';
 import '../../support/app_harness.dart';
 import '../economy/support.dart' show readCatalog;
+import '../events/support.dart';
 import '../friends/support.dart';
 import 'support.dart';
 
@@ -61,6 +63,7 @@ void main() {
     bool hasBackend = true,
     Size size = const Size(360, 780),
     double textScale = 1,
+    EventCalendar? calendar,
   }) async {
     final container = await friendsContainer(
       friends,
@@ -74,6 +77,9 @@ void main() {
         sharedInnWith(server),
         innSpritesProvider.overrideWith((_) => sprites),
         decorationCatalogProvider.overrideWith((_) => readCatalog()),
+        eventCalendarProvider.overrideWith(
+          (_) => calendar ?? EventCalendar([]),
+        ),
       ],
     );
     addTearDown(() async {
@@ -114,6 +120,16 @@ void main() {
   testWidgets('says so when there is no server', (tester) async {
     await open(tester, hasBackend: false);
     expect(find.text(FriendsStrings.noServer), findsOneWidget);
+  });
+
+  testWidgets('dresses the inn up for a festival', (tester) async {
+    server.inn = sharedInn();
+    await open(tester, calendar: testCalendar);
+    expect(scene(tester).eventId, 'long_night_fair');
+    expect(
+      find.bySemanticsLabel(RegExp('dressed up for Long Night Fair')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens an inn and asks a friend', (tester) async {

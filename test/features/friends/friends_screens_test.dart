@@ -10,6 +10,7 @@ import 'package:night_inn/domain/friends/gift.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/friends/fake_friends_server.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/friends/gift_dialog.dart';
@@ -17,12 +18,14 @@ import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
+import 'package:night_inn/game/inn/inn_view.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../domain/support.dart';
 import '../../game/inn/support.dart';
 import '../../support/app_harness.dart';
 import '../economy/support.dart' show readCatalog;
+import '../events/support.dart';
 import '../guests/support.dart';
 import 'support.dart';
 
@@ -79,6 +82,7 @@ void main() {
     Size size = const Size(360, 780),
     double textScale = 1,
     DecorationCatalog Function() decorations = readCatalog,
+    EventCalendar? calendar,
   }) async {
     final container = await friendsContainer(
       server,
@@ -95,6 +99,9 @@ void main() {
         guestSheetProvider.overrideWith((_) => guests),
         monsterSheetProvider.overrideWith((_) => monsters),
         decorationCatalogProvider.overrideWith((_) => decorations()),
+        eventCalendarProvider.overrideWith(
+          (_) => calendar ?? EventCalendar([]),
+        ),
       ],
     );
     // Before the test ends, because toasts and the keeper have timers running.
@@ -407,6 +414,16 @@ void main() {
         expect(find.text(FriendsStrings.send(kind)), findsOneWidget);
       }
       await expectImage('visit');
+    });
+
+    testWidgets('dresses it up for the festival that is on', (tester) async {
+      await open(tester, minasLocation, calendar: testCalendar);
+      expect(
+        find.bySemanticsLabel(RegExp('dressed up for Long Night Fair')),
+        findsOneWidget,
+      );
+      final scene = tester.widget<InnView>(find.byType(InnView)).state;
+      expect(scene.eventId, 'long_night_fair');
     });
 
     testWidgets('offers no repairs when nothing is broken', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/game/events/festival_layers.dart';
 import 'package:night_inn/game/inn/day_phase.dart';
 import 'package:night_inn/game/inn/inn_camera.dart';
 import 'package:night_inn/game/inn/inn_crowd.dart';
@@ -67,9 +68,13 @@ class InnGame extends FlameGame {
     camera.viewfinder.anchor = Anchor.topLeft;
     await world.addAll([
       SkyLayer(),
+      FestiveAirLayer(),
       ExteriorLayer(),
+      YardLayer(),
       RoomBackLayer(),
       LightLayer(),
+      GarlandLayer(),
+      FireflyLayer(),
       DecorationLayer(),
       SleeperLayer(),
       BedLayer(),
@@ -142,12 +147,20 @@ class InnGame extends FlameGame {
 /// The drawing order, from back to front. The gaps leave room for other scenes.
 abstract final class InnLayer {
   static const sky = 0;
+
+  /// Snow and such, behind the inn.
+  static const air = 5;
   static const exterior = 10;
+
+  /// What a festival puts beside the inn.
+  static const yard = 15;
   static const roomBack = 20;
 
   /// Behind furniture and guests, so that whatever stands in front of the fire
   /// covers it.
   static const light = 30;
+  static const garland = 35;
+  static const firefly = 37;
   static const decoration = 40;
   static const sleeper = 50;
   static const bed = 60;

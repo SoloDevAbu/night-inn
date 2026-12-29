@@ -137,6 +137,7 @@ class RevealStage {
     inn: reveal.inn,
     decorations: reveal.decorations,
     guestIds: shot.guestIds,
+    eventId: reveal.eventId,
   );
 
   static int _framesIn(Duration time) =>

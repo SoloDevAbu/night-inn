@@ -8,6 +8,7 @@ final class InnSceneState extends Value {
     required this.inn,
     Iterable<OwnedDecoration> decorations = const [],
     Iterable<String> guestIds = const [],
+    this.eventId,
   }) : decorations = List.unmodifiable(decorations),
        guestIds = List.unmodifiable(guestIds);
 
@@ -19,6 +20,10 @@ final class InnSceneState extends Value {
   /// Who is at the inn now. The first ones get the beds.
   final List<String> guestIds;
 
+  /// The seasonal event that the inn is dressed up for. The scene ignores one
+  /// that it has no art for.
+  final String? eventId;
+
   @override
-  List<Object?> get props => [inn, decorations, guestIds];
+  List<Object?> get props => [inn, decorations, guestIds, eventId];
 }

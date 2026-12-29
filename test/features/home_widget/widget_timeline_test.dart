@@ -48,6 +48,7 @@ void main() {
     Inn? inn,
     LocalTimeZone zone = _india,
     List<String> Function(LocalDate)? guestsOn,
+    String? Function(LocalDate)? eventOn,
   }) => planWidget(
     now: now,
     zone: zone,
@@ -56,6 +57,7 @@ void main() {
     openNight: openNight,
     lastSettled: lastSettled,
     guestsOn: guestsOn ?? (_) => ['a', 'b'],
+    eventOn: eventOn,
   );
 
   WidgetMoment momentAt(List<WidgetMoment> moments, DateTime time) =>
@@ -181,5 +183,16 @@ void main() {
         DateTime.utc(2026, 3, 29, 16),
       ]),
     );
+  });
+
+  test('festivals start and end at midnight, also days ahead', () {
+    final moments = plan(
+      at(16),
+      eventOn: (date) => date == today.addDays(3) ? 'fair' : null,
+    );
+    expect(momentAt(moments, at(23, 59, 2)).eventId, isNull);
+    expect(momentAt(moments, at(0, 0, 3)).eventId, 'fair');
+    expect(momentAt(moments, at(23, 59, 3)).eventId, 'fair');
+    expect(momentAt(moments, at(0, 0, 4)).eventId, isNull);
   });
 }

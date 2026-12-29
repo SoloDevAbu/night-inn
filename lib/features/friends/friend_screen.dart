@@ -8,6 +8,7 @@ import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/friends/gift.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/friends/friends_loader.dart';
 import 'package:night_inn/features/friends/friends_providers.dart';
 import 'package:night_inn/features/friends/friends_routes.dart';
@@ -103,6 +104,7 @@ class _Scene extends ConsumerWidget {
     if (art == null) return const SizedBox.shrink();
     final now = ref.watch(clockProvider)();
     final local = now.add(ref.watch(timeZoneProvider).offsetAt(now));
+    final festival = ref.watch(currentFestivalProvider).value;
     return InnView(
       sprites: art,
       state: InnSceneState(
@@ -110,11 +112,15 @@ class _Scene extends ConsumerWidget {
         decorations: visit.decorations,
         // A newer version of the app may have guests that this one lacks.
         guestIds: visit.guestIds.where(art.knows),
+        eventId: festival?.id,
       ),
-      // The user's own time of day, because the friend's could tell where they
-      // live.
+      // The user's own date and time of day, because the friend's could tell
+      // where they live.
       phase: DayPhase.at(WallTime(local.hour, local.minute)),
-      semanticLabel: FriendsStrings.look(visit),
+      semanticLabel: [
+        FriendsStrings.look(visit),
+        if (festival != null) EventsStrings.dressedUp(festival),
+      ].join(' '),
     );
   }
 }
