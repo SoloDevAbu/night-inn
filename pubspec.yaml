@@ -62,6 +62,7 @@ flutter:
     - assets/content/guests/
     - assets/content/items/
     - assets/content/packs/
+    - assets/content/quests/
     - assets/content/stories/
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
