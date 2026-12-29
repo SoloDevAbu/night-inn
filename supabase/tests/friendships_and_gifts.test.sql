@@ -107,7 +107,7 @@ select throws_ok(
 
 -- Receiving
 select pg_temp.sign_in('cat');
-select is_empty('select * from public.gifts', 'Other friends do not see the gift');
+select is_empty('select id from public.gifts', 'Other friends do not see the gift');
 select is_empty(
   'update public.gifts set opened_at = now() returning 1',
   'Other friends cannot open it'

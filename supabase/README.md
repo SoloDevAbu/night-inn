@@ -115,8 +115,14 @@ each kind per friend and day, and only once the last one was opened. The server
 does not know who owns what, so the app that opens a gift decides what it is
 worth.
 
+Whoever ends a friendship or blocks someone gets a new code, so that the other
+one cannot come back with the old one.
+
 `block_person()` ends the friendship, takes away unopened gifts and can report
-the person. Reports are for the owner of the app, who finds them in the Supabase
+the person. It works for people whom the user can see. Someone who ends the
+friendship first can therefore not be blocked or reported any more. That is a
+known limit: nothing of them is left to see, a new code keeps them out, and if
+they do come back, they can be blocked. Reports are for the owner of the app, who finds them in the Supabase
 dashboard, in the table `friend_reports` of the schema `private`. To take away a
 bad name, run this in the SQL editor:
 
@@ -129,7 +135,7 @@ The app can set the inn's name again. For someone who keeps doing that, delete
 the user under Authentication.
 
 Friends must not learn when somebody sleeps. That is why `inns.updated_at` cannot
-be read, and `gifts.opened_at` only holds the day. Keep it that way when you add
+be read, nor `gifts.sent_at`, and `gifts.opened_at` only holds the day. Keep it that way when you add
 something that friends can see.
 
 ## Signing in

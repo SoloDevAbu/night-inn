@@ -138,6 +138,12 @@ select throws_ok(
   'Only areas can be repaired'
 );
 
+select throws_ok(
+  'select sent_at from public.gifts', '42501',
+  'permission denied for table gifts',
+  'Nobody sees at what time a friend was awake to send something'
+);
+
 -- One waiting gift of a kind
 select pg_temp.sign_out();
 update public.gifts set sent_at = now() - interval '3 days';
@@ -181,6 +187,29 @@ select results_eq(
   'Unopened gifts go with the friendship'
 );
 
+select pg_temp.keep_code('ben');
+select pg_temp.sign_in('ann');
+select is(public.add_friend(pg_temp.code_of('ben')), 'added', 'Friends can make up');
+delete from public.friendships where pg_temp.id('ben') in (user_a, user_b);
+select pg_temp.sign_in('ben');
+select is(
+  (select code from public.friend_code()), pg_temp.code_of('ben'),
+  'Whoever was left keeps their code'
+);
+select is(
+  public.add_friend('0011AAAA'), 'unknown_code',
+  'But cannot come back with the code of the one who ended it'
+);
+select pg_temp.sign_out();
+insert into private.friend_codes values
+  (pg_temp.id('ann'), '0011AAAA', now() + interval '7 days');
+select throws_ok(
+  $$ insert into public.gifts (sender_id, recipient_id, kind, content_id)
+     values (pg_temp.id('ben'), pg_temp.id('ann'), 'prank', 'imp') $$, '42501',
+  'Not friends any more',
+  'A gift that was let through while the friendship ended is refused'
+);
+
 -- Blocking
 select pg_temp.sign_in('cat');
 insert into public.gifts (sender_id, recipient_id, kind, content_id)
@@ -212,7 +241,7 @@ select lives_ok(
   $$ select public.block_person(pg_temp.id('cat')) $$, 'Users can block a friend'
 );
 select is_empty('select * from public.friendships', 'That ends the friendship');
-select is_empty('select * from public.gifts where opened_at is null', 'And takes away what waits');
+select is_empty('select id from public.gifts where opened_at is null', 'And takes away what waits');
 select results_eq(
   'select blocked_id, blocked_name::text from public.friend_blocks',
   $$ values (pg_temp.id('cat'), 'Innkeeper') $$,
@@ -231,6 +260,12 @@ select is_empty(
 select pg_temp.sign_in('ann');
 select is(public.add_friend(pg_temp.code_of('cat')), 'blocked', 'The blocker has to unblock first');
 select isnt_empty('delete from public.friend_blocks returning 1', 'Which they can');
+select pg_temp.sign_in('cat');
+select is(
+  public.add_friend('0011AAAA'), 'unknown_code',
+  'Even then, the other one cannot come back with the old code'
+);
+select pg_temp.sign_in('ann');
 select is(public.add_friend(pg_temp.code_of('cat')), 'added', 'Then all is well again');
 
 -- Reporting
@@ -244,28 +279,50 @@ select pg_temp.sign_out();
 update public.profiles set display_name = 'Rude' where id = pg_temp.id('cat');
 insert into public.inns (owner_id, name, areas) values (pg_temp.id('cat'), 'Ruder', '[]');
 select pg_temp.sign_in('ann');
-select public.block_person(pg_temp.id('cat'), 'harassment');
-select pg_temp.sign_in('cat');
+select public.block_person(pg_temp.id('cat'));
+select pg_temp.keep_code('cat');
 update public.profiles set display_name = 'Nice' where id = pg_temp.id('cat');
+update public.inns set name = 'Nicer';
 select throws_ok(
   'select * from private.friend_reports', '42501',
   'permission denied for table friend_reports',
   'Nobody can read reports'
 );
 select pg_temp.sign_in('ann');
+select public.block_person(pg_temp.id('cat'), 'harassment');
+select public.block_person(pg_temp.id('cat'), 'name');
+select pg_temp.sign_out();
+prepare reports as
+  select reporter_id, reported_id, reason, reported_name::text, reported_inn_name::text
+  from private.friend_reports order by reported_name;
+select results_eq(
+  'reports',
+  $$ values (pg_temp.id('ann'), pg_temp.id('cat'), 'name', 'Rude', 'Ruder') $$,
+  'A report has the names from when the user blocked them, and each block one report'
+);
+-- All of this test happens at one moment, but blocks do not.
+update public.friend_blocks set created_at = now() - interval '1 day';
+update private.friend_reports set blocked_at = now() - interval '1 day';
+select pg_temp.sign_in('ann');
+delete from public.friend_blocks;
+select is(public.add_friend(pg_temp.code_of('cat')), 'added', 'They make up');
+select pg_temp.sign_in('cat');
+update public.profiles set display_name = 'Worse' where id = pg_temp.id('cat');
+select pg_temp.sign_in('ann');
 select public.block_person(pg_temp.id('cat'), 'name');
 select pg_temp.sign_out();
 select results_eq(
-  $$ select reporter_id, reported_id, reason, reported_name::text, reported_inn_name::text
-     from private.friend_reports $$,
-  $$ values (pg_temp.id('ann'), pg_temp.id('cat'), 'name', 'Rude', 'Ruder') $$,
-  'A report keeps the names as they were, once for each person'
+  'reports',
+  $$ values
+    (pg_temp.id('ann'), pg_temp.id('cat'), 'name', 'Rude', 'Ruder'),
+    (pg_temp.id('ann'), pg_temp.id('cat'), 'name', 'Worse', 'Nicer') $$,
+  'A later block has a report of its own, with the new names'
 );
 delete from auth.users where id = pg_temp.id('ann');
 select results_eq(
-  'select reporter_id, reported_id from private.friend_reports',
+  'select distinct reporter_id, reported_id from private.friend_reports',
   $$ values (null::uuid, pg_temp.id('cat')) $$,
-  'It outlives the account of whoever sent it'
+  'Reports outlive the account of whoever sent them'
 );
 delete from auth.users where id = pg_temp.id('cat');
 select is_empty('select * from private.friend_reports', 'But not the one it is about');

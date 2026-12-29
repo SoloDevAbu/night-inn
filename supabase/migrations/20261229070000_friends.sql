@@ -28,9 +28,10 @@ create policy "Only while signed in" on public.gifts
 create table public.friend_blocks (
   blocker_id uuid not null references public.profiles (id) on delete cascade,
   blocked_id uuid not null references public.profiles (id) on delete cascade,
-  -- A copy from the moment of blocking, because the two cannot see each other's
-  -- profile afterwards.
+  -- Copies from the moment of blocking, because the two cannot see each other
+  -- afterwards, and because a report has to show what the user saw.
   blocked_name private.display_name not null,
+  blocked_inn_name private.display_name,
   created_at timestamptz not null default now(),
   primary key (blocker_id, blocked_id),
   check (blocker_id <> blocked_id)
@@ -55,7 +56,8 @@ create policy "Users take a block back" on public.friend_blocks
   using (blocker_id = (select auth.uid()));
 
 -- For the owner of the app to look at. Names are the only text that one user
--- can show to another, so a report keeps them as they were.
+-- can show to another, so a report keeps them as they were when the user
+-- blocked the person. Each block can come with one report.
 create table private.friend_reports (
   id uuid primary key default gen_random_uuid(),
   reported_id uuid not null references public.profiles (id) on delete cascade,
@@ -63,8 +65,9 @@ create table private.friend_reports (
   reason text not null check (reason in ('name', 'harassment', 'other')),
   reported_name private.display_name not null,
   reported_inn_name private.display_name,
+  blocked_at timestamptz not null,
   created_at timestamptz not null default now(),
-  unique (reporter_id, reported_id)
+  unique (reporter_id, reported_id, blocked_at)
 );
 
 create index on private.friend_reports (reported_id);
@@ -174,6 +177,13 @@ begin
     return 'full';
   elsif private.count_friends(friend) >= max_friends then
     return 'friend_full';
+  elsif not exists (
+    select from private.friend_codes as known
+    where known.user_id = friend and known.code = typed
+  ) then
+    -- The friend ended an earlier friendship a moment ago, and their code with
+    -- it. The friendship is looked at first, so this cannot miss it.
+    return 'unknown_code';
   end if;
 
   insert into public.friendships (user_a, user_b)
@@ -203,21 +213,25 @@ begin
     raise insufficient_privilege using message = 'Not someone you know';
   end if;
 
-  insert into public.friend_blocks (blocker_id, blocked_id, blocked_name)
-  select me, id, display_name from public.profiles where id = person
+  insert into public.friend_blocks
+    (blocker_id, blocked_id, blocked_name, blocked_inn_name)
+  select me, id, display_name, inns.name
+  from public.profiles left join public.inns on owner_id = id
+  where id = person
   on conflict do nothing;
 
   delete from public.friendships
   where user_a = least(me, person) and user_b = greatest(me, person);
+  -- They may still have it, and must not come back with it after an unblock.
+  delete from private.friend_codes where user_id = me;
 
   if report_reason is not null then
     insert into private.friend_reports
-      (reporter_id, reported_id, reason, reported_name, reported_inn_name)
-    select me, id, report_reason, display_name, inns.name
-    from public.profiles left join public.inns on owner_id = id
-    where id = person
-    on conflict (reporter_id, reported_id) do update
-      set reason = excluded.reason, created_at = excluded.created_at;
+      (reporter_id, reported_id, reason, reported_name, reported_inn_name, blocked_at)
+    select me, person, report_reason, blocked_name, blocked_inn_name, created_at
+    from public.friend_blocks where blocker_id = me and blocked_id = person
+    on conflict (reporter_id, reported_id, blocked_at) do update
+      set reason = excluded.reason;
   end if;
 end;
 $$;
@@ -228,21 +242,46 @@ grant execute on function
   public.block_person(uuid, text)
   to authenticated;
 
--- What was not opened goes with the friendship. The recipient could not see
--- whom it is from any more, and may have good reasons not to want it.
-create function private.delete_unopened_gifts() returns trigger
+create function private.clean_up_friendship() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  -- What was not opened goes with the friendship. The recipient could not see
+  -- whom it is from any more, and may have good reasons not to want it.
   delete from public.gifts
   where opened_at is null
     and (sender_id, recipient_id) in ((old.user_a, old.user_b), (old.user_b, old.user_a));
+  -- Whoever ends it does not want the other one to come back alone, with the
+  -- code that they still have.
+  delete from private.friend_codes
+  where user_id = auth.uid() and user_id in (old.user_a, old.user_b);
   return null;
 end;
 $$;
 
-create trigger delete_unopened_gifts after delete on public.friendships
-  for each row execute function private.delete_unopened_gifts();
+create trigger clean_up_friendship after delete on public.friendships
+  for each row execute function private.clean_up_friendship();
+
+-- The policy for gifts looks at the friendship, but does not hold on to it. If
+-- it ends while a gift is on its way, one of the two waits for the other here:
+-- either the gift is refused, or ending the friendship takes it away.
+create function private.hold_friendship() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform from public.friendships
+  where user_a = least(new.sender_id, new.recipient_id)
+    and user_b = greatest(new.sender_id, new.recipient_id)
+  for key share;
+  if not found then
+    raise insufficient_privilege using message = 'Not friends any more';
+  end if;
+  return null;
+end;
+$$;
+
+create trigger hold_friendship after insert on public.gifts
+  for each row execute function private.hold_friendship();
 
 -- Help with repairs travels like a gift. Its content is the area to mend.
 alter table public.gifts
@@ -273,8 +312,8 @@ $$;
 create trigger forget_old_gifts after insert on public.gifts
   for each row execute function private.forget_old_gifts();
 
--- Many people open the app when they wake up. So the sender only learns the day
--- on which a gift was opened, and friends do not see when an inn last changed.
+-- Friends must not learn when somebody is awake. So they only see the days on
+-- which a gift was sent and opened, and not when an inn last changed.
 create or replace function private.stamp_opened_gift() returns trigger
 language plpgsql set search_path = ''
 as $$
@@ -286,6 +325,10 @@ begin
   return new;
 end;
 $$;
+
+revoke select on public.gifts from authenticated;
+grant select (id, sender_id, recipient_id, kind, content_id, sent_on, opened_at)
+  on public.gifts to authenticated;
 
 revoke select on public.inns from authenticated;
 grant select (owner_id, name, areas, decorations, guests) on public.inns to authenticated;
