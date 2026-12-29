@@ -234,13 +234,21 @@ class _ChoicesState extends ConsumerState<_Choices> {
               : choice.detail,
           leading: switch (choice.picture) {
             final picture? => SizedBox(
-              width: 96,
-              child: Center(child: picture(1)),
+              // So that the names line up, if there is room for that.
+              width: PixelMetrics.hasLargeText(context) ? null : 96,
+              child: Center(widthFactor: 1, child: picture(1)),
             ),
             null => null,
           },
-          trailing: choice.price == 0
+          trailing:
+              choice.price == 0
+                  // The names need its room more.
+                  &&
+                  !PixelMetrics.hasLargeText(context)
               ? const PixelIcon(PixelGlyph.right)
+              : null,
+          value: choice.price == 0
+              ? null
               : PixelText(
                   FriendsStrings.coins(choice.price),
                   color: missing > 0

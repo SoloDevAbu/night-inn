@@ -41,6 +41,7 @@ class _Waiting extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            container: true,
             liveRegion: true,
             child: const PixelText(ArrivalsStrings.failed),
           ),

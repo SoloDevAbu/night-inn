@@ -62,6 +62,7 @@ class EconomyLoader extends ConsumerWidget {
       padding: const EdgeInsets.all(PixelMetrics.gap),
       children: [
         Semantics(
+          container: true,
           liveRegion: true,
           child: const PixelText(EconomyStrings.failed),
         ),

@@ -58,6 +58,7 @@ class RoomPicture extends StatelessWidget {
         final pixels = constraints.maxWidth * ratio ~/ InnLayout.roomWidth;
         final unit = math.max(1, pixels) / ratio;
         return Semantics(
+          container: true,
           label: semanticLabel,
           image: true,
           child: Center(

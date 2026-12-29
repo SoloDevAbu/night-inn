@@ -25,6 +25,7 @@ class PixelProgressBar extends StatelessWidget {
     final unit = PixelMetrics.unitOf(context);
     final fraction = value.isNaN ? 0.0 : value.clamp(0.0, 1.0);
     return Semantics(
+      container: true,
       label: semanticLabel,
       // Rounded down, so it never says 100% before it is done.
       value: DesignStrings.percent((fraction * 100 + 1e-9).floor()),
