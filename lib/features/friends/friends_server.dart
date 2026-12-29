@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/domain/core/seeded_random.dart';
 import 'package:night_inn/domain/core/value.dart';
@@ -6,41 +5,10 @@ import 'package:night_inn/domain/friends/friend_rules.dart';
 import 'package:night_inn/domain/friends/gift.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/features/friends/codes.dart';
+import 'package:night_inn/features/friends/names.dart';
 
-/// A name that someone else chose, short enough for every screen. This app
-/// allows 24 characters, but the server takes 200 code points from any other
-/// program, and a name must never push the way to block someone off the screen.
-String _short(String name) {
-  const mostCharacters = 24;
-  // One character can be many code points that each take up space.
-  const mostCodePoints = 48;
-  final kept = StringBuffer();
-  var characters = 0;
-  var codePoints = 0;
-  for (final character in name.characters) {
-    characters++;
-    codePoints += character.runes.length;
-    if (characters > mostCharacters || codePoints > mostCodePoints) {
-      if (kept.isEmpty) {
-        kept.write(String.fromCharCodes(name.runes.take(mostCharacters)));
-      }
-      return '$kept…';
-    }
-    kept.write(character);
-  }
-  return name;
-}
-
-/// Whoever types in [code] becomes a friend.
-final class FriendCode extends Value {
-  const new({required this.code, required this.expiresAt});
-
-  final String code;
-  final DateTime expiresAt;
-
-  @override
-  List<Object?> get props => [code, expiresAt];
-}
+export 'package:night_inn/features/friends/codes.dart' show FriendCode;
 
 /// What came of typing in a code. The names are those of the server, in camel
 /// case.
@@ -61,8 +29,8 @@ final class Friend extends Value {
     required String name,
     String? innName,
     Iterable<GiftKind> sent = const [],
-  }) : name = _short(name),
-       innName = innName == null ? null : _short(innName),
+  }) : name = shortName(name),
+       innName = innName == null ? null : shortName(innName),
        sent = Set.unmodifiable(sent);
 
   final String id;
@@ -102,7 +70,7 @@ final class FriendInn extends Value {
         return FriendInn(
           inn: Inn(
             id: ownerId,
-            name: _short(name),
+            name: shortName(name),
             // Its guests walk around in their own way, the same on every visit.
             seed: SeededRandom.from(ownerId.codeUnits).nextInt(1 << 31),
             areas: rooms,
@@ -174,7 +142,7 @@ final class FriendInn extends Value {
 }
 
 final class BlockedPerson extends Value {
-  new({required this.id, required String name}) : name = _short(name);
+  new({required this.id, required String name}) : name = shortName(name);
 
   final String id;
 

@@ -1,22 +1,22 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/friends/gift.dart';
 import 'package:night_inn/features/account/account.dart';
+import 'package:night_inn/features/friends/codes.dart';
 import 'package:night_inn/features/friends/friends_loader.dart';
 import 'package:night_inn/features/friends/friends_providers.dart';
 import 'package:night_inn/features/friends/friends_routes.dart';
 import 'package:night_inn/features/friends/friends_server.dart';
 import 'package:night_inn/features/friends/friends_strings.dart';
 import 'package:night_inn/features/friends/gift_dialog.dart';
+import 'package:night_inn/features/friends/names.dart';
 
 /// Everyone the user is friends with, what they sent, and how to add more.
 class FriendsScreen extends StatelessWidget {
@@ -131,164 +131,49 @@ class _FriendList extends StatelessWidget {
   );
 }
 
-class _AddFriend extends ConsumerStatefulWidget {
+class _AddFriend extends ConsumerWidget {
   const new();
 
-  @override
-  ConsumerState<_AddFriend> createState() => _AddFriendState();
-}
-
-class _AddFriendState extends ConsumerState<_AddFriend> {
-  static const _length = 8;
-
-  final _controller = TextEditingController();
-  String? _error;
-  bool _isBusy = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _add() async {
+  Future<String?> _add(WidgetRef ref, String code) async {
     final server = ref.read(friendsServerProvider);
-    if (_isBusy || server == null) return;
-    final code = _controller.text.replaceAll(RegExp('[^0-9A-Za-z]'), '');
-    if (code.length != _length) {
-      return setState(() => _error = FriendsStrings.codeTooShort);
-    }
+    if (server == null) return FriendsStrings.noServer;
     // Read now, because the user may leave before the answer comes.
     final refresh = ref.read(friendsRefreshProvider.notifier);
     final telemetry = ref.read(telemetryProvider);
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    final reply = await server.addFriend(code);
-    if (reply case Done(value: AddResult.added)) {
-      telemetry.track(const AnalyticsEvent.friendAdded());
-      refresh.now();
+    switch (await server.addFriend(code)) {
+      case Done(value: AddResult.added):
+        telemetry.track(const AnalyticsEvent.friendAdded());
+        refresh.now();
+        return null;
+      case Done(:final value):
+        return FriendsStrings.result(value);
+      case Failed(:final problem):
+        return FriendsStrings.problem(problem);
     }
-    if (!mounted) return;
-    setState(() {
-      _isBusy = false;
-      _error = switch (reply) {
-        Done(value: AddResult.added) => null,
-        Done(:final value) => FriendsStrings.result(value),
-        Failed(:final problem) => FriendsStrings.problem(problem),
-      };
-    });
-    if (_error != null) return;
-    _controller.clear();
-    showPixelToast(context, FriendsStrings.result(AddResult.added));
   }
 
   @override
-  Widget build(BuildContext context) => PixelPanel(
+  Widget build(BuildContext context, WidgetRef ref) => CodeEntry(
     title: FriendsStrings.addTitle,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PixelTextField(
-          controller: _controller,
-          label: FriendsStrings.addField,
-          error: _error,
-          enabled: !_isBusy,
-          autocorrect: false,
-          textCapitalization: TextCapitalization.characters,
-          // Room for spaces and dashes.
-          inputFormatters: [LengthLimitingTextInputFormatter(16)],
-          onSubmitted: (_) => _add(),
-        ),
-        const SizedBox(height: PixelMetrics.gap),
-        PixelButton(
-          label: FriendsStrings.add,
-          onPressed: _isBusy ? null : _add,
-        ),
-      ],
-    ),
+    label: FriendsStrings.addField,
+    confirmLabel: FriendsStrings.add,
+    done: FriendsStrings.result(AddResult.added),
+    onSubmit: (code) => _add(ref, code),
   );
 }
 
-class _OwnCode extends ConsumerStatefulWidget {
+class _OwnCode extends ConsumerWidget {
   const new();
 
   @override
-  ConsumerState<_OwnCode> createState() => _OwnCodeState();
-}
-
-class _OwnCodeState extends ConsumerState<_OwnCode> {
-  bool _isBusy = false;
-
-  Future<void> _copy(String code) async {
-    await Clipboard.setData(ClipboardData(text: FriendsStrings.code(code)));
-    if (mounted) showPixelToast(context, FriendsStrings.copied);
-  }
-
-  Future<void> _renew() async {
-    final server = ref.read(friendsServerProvider);
-    final refresh = ref.read(friendsRefreshProvider.notifier);
-    final isSure = await showPixelConfirm(
-      context: context,
-      title: FriendsStrings.newCodeTitle,
-      message: FriendsStrings.newCodeDetail,
-      confirmLabel: FriendsStrings.newCode,
-    );
-    if (!isSure || server == null || !mounted) return;
-    setState(() => _isBusy = true);
-    final reply = await server.loadCode(renew: true);
-    refresh.now();
-    if (!mounted) return;
-    setState(() => _isBusy = false);
-    if (reply.problem case final problem?) {
-      showPixelToast(context, FriendsStrings.problem(problem));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => PixelPanel(
+  Widget build(BuildContext context, WidgetRef ref) => CodePanel(
     title: FriendsStrings.codeTitle,
-    child: ReplyView(
-      value: ref.watch(friendCodeProvider),
-      builder: (code) {
-        final left = code.expiresAt.difference(ref.watch(clockProvider)());
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              container: true,
-              label: FriendsStrings.spokenCode(code.code),
-              excludeSemantics: true,
-              child: PixelText(
-                FriendsStrings.code(code.code),
-                style: PixelTextStyle.display,
-                color: NightPalette.lamp,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            PixelText(
-              FriendsStrings.codeDays(left.inDays),
-              color: NightPalette.textMuted,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: PixelMetrics.gapSmall),
-            const PixelText(FriendsStrings.codeDetail),
-            const SizedBox(height: PixelMetrics.gap),
-            PixelButton(
-              label: FriendsStrings.copy,
-              onPressed: _isBusy ? null : () => _copy(code.code),
-            ),
-            const SizedBox(height: PixelMetrics.gapSmall),
-            PixelButton(
-              label: FriendsStrings.newCode,
-              kind: PixelButtonKind.secondary,
-              onPressed: _isBusy ? null : _renew,
-            ),
-          ],
-        );
-      },
-    ),
+    detail: FriendsStrings.codeDetail,
+    renewDetail: FriendsStrings.newCodeDetail,
+    value: ref.watch(friendCodeProvider),
+    onRenew: () async =>
+        await ref.read(friendsServerProvider)?.loadCode(renew: true) ??
+        const Failed(BackendProblem.signedOut),
   );
 }
 
@@ -300,7 +185,13 @@ class _You extends ConsumerWidget {
     final refresh = ref.read(friendsRefreshProvider.notifier);
     final newName = await showPixelDialog<String>(
       context: context,
-      builder: (_) => _NameDialog(name: name),
+      builder: (_) => NameDialog(
+        title: FriendsStrings.nameTitle,
+        detail: FriendsStrings.nameDetail,
+        label: FriendsStrings.yourName,
+        hint: FriendsStrings.nameHint,
+        name: name,
+      ),
     );
     if (newName == null || server == null) return;
     final reply = await server.rename(newName);
@@ -340,67 +231,6 @@ class _You extends ConsumerWidget {
           title: FriendsStrings.blockedTitle,
           trailing: const PixelIcon(PixelGlyph.right),
           onTap: () => context.push(blockedLocation),
-        ),
-      ],
-    ),
-  );
-}
-
-class _NameDialog extends StatefulWidget {
-  const new({required this.name});
-
-  final String name;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  static const _maxLength = 24;
-
-  late final _controller = TextEditingController(text: widget.name);
-  bool _isEmpty = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final name = _controller.text.trim();
-    if (name.isEmpty) return setState(() => _isEmpty = true);
-    Navigator.of(context).pop(name);
-  }
-
-  @override
-  Widget build(BuildContext context) => PixelDialog(
-    title: FriendsStrings.nameTitle,
-    actions: [
-      PixelButton(label: FriendsStrings.save, onPressed: _save),
-      PixelButton(
-        label: FriendsStrings.cancel,
-        kind: PixelButtonKind.secondary,
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-    ],
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PixelText(FriendsStrings.nameDetail),
-        const SizedBox(height: PixelMetrics.gap),
-        PixelTextField(
-          controller: _controller,
-          label: FriendsStrings.yourName,
-          hint: FriendsStrings.nameHint,
-          error: _isEmpty ? FriendsStrings.nameEmpty : null,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          inputFormatters: [LengthLimitingTextInputFormatter(_maxLength)],
-          onChanged: (_) {
-            if (_isEmpty) setState(() => _isEmpty = false);
-          },
-          onSubmitted: (_) => _save(),
         ),
       ],
     ),

@@ -63,7 +63,7 @@ at night and monsters wreck it. Android first, offline first.
 | 3B-1 Sleep talk to text | done | [#38](https://github.com/SoloDevAbu/night-inn/pull/38) |
 | 3B-2 Speech bubbles and morning story | done | [#43](https://github.com/SoloDevAbu/night-inn/pull/43) |
 | 3C-1 Friends, visits, gifts, pranks | done | [#33](https://github.com/SoloDevAbu/night-inn/pull/33), [#37](https://github.com/SoloDevAbu/night-inn/pull/37) |
-| 3C-2 Shared inn and group challenges | in progress | [#40](https://github.com/SoloDevAbu/night-inn/pull/40) |
+| 3C-2 Shared inn and group challenges | in progress | [#40](https://github.com/SoloDevAbu/night-inn/pull/40), [#44](https://github.com/SoloDevAbu/night-inn/pull/44) |
 | 3D-1 Home screen widget | done | [#34](https://github.com/SoloDevAbu/night-inn/pull/34) |
 | 3D-2 Morning reveal export | in progress | [#46](https://github.com/SoloDevAbu/night-inn/pull/46) |
 | 3E-1 Subscriptions and paywall | done | [#36](https://github.com/SoloDevAbu/night-inn/pull/36) |
