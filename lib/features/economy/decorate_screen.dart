@@ -3,23 +3,25 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/inn/placement_rules.dart';
+import 'package:night_inn/features/economy/build_site.dart';
 import 'package:night_inn/features/economy/decoration_catalog.dart';
 import 'package:night_inn/features/economy/economy_loader.dart';
-import 'package:night_inn/features/economy/economy_routes.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
+import 'package:night_inn/features/economy/inn_builder.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/game/inn/inn_layout.dart';
 
 /// Shows one room and lets the user move decorations around in it.
 class DecorateScreen extends StatelessWidget {
-  const new({required this.area, super.key});
+  const new({required this.site, required this.area, super.key});
+
+  final BuildSite site;
 
   /// The room to start in.
   final AreaId area;
@@ -28,6 +30,7 @@ class DecorateScreen extends StatelessWidget {
   Widget build(BuildContext context) => PixelScreen(
     title: EconomyStrings.decorateTitle,
     child: EconomyLoader(
+      site: site,
       builder: (_, data) => _Decorator(start: area, data: data),
     ),
   );
@@ -57,13 +60,20 @@ class _DecoratorState extends ConsumerState<_Decorator> {
       : AreaId.lobby;
   _Move? _move;
 
-  /// What was put down last. It stays there while the database answers.
+  /// What was put down last. It stays there until the inn has it.
   OwnedDecoration? _latest;
 
   /// Which tile of the moving piece the finger holds. Null when it holds none.
   (int, int)? _grip;
 
   EconomyData get _data => widget.data;
+
+  @override
+  void didUpdateWidget(_Decorator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // It is saved. From now on, someone else may move it.
+    if (_data.owned.contains(_latest)) _latest = null;
+  }
 
   List<OwnedDecoration> get _owned {
     final latest = _latest;
@@ -152,8 +162,12 @@ class _DecoratorState extends ConsumerState<_Decorator> {
     });
     final telemetry = ref.read(telemetryProvider);
     try {
-      await ref.read(decorationRepositoryProvider).save(piece);
-      if (piece.placement != null) {
+      final result = await _data.site.place(ref, piece);
+      if (result != BuildResult.done) {
+        if (!mounted) return;
+        setState(() => _latest = null);
+        explainBuildResult(context, result);
+      } else if (piece.placement != null) {
         telemetry.track(const AnalyticsEvent.decorationPlaced());
       }
     } on Object {
@@ -164,7 +178,9 @@ class _DecoratorState extends ConsumerState<_Decorator> {
   }
 
   Future<void> _shop() async {
-    final bought = await context.push<OwnedDecoration>(shopLocation(_area));
+    final bought = await context.push<OwnedDecoration>(
+      _data.site.shopLocation(_area),
+    );
     if (bought != null && mounted) _pick(bought);
   }
 

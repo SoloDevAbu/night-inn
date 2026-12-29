@@ -99,8 +99,9 @@ final class ChallengeSync {
     final count = min(7, int.parse(note) + _count(challenge, records));
     if (count <= known) return challenge;
     final reply = await _server.sendNights(group.id, challenge.week, count);
-    if (reply case Failed(problem: BackendProblem.refused, code: '42501')) {
-      // The week was over before the user joined, and that will not change.
+    if (reply case Failed(problem: BackendProblem.refused, code: '42501')
+        when challenge.week < week) {
+      // It was over before the user joined, and that will not change.
       await _writeNote(key, _refused);
     }
     return reply is Done ? challenge.withNights(me, count) : challenge;
