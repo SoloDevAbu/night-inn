@@ -60,10 +60,17 @@ abstract final class RecoveryStrings {
 
   static const newInn = 'Start a new inn';
   static const newInnTitle = 'Start a new inn?';
-  static const newInnMessage =
+  static String newInnMessage({required bool hasCopy}) =>
+      '$_newInnDeletes ${hasCopy ? '$_newInnCopy ' : ''}$_newInnOnline';
+  static const _newInnDeletes =
       'The damaged file with your inn, guests, coins and nights is deleted for '
-      'good. If you added an email, open Settings and then Account afterwards '
-      'to bring back the inn that is saved online.';
+      'good.';
+  static const _newInnCopy =
+      'The copy stays on this phone until your first night in the new inn, but '
+      'you can no longer go back to it.';
+  static const _newInnOnline =
+      'If you added an email, open Settings and then Account afterwards to '
+      'bring back the inn that is saved online.';
   static const newInnConfirm = 'Delete and start anew';
 
   static const newSettings = 'Start with new settings';

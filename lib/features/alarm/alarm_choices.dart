@@ -20,9 +20,16 @@ final NotifierProvider<SettingNotifier<String>, String> keptAlarmProvider =
     settingProvider(_keptAlarmKey, '');
 const _keptAlarmKey = 'alarm.kept_night';
 
+/// Stands for the night of whatever alarm is set, if the alarm did not say.
+const anyKeptNight = '*';
+
 /// Keeps the alarm of [nightId] while the database is replaced.
 Future<void> keepAlarmOf(SettingsStore store, String nightId) =>
     store.write(_keptAlarmKey, nightId);
+
+/// Like [keepAlarmOf], for an alarm that does not answer right now.
+Future<void> keepAnyAlarm(SettingsStore store) =>
+    keepAlarmOf(store, anyKeptNight);
 
 final NotifierProvider<SettingNotifier<bool>, bool> alarmVibrateProvider =
     settingProvider('alarm.vibrate', true);

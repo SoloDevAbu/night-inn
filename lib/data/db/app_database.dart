@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -91,15 +92,34 @@ class AppDatabase extends _$AppDatabase {
       // Overwrites deleted rows, so a deleted transcript is really gone.
       await customStatement('PRAGMA secure_delete = ON');
       await customStatement('PRAGMA journal_mode = WAL');
-      await emptyLog();
+      await _emptyLog();
     },
   );
 
   /// Empties the write-ahead log, which still holds what was just deleted.
   ///
   /// Also runs at every start, in case the app was killed before it could.
-  Future<void> emptyLog() =>
-      customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+  Future<void> emptyLog() async {
+    if (!await _emptyLog()) unawaited(_emptyLogLater());
+  }
+
+  /// Returns false if another connection is reading, such as the one that makes
+  /// the copy for repairs. SQLite does not call that an error.
+  Future<bool> _emptyLog() async {
+    final result = await customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+    return result.single.read<int>('busy') == 0;
+  }
+
+  Future<void> _emptyLogLater() async {
+    try {
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        if (await _emptyLog()) return;
+      }
+    } on Object {
+      // Closed in the meantime, which empties it, or else the next start does.
+    }
+  }
 
   /// Loads something from several [tables], now and after each change to them.
   Stream<T> watchTables<T>(

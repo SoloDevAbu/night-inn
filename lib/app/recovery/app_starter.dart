@@ -119,6 +119,9 @@ final class AppStarter {
   AppFolders? _folders;
   bool _isCounted = false;
 
+  /// Whether the user was told that the app keeps closing, and goes on anyway.
+  bool _isWarned = false;
+
   /// What went wrong last. Reported once the app runs, because only then does
   /// anyone know whether the user agreed to crash reports.
   (Object, StackTrace)? _failure;
@@ -144,7 +147,8 @@ final class AppStarter {
     final log = StartLog(folders.root);
     if (!_isCounted) {
       _isCounted = true;
-      if (log.begin() >= StartLog.tooMany) {
+      if (log.begin() >= StartLog.tooMany && !_isWarned) {
+        _isWarned = true;
         return await _stuck(
           StartProblem.keepsClosing,
           const AppKeptClosing(),
@@ -154,7 +158,9 @@ final class AppStarter {
     }
     final SettingsStore settings;
     try {
-      settings = await _openSettings();
+      settings = log.wantsNewSettings
+          ? await _makeNewSettings(folders)
+          : await _openSettings();
     } on Object catch (error, stack) {
       return await _stuck(StartProblem.settings, error, stack);
     }
@@ -162,7 +168,7 @@ final class AppStarter {
     try {
       final files = GameFiles(folders);
       if (files.isLost && !isNewInn ||
-          log.isSuspect && await files.isDamaged()) {
+          log.isSuspect && files.exists && await files.isDamaged()) {
         throw const DatabaseDamaged();
       }
       log.trust();
@@ -203,6 +209,7 @@ final class AppStarter {
   /// The app runs well, or the user left it.
   void holds() {
     if (_folders case final folders?) StartLog(folders.root).holds();
+    _isWarned = false;
   }
 
   bool _isChecking = false;
@@ -227,8 +234,11 @@ final class AppStarter {
   /// Looks closer if [error] says that the database is damaged. Half of the app
   /// would stay empty, without a word about why.
   void notice(Object error) {
-    if (_isChecking || onStuck == null || _folders == null) return;
+    final folders = _folders;
+    if (_isChecking || folders == null) return;
     if (_problemOf(error) != StartProblem.innDamaged) return;
+    // Nobody could show it yet. The next start looks instead.
+    if (onStuck == null) return StartLog(folders.root).suspect();
     _isChecking = true;
     unawaited(_checkDatabase(error, StackTrace.current));
   }
@@ -269,15 +279,11 @@ final class AppStarter {
       // All of this comes first. Without it the new inn would replace the
       // backup online, or silence the alarm of a night that it does not know.
       await AccountKeeper.doubtInn(settings);
-      final status = await alarm.statuses().first.timeout(_patience);
-      if (status.nightId case final nightId?
-          when status.phase != AlarmPhase.none) {
-        await keepAlarmOf(settings, nightId);
-      }
-      if (files.exists) {
-        await findClipsAgain(settings, await files.nightsWithClips());
-      }
+      await _keepAlarm(settings);
+      await findClipsAgain(settings, await files.nights());
       await replace(files);
+      // It was about the old one.
+      StartLog(_folders!.root).trust();
     } on Object catch (error, stack) {
       final problem = _problemOf(error);
       return await _stuck(
@@ -289,22 +295,54 @@ final class AppStarter {
     return await _start(isNewInn: isNew);
   }
 
+  Future<void> _keepAlarm(SettingsStore settings) async {
+    AlarmStatus status;
+    try {
+      status = await alarm.statuses().first.timeout(_patience);
+    } on Object catch (error) {
+      // No reason to keep anyone out of the app. It asks again before it
+      // touches the alarm.
+      debugPrint('The alarm did not answer: ${error.runtimeType}');
+      return await keepAnyAlarm(settings);
+    }
+    if (status.nightId case final nightId?
+        when status.phase != AlarmPhase.none) {
+      await keepAlarmOf(settings, nightId);
+    }
+  }
+
   /// Deletes the settings that cannot be read, then starts with new ones. The
   /// inn stays.
   Future<StartResult> startNewSettings() async {
-    final folders = _folders!;
     try {
-      SettingsFile(folders).delete();
-      final settings = await _openSettings();
-      await AccountKeeper.startSignedOut(settings);
-      if (folders.database.existsSync()) {
-        final nights = await GameFiles(folders).nightsWithClips();
-        await findClipsAgain(settings, nights);
-      }
-    } on Object catch (error, stack) {
-      return await _stuck(StartProblem.settings, error, stack);
+      // Noted first. If the app is killed on the way, empty settings would look
+      // like a first start, which makes an account and uploads the inn.
+      StartLog(_folders!.root).wantNewSettings();
+    } on FileSystemException catch (error, stack) {
+      final problem = _problemOf(error);
+      return await _stuck(
+        problem == StartProblem.storageFull ? problem : StartProblem.settings,
+        error,
+        stack,
+      );
     }
     return await start();
+  }
+
+  /// Can be done again at the next start, as often as it takes.
+  Future<SettingsStore> _makeNewSettings(AppFolders folders) async {
+    SettingsStore settings;
+    try {
+      // Fine already if only the rest was cut short.
+      settings = await _openSettings();
+    } on Object {
+      SettingsFile(folders).delete();
+      settings = await _openSettings();
+    }
+    await AccountKeeper.startSignedOut(settings);
+    await findClipsAgain(settings, await GameFiles(folders).nights());
+    StartLog(folders.root).hasNewSettings();
+    return settings;
   }
 
   Future<Stuck> _stuck(
@@ -312,6 +350,11 @@ final class AppStarter {
     Object error,
     StackTrace stack,
   ) async {
+    // Known trouble is not a crash.
+    if (_isCounted && problem != StartProblem.keepsClosing) {
+      _isCounted = false;
+      StartLog(_folders!.root).stopped();
+    }
     // The first one, not what a repair ran into later.
     _failure ??= (error, stack);
     // Without its message, which can hold anything.

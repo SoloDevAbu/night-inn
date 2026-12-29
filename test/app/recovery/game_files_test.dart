@@ -12,6 +12,7 @@ import 'package:night_inn/data/game/game_repository.dart';
 import 'package:night_inn/data/inn/inn_repository.dart';
 import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/recording/recording_repository.dart';
 import 'package:night_inn/data/sync/outbox_repository.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -24,7 +25,7 @@ void main() {
   File copyOf(TestPhone phone) =>
       File('${phone.folder.path}/night_inn.copy.sqlite');
 
-  test('a copy has the whole inn, but no transcript and no outbox', () async {
+  test('a copy has the whole inn, but no recordings and no outbox', () async {
     final phone = TestPhone();
     await phone.live();
     await phone.withDatabase((db) async {
@@ -41,7 +42,8 @@ void main() {
     addTearDown(copy.close);
     expect(copy.select('SELECT name FROM inns').single['name'], 'Bat Towers');
     expect(copy.select('SELECT id FROM nights'), hasLength(1));
-    expect(copy.select('SELECT id FROM sound_clips'), hasLength(1));
+    expect(copy.select('SELECT id FROM sound_clips'), isEmpty);
+    expect(bytes, isNot(contains('clip.wav')));
     expect(copy.select('SELECT id FROM outbox_entries'), isEmpty);
     // Nothing half done stays behind.
     expect(File('${copyOf(phone).path}.new').existsSync(), isFalse);
@@ -61,6 +63,28 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
       other.execute('COMMIT');
       await write;
+    });
+  });
+
+  test('deleted words go as soon as nothing reads any more', () async {
+    final phone = TestPhone();
+    await phone.live();
+    await phone.withDatabase((db) async {
+      final clips = RecordingRepository(db, phone.folders.recordings);
+      await clips.saveTranscript('clip', 'zebra words');
+      final other = sqlite3.open(phone.folders.database.path)
+        ..execute('BEGIN')
+        ..select('SELECT * FROM inns');
+      await clips.deleteAll();
+      expect(phone.filesWith('zebra words'), isNotEmpty);
+      other
+        ..execute('COMMIT')
+        ..close();
+      for (var i = 0; i < 100; i++) {
+        if (phone.filesWith('zebra words').isEmpty) return;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      fail('The words are still there');
     });
   });
 

@@ -43,6 +43,16 @@ final alarmKeeperProvider = FutureProvider<AlarmScheduling?>((ref) async {
   // After each wait, a newer run may have taken over with newer choices.
   if (!ref.mounted) return null;
 
+  if (keptNight == anyKeptNight) {
+    // Watched, to try again if it still does not answer.
+    final status = await ref.watch(alarmStatusProvider.future);
+    if (!ref.mounted) return null;
+    // Runs again with the answer. Until then the alarm stays as it is.
+    await ref
+        .read(keptAlarmProvider.notifier)
+        .set(status.phase == AlarmPhase.none ? '' : status.nightId ?? '');
+    return null;
+  }
   if (night == null && isOn && keptNight.isNotEmpty) {
     final status = await ref.read(alarmStatusProvider.future);
     if (!ref.mounted) return null;

@@ -172,7 +172,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
           RecoveryStrings.newInn,
           () => _ask(
             title: RecoveryStrings.newInnTitle,
-            message: RecoveryStrings.newInnMessage,
+            message: RecoveryStrings.newInnMessage(hasCopy: copyMadeAt != null),
             confirm: RecoveryStrings.newInnConfirm,
             start: _starter.startNewInn,
           ),

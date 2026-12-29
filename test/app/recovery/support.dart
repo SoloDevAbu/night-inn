@@ -3,11 +3,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ni_alarm/ni_alarm.dart';
 import 'package:ni_alarm/ni_alarm_fake.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:ni_blocking/ni_blocking_fake.dart';
 import 'package:ni_health/ni_health_fake.dart';
 import 'package:ni_media/ni_media_fake.dart';
+import 'package:ni_night/ni_night.dart' as native;
+import 'package:ni_night/ni_night.dart' hide SoundKind;
 import 'package:ni_night/ni_night_fake.dart';
 import 'package:ni_sounds/ni_sounds_fake.dart';
 import 'package:ni_speech/ni_speech_fake.dart';
@@ -80,7 +83,6 @@ final class TestPhone {
     clockProvider.overrideWithValue(() => now),
     ambientPlayerProvider.overrideWithValue(FakeAmbientPlayer(now: () => now)),
     effectPlayerProvider.overrideWithValue(FakeEffectPlayer()),
-    gentleAlarmProvider.overrideWithValue(alarm),
     innWidgetProvider.overrideWithValue(FakeInnWidget(now: () => now)),
     nightRecorderProvider.overrideWithValue(recorder),
     revealExporterProvider.overrideWithValue(FakeRevealExporter()),
@@ -93,6 +95,7 @@ final class TestPhone {
     AppDatabase Function(File file)? openDatabase,
     List<Override> overrides = const [],
     AppBlocker? blocker,
+    GentleAlarm? alarm,
   }) => AppStarter(
     findFolders: () async => folders,
     openSettings: openSettings ?? SettingsStore.open,
@@ -100,6 +103,7 @@ final class TestPhone {
     overrides: [
       ...plugins,
       appBlockerProvider.overrideWithValue(blocker ?? this.blocker),
+      gentleAlarmProvider.overrideWithValue(alarm ?? this.alarm),
       ...overrides,
     ],
   );
@@ -138,6 +142,25 @@ final class TestPhone {
       ),
     );
   });
+
+  /// The recorder catches a sound in the open night, which the app has not
+  /// brought into the database yet.
+  Future<void> hearSomething() async {
+    recorder
+      ..permission = MicrophonePermission.granted
+      ..clipFolder = folders.recordings.path;
+    await recorder.start(
+      RecordingPlan(
+        nightId: 'night-1',
+        until: wakeTime,
+        maxClipBytes: 1000,
+        notice: RecordingNotice(title: '', message: '', actionLabel: ''),
+      ),
+    );
+    final sound = recorder.hear(native.SoundKind.speech)!;
+    File(sound.clipPath!).writeAsBytesSync(List.filled(32044, 0));
+    await recorder.stop();
+  }
 
   static const secret = 'the purple giraffe owes me money';
 

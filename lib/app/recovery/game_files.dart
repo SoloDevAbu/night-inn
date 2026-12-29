@@ -21,8 +21,8 @@ final class GameFiles {
 
   final File _main;
 
-  /// How the inn was on some earlier day. Holds no transcripts, or deleting
-  /// one would leave it in here.
+  /// How the inn was on some earlier day. Holds nothing about the recordings,
+  /// or deleting them would leave that in here. The recorder still knows them.
   final File _copy;
 
   File get _next => File('${_copy.path}.new');
@@ -47,6 +47,7 @@ final class GameFiles {
       // Not read-only, because the write-ahead log needs a file next to it.
       final db = sqlite3.open(path, mode: OpenMode.readWrite);
       try {
+        AppDatabase.waitForOthers(db);
         return !_isSound(db);
       } finally {
         db.close();
@@ -80,7 +81,7 @@ final class GameFiles {
         copy
           // Android has no folder for temporary files that SQLite can find.
           ..execute('PRAGMA temp_store = MEMORY')
-          ..execute('UPDATE sound_clips SET transcript = NULL')
+          ..execute('DELETE FROM sound_clips')
           // The server may have these already by the time they come back.
           ..execute('DELETE FROM outbox_entries');
         _deleteIfThere(next);
@@ -120,37 +121,41 @@ final class GameFiles {
     _deleteIfThere(_main.path);
   }
 
-  /// The nights that may have recordings, as far as the database can still be
-  /// read. Empty if it cannot.
-  Future<List<String>> nightsWithClips() {
-    final path = _main.path;
-    return Isolate.run(() {
-      final nights = <String>{};
+  /// Every night that the database or its copy knows, as far as they can still
+  /// be read. The recorder is asked for the clips of each.
+  Future<Set<String>> nights() async => {
+    for (final file in [_main, _copy])
+      if (file.existsSync()) ...await _nightsIn(file.path),
+  };
+
+  static Future<Set<String>> _nightsIn(String path) => Isolate.run(() {
+    final nights = <String>{};
+    try {
+      final db = sqlite3.open(path, mode: OpenMode.readWrite);
       try {
-        final db = sqlite3.open(path, mode: OpenMode.readWrite);
-        try {
-          // One by one, because one of the tables may be fine.
-          for (final query in const [
-            'SELECT DISTINCT night_id FROM sound_clips',
-            'SELECT id FROM nights ORDER BY wake_time DESC LIMIT 7',
-          ]) {
-            try {
-              for (final row in db.select(query)) {
-                nights.add(row.values.first! as String);
-              }
-            } on SqliteException {
-              // Damaged there. The other one is still worth a try.
+        AppDatabase.waitForOthers(db);
+        // One by one, because one of the tables may be fine. A clip can belong
+        // to a night that was discarded.
+        for (final query in const [
+          'SELECT DISTINCT night_id FROM sound_clips',
+          'SELECT id FROM nights',
+        ]) {
+          try {
+            for (final row in db.select(query)) {
+              nights.add(row.values.first! as String);
             }
+          } on SqliteException {
+            // Damaged there. The other one is still worth a try.
           }
-        } finally {
-          db.close();
         }
-      } on SqliteException {
-        // Not even a database any more.
+      } finally {
+        db.close();
       }
-      return nights.toList();
-    });
-  }
+    } on SqliteException {
+      // Not even a database any more.
+    }
+    return nights;
+  });
 
   /// What belongs to the old database would spoil a new one.
   void _deleteLogs() {

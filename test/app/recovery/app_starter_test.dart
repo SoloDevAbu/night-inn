@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_alarm/ni_alarm.dart';
+import 'package:ni_alarm/ni_alarm_fake.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:ni_blocking/ni_blocking_fake.dart';
 import 'package:ni_night/ni_night.dart';
@@ -46,6 +47,18 @@ final class _Reports implements TelemetryService<CrashReport> {
 
   @override
   Future<void> stop() async {}
+}
+
+/// Does not say how it is while [isSilent].
+final class _SilentAlarm extends FakeGentleAlarm {
+  new({required super.now});
+
+  bool isSilent = true;
+
+  @override
+  Stream<AlarmStatus> statuses() => isSilent
+      ? Stream.error(PlatformException(code: 'silent'))
+      : super.statuses();
 }
 
 void main() {
@@ -100,14 +113,14 @@ void main() {
     expect(await phone.blocker.activePlan(), isNotNull);
   }
 
-  Future<void> setAlarm(TestPhone phone, {String nightId = 'night-1'}) =>
-      phone.alarm.schedule(
-        AlarmPlan(
-          nightId: nightId,
-          wakeAt: WallTime(2026, 12, 29, 6, 0),
-          text: AlarmText(title: '', stopLabel: '', snoozeLabel: ''),
-        ),
-      );
+  AlarmPlan planFor(String nightId) => AlarmPlan(
+    nightId: nightId,
+    wakeAt: WallTime(2026, 12, 29, 6, 0),
+    text: AlarmText(title: '', stopLabel: '', snoozeLabel: ''),
+  );
+
+  Future<void> setAlarm(TestPhone phone) =>
+      phone.alarm.schedule(planFor('night-1'));
 
   test('a phone without an inn just starts', () async {
     final phone = TestPhone();
@@ -166,6 +179,20 @@ void main() {
     });
   });
 
+  test('new settings are finished by the next start after a kill', () async {
+    final phone = TestPhone();
+    await phone.live();
+    // As if the app was killed right after it had deleted them.
+    StartLog(phone.folder).wantNewSettings();
+    TestPhone.setPreferences({});
+
+    final starter = phone.newStarter();
+    await running(starter, starter.start());
+
+    expect(await phone.setting('account.signed_out'), true);
+    expect(StartLog(phone.folder).wantsNewSettings, isFalse);
+  });
+
   group('a damaged inn', () {
     test(
       'opens the apps and stops recording, and nothing is deleted',
@@ -206,6 +233,7 @@ void main() {
         preferences: {'sync.owner': 'me', 'sync.queued.inn': 'x'},
       );
       await phone.live();
+      await phone.hearSomething();
       await GameFiles(phone.folders).copy();
       phone.damage();
       final starter = phone.newStarter();
@@ -217,7 +245,9 @@ void main() {
       final wallet = app.container.read(walletRepositoryProvider);
       expect((await wallet.load()).coins, 90);
       final clips = app.container.read(recordingRepositoryProvider);
+      await eventually(() async => (await clips.loadAll()).isNotEmpty);
       final clip = (await clips.loadAll()).single;
+      expect(clip.nightId, 'night-1');
       expect(clip.transcript, isNot(TestPhone.secret));
       // Or the older inn would replace the backup without a question.
       expect(await phone.setting('sync.owner'), '');
@@ -284,9 +314,10 @@ void main() {
     test('looks for the clips again as far as it can be read', () async {
       final phone = TestPhone();
       await phone.live();
-      expect(await GameFiles(phone.folders).nightsWithClips(), ['night-1']);
+      final files = GameFiles(phone.folders);
+      expect(await files.nights(), {'night-1'});
       phone.folders.database.writeAsStringSync('no database');
-      expect(await GameFiles(phone.folders).nightsWithClips(), isEmpty);
+      expect(await files.nights(), isEmpty);
     });
 
     test('is found by the next start after a hint', () async {
@@ -296,6 +327,61 @@ void main() {
       final starter = phone.newStarter();
       await running(starter, starter.start());
       expect(StartLog(phone.folder).isSuspect, isFalse);
+    });
+
+    test('makes way for a new one after a hint too', () async {
+      final phone = TestPhone();
+      await phone.live();
+      phone.damage();
+      StartLog(phone.folder).suspect();
+      final starter = phone.newStarter();
+      await stuck(starter.start());
+      await running(starter, starter.startNewInn());
+      expect(StartLog(phone.folder).isSuspect, isFalse);
+    });
+
+    test('that is gone after a hint is no dead end', () async {
+      final phone = TestPhone();
+      StartLog(phone.folder).suspect();
+      final starter = phone.newStarter();
+      await running(starter, starter.start());
+    });
+
+    test('is looked for later if nobody can show it yet', () async {
+      final phone = TestPhone();
+      await phone.live();
+      final starter = phone.newStarter();
+      await running(starter, starter.start());
+      expect(StartLog(phone.folder).isSuspect, isFalse);
+      starter.notice(const DatabaseDamaged());
+      expect(StartLog(phone.folder).isSuspect, isTrue);
+    });
+
+    test('can be replaced while the alarm does not answer', () async {
+      final phone = TestPhone();
+      await phone.live();
+      final alarm = _SilentAlarm(now: () => phone.now);
+      await alarm.schedule(planFor('night-1'));
+      phone.damage();
+      final starter = phone.newStarter(alarm: alarm);
+      await stuck(starter.start());
+
+      final app = await running(starter, starter.startNewInn());
+      expect(await phone.setting('alarm.kept_night'), '*');
+
+      // It answers again, and the app finds out whose alarm it keeps.
+      alarm.isSilent = false;
+      app.container.invalidate(alarmStatusProvider);
+      await eventually(
+        () async => await phone.setting('alarm.kept_night') == 'night-1',
+      );
+      expect(
+        await app.container.read(alarmKeeperProvider.future),
+        AlarmScheduling.scheduled,
+      );
+      final status = await alarm.statuses().first;
+      expect(status.phase, AlarmPhase.scheduled);
+      expect(status.nightId, 'night-1');
     });
 
     test('is found while the app runs', () async {
@@ -404,6 +490,26 @@ void main() {
       starter.holds();
       final next = phone.newStarter();
       await running(next, next.start());
+    });
+
+    test('is not the same as known trouble', () async {
+      final phone = TestPhone();
+      Future<Stuck> visit() => stuck(
+        phone
+            .newStarter(
+              openDatabase: (_) =>
+                  throw const FileSystemException('', '', OSError('', 28)),
+            )
+            .start(),
+      );
+      await crash(phone);
+      await crash(phone);
+      for (var i = 0; i < StartLog.tooMany * 2; i++) {
+        expect((await visit()).problem, StartProblem.storageFull);
+      }
+      // What broke off before still counts.
+      await crash(phone);
+      expect((await visit()).problem, StartProblem.keepsClosing);
     });
 
     test('is forgotten once a start holds', () async {
