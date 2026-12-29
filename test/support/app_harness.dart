@@ -45,7 +45,8 @@ import 'accessibility.dart';
 /// Pass [routes] to show only the screens under test. Take images that way, or
 /// they change whenever another feature adds something to the app.
 ///
-/// Pass the [database] of an earlier container to restart the app.
+/// Pass the [database] of an earlier container to restart the app. Ids count up
+/// from `id-1`, unless [newId] makes others.
 Future<ProviderContainer> createTestContainer({
   DateTime Function()? now,
   Map<String, Object> preferences = const {},
@@ -55,6 +56,7 @@ Future<ProviderContainer> createTestContainer({
   AppDatabase? database,
   // Waiting would leave a timer behind.
   WidgetPace widgetPace = (start: Duration.zero, picture: Duration.zero),
+  String Function()? newId,
 }) async {
   final clock = now ?? () => DateTime.utc(2026, 12, 28, 16);
   SharedPreferencesAsyncPlatform.instance =
@@ -87,7 +89,7 @@ Future<ProviderContainer> createTestContainer({
       settingsStoreProvider.overrideWithValue(settings),
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue(clock),
-      newIdProvider.overrideWithValue(() => 'id-${++ids}'),
+      newIdProvider.overrideWithValue(newId ?? () => 'id-${++ids}'),
       newSeedProvider.overrideWithValue(() => 7),
       ambientPlayerProvider.overrideWithValue(FakeAmbientPlayer(now: clock)),
       appBlockerProvider.overrideWithValue(FakeAppBlocker(now: clock)),

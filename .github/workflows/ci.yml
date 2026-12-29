@@ -133,11 +133,18 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
 
   emulator:
-    name: Emulator tests
+    name: Emulator tests (${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      # The other part may show why.
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    env:
+      SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
