@@ -118,10 +118,14 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
   Future<void> _rest(Duration time) async {
     if (_isHidden || time <= Duration.zero) return;
     final done = Completer<void>();
-    final timer = Timer(time, done.complete);
-    _endRest = () {
+    // Android can hide the app just as the timer runs out. Then both end the
+    // rest, before the line below that cancels the timer gets its turn.
+    void end() {
       if (!done.isCompleted) done.complete();
-    };
+    }
+
+    final timer = Timer(time, end);
+    _endRest = end;
     await done.future;
     timer.cancel();
     _endRest = null;

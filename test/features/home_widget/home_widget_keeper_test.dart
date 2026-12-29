@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -260,6 +261,32 @@ void main() {
       await settle(tester);
     }
     expect(phone.updates, 3);
+  });
+
+  testWidgets('can be hidden just as a wait runs out', (tester) async {
+    const long = Duration(minutes: 1);
+    void Function()? runOut;
+    await runZoned(
+      () => start(tester, pace: (start: long, picture: long)),
+      zoneSpecification: ZoneSpecification(
+        createTimer: (_, parent, zone, time, callback) {
+          if (time == long) runOut = callback;
+          return parent.createTimer(zone, time, callback);
+        },
+      ),
+    );
+    await settle(tester);
+    expect(phone.updates, 0);
+
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    // On a phone, a timer that is due can come before the microtasks of a
+    // message from Android. The test's own clock always runs those first.
+    runOut!();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(phone.updates, 1);
   });
 
   testWidgets('keeps the inn for a widget that comes later', (tester) async {
