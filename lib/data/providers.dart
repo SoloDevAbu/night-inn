@@ -92,3 +92,11 @@ final walletRepositoryProvider = Provider<WalletRepository>(
 final innProvider = StreamProvider<Inn?>(
   (ref) => ref.watch(innRepositoryProvider).watch(),
 );
+
+/// How many nights are settled. For whatever has to happen after each one.
+final settledNightsProvider = StreamProvider<int>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db.watchTables([
+    db.nightResults,
+  ], () async => (await db.select(db.nightResults).get()).length).distinct();
+});

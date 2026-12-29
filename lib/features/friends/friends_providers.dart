@@ -44,7 +44,7 @@ final friendsAccessProvider = Provider<FriendsAccess>(
 );
 
 /// The user whose friends these are. Null until friends can be used.
-final _userProvider = Provider<Account?>(
+final friendsUserProvider = Provider<Account?>(
   (ref) => ref.watch(friendsAccessProvider) == FriendsAccess.ready
       ? switch (ref.watch(accountKeeperProvider)) {
           Guest(:final account) => account,
@@ -56,7 +56,7 @@ final _userProvider = Provider<Account?>(
 
 /// Whether the user would lose their friends together with the phone.
 final isGuestProvider = Provider<bool>(
-  (ref) => ref.watch(_userProvider)?.isGuest ?? false,
+  (ref) => ref.watch(friendsUserProvider)?.isGuest ?? false,
 );
 
 /// Loads everything about friends again when it changes, which it also does
@@ -83,32 +83,33 @@ final class FriendsRefresh extends Notifier<int> {
   }
 }
 
-/// What [load] gets from the server, for as long as a screen shows it.
-Future<Reply<T>> _online<T>(
+/// What [load] gets from [server], for as long as a screen shows it.
+Future<Reply<T>> askOnline<S extends Object, T>(
   Ref ref,
-  Future<Reply<T>> Function(FriendsServer server) load,
+  S? server,
+  Future<Reply<T>> Function(S server) load,
 ) async {
   ref.watch(friendsRefreshProvider);
-  final user = ref.watch(_userProvider);
-  final server = ref.watch(friendsServerProvider);
+  final user = ref.watch(friendsUserProvider);
   if (user == null || server == null) {
     return const Failed(BackendProblem.signedOut);
   }
   return await load(server);
 }
 
-/// Like [_online], but keeps the last answer while there is no connection.
+/// Like [askOnline], but keeps the last answer while there is no connection.
 /// People leave the app to look up a code or a message, and should find the
-/// screen as it was.
-Future<Reply<T>> _remembered<T>(
+/// screen as it was. [what] tells the answers apart.
+Future<Reply<T>> askRemembered<S extends Object, T>(
   Ref ref,
   String what,
-  Future<Reply<T>> Function(FriendsServer server) load,
+  S? server,
+  Future<Reply<T>> Function(S server) load,
 ) async {
   final memory = ref.watch(
-    _memoryProvider((what: what, user: ref.watch(_userProvider)?.id)),
+    _memoryProvider((what: what, user: ref.watch(friendsUserProvider)?.id)),
   );
-  final reply = await _online(ref, load);
+  final reply = await askOnline(ref, server, load);
   switch (reply) {
     case Done():
       memory.answer = reply;
@@ -118,6 +119,17 @@ Future<Reply<T>> _remembered<T>(
   }
   return reply;
 }
+
+Future<Reply<T>> _online<T>(
+  Ref ref,
+  Future<Reply<T>> Function(FriendsServer server) load,
+) => askOnline(ref, ref.watch(friendsServerProvider), load);
+
+Future<Reply<T>> _remembered<T>(
+  Ref ref,
+  String what,
+  Future<Reply<T>> Function(FriendsServer server) load,
+) => askRemembered(ref, what, ref.watch(friendsServerProvider), load);
 
 class _Memory {
   Object? answer;

@@ -17,6 +17,7 @@ import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/attacks/attacks.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/challenges/challenges.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
@@ -50,6 +51,7 @@ final List<RouteBase> featureRoutes = [
   buildRoute,
   progressRoute,
   friendsRoute,
+  challengesRoute,
   paywallRoute(plusPerks),
 ];
 
@@ -62,6 +64,7 @@ final List<HomeAction> homeActions = [
   blockingHomeAction,
   guestsHomeAction,
   friendsHomeAction,
+  challengesHomeAction,
   soundsHomeAction,
   settingsHomeAction,
 ];
@@ -119,4 +122,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   storeKeeperProvider,
   coinPurseProvider,
   homeWidgetKeeperProvider,
+  challengeKeeperProvider,
 ];
