@@ -29,10 +29,19 @@ final class FakeStore implements PlusStore {
   /// What the store sells.
   List<PlanOffer> plans = offers;
 
+  /// What every decoration pack costs.
+  static const packPrice = r'$2.99';
+
   /// What the phone's Google account has bought.
   Subscription? bought;
 
-  /// What the next [buy] answers in place of selling something.
+  /// The decoration packs that it has bought.
+  Set<String> boughtPacks = const {};
+
+  /// The packs that the store does not sell.
+  Set<String> missingPacks = const {};
+
+  /// What the next [buy] or [buyPack] answers in place of selling something.
   StoreReply<Entitlements>? nextBuy;
 
   /// Makes every request fail.
@@ -44,10 +53,13 @@ final class FakeStore implements PlusStore {
   /// What was asked, in order.
   final log = <String>[];
 
-  /// Whether [bought] is known to belong to this user yet. A new installation
-  /// has to restore it first.
+  /// Whether these purchases are known to belong to this user yet. A new
+  /// installation has to restore them first.
   bool isKnown = true;
   String? _userId;
+
+  /// The packs that this user has bought while [isKnown] is false.
+  Set<String> _packsSince = const {};
 
   @override
   bool get isPractice => true;
@@ -55,8 +67,11 @@ final class FakeStore implements PlusStore {
   @override
   Stream<Entitlements> get changes => _changes.stream;
 
-  Entitlements get _entitlements =>
-      Entitlements(checkedAt: _now(), subscription: isKnown ? bought : null);
+  Entitlements get _entitlements => Entitlements(
+    checkedAt: _now(),
+    subscription: isKnown ? bought : null,
+    packIds: isKnown ? boughtPacks : _packsSince,
+  );
 
   /// What happens when something changes in Google Play itself.
   void announce(Subscription? subscription) {
@@ -77,6 +92,7 @@ final class FakeStore implements PlusStore {
         if (_userId != null) {
           // Like the real one, it says at once that the new user has nothing.
           isKnown = false;
+          _packsSince = const {};
           _changes.add(_entitlements);
         }
         _userId = userId;
@@ -126,6 +142,31 @@ final class FakeStore implements PlusStore {
 
   static DateTime _later(DateTime at, {required int months}) =>
       at.copyWith(month: at.month + months);
+
+  @override
+  Future<StoreReply<List<PackOffer>>> loadPacks(List<String> packIds) async =>
+      _answer(
+        'packs',
+        () => [
+          for (final id in packIds)
+            if (!missingPacks.contains(id))
+              PackOffer(packId: id, price: packPrice),
+        ],
+      );
+
+  @override
+  Future<StoreReply<Entitlements>> buyPack(PackOffer pack) async {
+    if (nextBuy case final reply?) {
+      log.add('buy ${pack.packId}');
+      nextBuy = null;
+      return reply;
+    }
+    return _answer('buy ${pack.packId}', () {
+      boughtPacks = {...boughtPacks, pack.packId};
+      _packsSince = {..._packsSince, pack.packId};
+      return _entitlements;
+    });
+  }
 
   @override
   Future<StoreReply<Entitlements>> load() async =>

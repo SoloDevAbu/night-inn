@@ -1,0 +1,7 @@
+{
+  "packs": [
+    {"id": "midnight_library", "name": "Midnight Library", "story": "Open all night for guests who only want one more chapter. The books come back by themselves. They fly."},
+    {"id": "phantom_carnival", "name": "Phantom Carnival", "story": "The carnival left town a hundred years ago. A few good parts of it stayed for the night, and then for good."},
+    {"id": "moonlit_greenhouse", "name": "Moonlit Greenhouse", "story": "Everything in here grows by moonlight and hums a little. The frog says you may sit down."}
+  ]
+}

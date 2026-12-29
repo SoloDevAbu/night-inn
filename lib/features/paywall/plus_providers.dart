@@ -22,7 +22,8 @@ final plusStoreProvider = Provider<PlusStore?>((ref) {
 });
 
 /// Whether the user has ever bought something, or tried to. Before that, the
-/// store hears from the phone only while the user looks at the plans.
+/// store hears from the phone only while the user looks at the plans or the
+/// decoration packs.
 final NotifierProvider<SettingNotifier<bool>, bool> storeUsedProvider =
     settingProvider('store.used', false);
 

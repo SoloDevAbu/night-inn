@@ -40,6 +40,19 @@ final class PlanOffer extends Value {
   List<Object?> get props => [period, price, monthlyPrice, trial];
 }
 
+/// A decoration pack as this user can buy it right now.
+final class PackOffer extends Value {
+  const new({required this.packId, required this.price});
+
+  final String packId;
+
+  /// Written by the store in the user's own currency. Paid once.
+  final String price;
+
+  @override
+  List<Object?> get props => [packId, price];
+}
+
 /// Why the store did not do what it was asked.
 enum StoreProblem {
   /// No connection. Trying again later helps.
@@ -107,6 +120,12 @@ abstract interface class PlusStore {
   Future<StoreReply<List<PlanOffer>>> loadPlans();
 
   Future<StoreReply<Entitlements>> buy(PlanOffer plan);
+
+  /// The offers for [packIds], in that order. One that the store does not sell
+  /// is left out.
+  Future<StoreReply<List<PackOffer>>> loadPacks(List<String> packIds);
+
+  Future<StoreReply<Entitlements>> buyPack(PackOffer pack);
 
   Future<StoreReply<Entitlements>> load();
 
