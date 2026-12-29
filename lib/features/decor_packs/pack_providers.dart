@@ -14,12 +14,11 @@ final decorPacksProvider = FutureProvider<List<DecorPack>>(
   retry: (_, _) => null,
 );
 
-/// The ids of the packs that the user has bought. Null until that is known.
-final ownedPacksProvider = Provider<Set<String>?>(
-  (ref) => switch (ref.watch(entitlementsProvider)) {
-    AsyncData(:final value) => value?.packIds ?? const {},
-    _ => null,
-  },
+/// The ids of the packs that the user has bought.
+final ownedPacksProvider = Provider<AsyncValue<Set<String>>>(
+  (ref) => ref
+      .watch(entitlementsProvider)
+      .whenData((entitlements) => entitlements?.packIds ?? const {}),
 );
 
 /// What the store asks for the packs. It hears from the phone only while

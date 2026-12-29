@@ -285,6 +285,11 @@ void main() {
     final bought = await store.buyPack(offers.first);
     expect((bought as Answer<Entitlements>).value.packIds, {'spooky'});
     expect(calls.last.method, 'purchaseProduct');
+    // Google Play stopped selling it while the offer was on the screen.
+    expect(
+      await store.buyPack(const PackOffer(packId: 'gone', price: '₹1.00')),
+      isA<Refused<Entitlements>>(),
+    );
     expect(
       calls.last.arguments,
       allOf(

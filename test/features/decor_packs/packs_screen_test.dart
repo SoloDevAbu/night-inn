@@ -204,6 +204,37 @@ void main() {
     expect(find.text(PackStrings.title), findsNothing);
   });
 
+  testWidgets('offers another try when the purchases cannot be read', (
+    tester,
+  ) async {
+    var isBroken = true;
+    final container = await startPacks(
+      store,
+      sprites: sprites,
+      overrides: [
+        entitlementsProvider.overrideWith(
+          (_) => isBroken
+              ? Stream.error(StateError('broken'))
+              : Stream.value(null),
+        ),
+      ],
+    );
+    await pumpApp(
+      tester,
+      container,
+      location: packsLocation,
+      size: const Size(360, 2000),
+    );
+    await settle(tester);
+    expect(find.text(PackStrings.failed), findsOneWidget);
+    expect(tester.takeException(), isStateError);
+
+    isBroken = false;
+    await tester.tap(find.text(PaywallStrings.tryAgain));
+    await settle(tester);
+    expect(buy('Midnight Library'), findsOneWidget);
+  });
+
   testWidgets('works with large text on a small phone', (tester) async {
     await open(tester, size: const Size(320, 4200), textScale: 2);
     expect(tester.takeException(), isNull);

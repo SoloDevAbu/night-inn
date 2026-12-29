@@ -165,13 +165,27 @@ final class StoreKeeper {
     final saved = await repository.load();
     // Without a connection the store repeats an answer from before.
     if (saved != null && news.checkedAt.isBefore(saved.checkedAt)) return;
-    await repository.save(news);
+    final isWaiting = _owesPurchases(_userId(_ref.read(accountKeeperProvider)));
+    await repository.save(
+      isWaiting && saved != null ? _together(saved, news) : news,
+    );
     // The store finds what was bought before a new installation by itself, and
     // only somebody who asks again sees that it was renewed.
     if (news.subscription != null || news.packIds.isNotEmpty) {
       await _ref.read(storeUsedProvider.notifier).set(true);
     }
   }
+
+  /// While purchases still have to move, [news] shows only what the user has
+  /// bought since. What the phone knew before is still theirs.
+  static Entitlements _together(Entitlements saved, Entitlements news) =>
+      Entitlements(
+        checkedAt: news.checkedAt,
+        subscription: news.isPremiumAt(news.checkedAt)
+            ? news.subscription
+            : saved.subscription ?? news.subscription,
+        packIds: {...saved.packIds, ...news.packIds},
+      );
 
   /// Runs one job after the other, so that an old answer cannot replace a new
   /// one.

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/inn/inn.dart';
@@ -43,6 +44,7 @@ Future<ProviderContainer> startPacks(
   FakeStore? store, {
   InnSprites? sprites,
   bool wasUsed = false,
+  List<Override> overrides = const [],
 }) async {
   final container = await createTestContainer(
     now: () => now,
@@ -54,6 +56,7 @@ Future<ProviderContainer> startPacks(
       decorationCatalogProvider.overrideWith((_) => readCatalog()),
       decorPacksProvider.overrideWith((_) => readPacks()),
       if (sprites != null) innSpritesProvider.overrideWith((_) => sprites),
+      ...overrides,
     ],
   );
   await container

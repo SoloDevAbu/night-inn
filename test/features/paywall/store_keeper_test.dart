@@ -265,6 +265,42 @@ void main() {
       expect(container.read(plusProvider), isTrue);
     });
 
+    test('keeps older packs and Plus while they cannot move', () async {
+      phone.store.boughtPacks = {'midnight_library'};
+      final container = await startWithPlan();
+      Future<Entitlements> saved() async =>
+          (await container.read(entitlementRepositoryProvider).load())!;
+      final keeper = container.read(storeKeeperProvider);
+      await keeper.refresh();
+      expect((await saved()).packIds, {'midnight_library'});
+      phone.store.syncProblem = StoreProblem.failed;
+      await signIn(container);
+
+      // The store knows only what the new user buys.
+      final reply = await keeper.buyPack(
+        const PackOffer(packId: 'phantom_carnival', price: r'$2.99'),
+      );
+      expect((reply as Answer<Entitlements>).value.packIds, {
+        'phantom_carnival',
+      });
+      expect((await saved()).packIds, {'midnight_library', 'phantom_carnival'});
+      expect(container.read(plusProvider), isTrue);
+
+      // It says the same again as news.
+      phone.store.announce(phone.store.bought);
+      await settle();
+      expect((await saved()).packIds, {'midnight_library', 'phantom_carnival'});
+      expect(container.read(plusProvider), isTrue);
+
+      // Once everything has moved, only what the store says counts.
+      phone.store
+        ..syncProblem = null
+        ..boughtPacks = {'phantom_carnival'};
+      await keeper.refresh();
+      expect(container.read(storeUserProvider), 'user-2');
+      expect((await saved()).packIds, {'phantom_carnival'});
+    });
+
     test('an old plan of the other account does not end Plus', () async {
       final container = await startWithPlan();
       phone.store.syncProblem = StoreProblem.failed;

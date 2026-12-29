@@ -58,6 +58,9 @@ final class FakeStore implements PlusStore {
   bool isKnown = true;
   String? _userId;
 
+  /// The packs that this user has bought while [isKnown] is false.
+  Set<String> _packsSince = const {};
+
   @override
   bool get isPractice => true;
 
@@ -67,7 +70,7 @@ final class FakeStore implements PlusStore {
   Entitlements get _entitlements => Entitlements(
     checkedAt: _now(),
     subscription: isKnown ? bought : null,
-    packIds: isKnown ? boughtPacks : const {},
+    packIds: isKnown ? boughtPacks : _packsSince,
   );
 
   /// What happens when something changes in Google Play itself.
@@ -89,6 +92,7 @@ final class FakeStore implements PlusStore {
         if (_userId != null) {
           // Like the real one, it says at once that the new user has nothing.
           isKnown = false;
+          _packsSince = const {};
           _changes.add(_entitlements);
         }
         _userId = userId;
@@ -159,7 +163,7 @@ final class FakeStore implements PlusStore {
     }
     return _answer('buy ${pack.packId}', () {
       boughtPacks = {...boughtPacks, pack.packId};
-      isKnown = true;
+      _packsSince = {..._packsSince, pack.packId};
       return _entitlements;
     });
   }

@@ -29,10 +29,12 @@ class PacksScreen extends ConsumerWidget {
         (
           AsyncData(value: final packs),
           AsyncData(value: final art),
-          final owned?,
+          AsyncValue(value: final owned?),
         ) =>
           _Shelf(packs: packs, art: art, owned: owned),
-        (AsyncError(), _, _) || (_, AsyncError(), _) => ListView(
+        (AsyncError(), _, _) ||
+        (_, AsyncError(), _) ||
+        (_, _, AsyncError()) => ListView(
           padding: const EdgeInsets.all(PixelMetrics.gap),
           children: [
             const PixelText(PackStrings.failed),
@@ -46,6 +48,7 @@ class PacksScreen extends ConsumerWidget {
                     ..invalidate(decorPacksProvider);
                 }
                 if (art.hasError) ref.invalidate(innSpritesProvider);
+                if (owned.hasError) ref.invalidate(entitlementsProvider);
               },
             ),
           ],

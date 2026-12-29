@@ -26,7 +26,7 @@ class _PacksRow extends ConsumerWidget {
     final isOffered = ref.watch(plusStoreProvider) != null;
     // The settings say why there is nothing. The shop just does without.
     if (isInShop && !isOffered) return const SizedBox.shrink();
-    final owned = ref.watch(ownedPacksProvider);
+    final owned = ref.watch(ownedPacksProvider).value;
     return PixelListRow(
       title: PackStrings.title,
       subtitle: isOffered ? PackStrings.teaser : PaywallStrings.noStore,
