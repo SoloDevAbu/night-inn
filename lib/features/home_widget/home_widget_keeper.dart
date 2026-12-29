@@ -24,6 +24,21 @@ final innPainterProvider =
       Future<InnWidgetPicture> Function(InnSprites, InnSceneState, DayPhase)
     >((_) => drawInnPicture);
 
+/// How long the keeper waits before it draws, and between two pictures. Without
+/// that, drawing would hold up the start of the app and whatever moves.
+/// [Duration.zero] waits for nothing. Neither does a hidden app: nothing moves
+/// then, and Android may end it at any moment.
+typedef WidgetPace = ({Duration start, Duration picture});
+
+final widgetPaceProvider = Provider<WidgetPace>(
+  (_) => (
+    // Also joins several changes, such as while the user decorates a room.
+    start: const Duration(seconds: 2),
+    // Enough for a few frames.
+    picture: const Duration(milliseconds: 100),
+  ),
+);
+
 /// Keeps the inn on the home screen up to date. Keep it running from the start
 /// of the app.
 ///
@@ -43,6 +58,11 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
   /// The pictures that the widget has. Most changes need none or few new ones.
   Map<_Look, InnWidgetPicture> _pictures = const {};
 
+  bool _isHidden = false;
+
+  /// Ends the wait that is under way.
+  VoidCallback? _endRest;
+
   @override
   WidgetUpdate? build() {
     void follow(ProviderListenable<Object?> provider) =>
@@ -58,14 +78,26 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
     follow(lastSettledNightProvider);
     follow(lastArrivalsProvider);
     // The clock or the time zone may be another one by now.
-    final lifecycle = AppLifecycleListener(onShow: refresh);
-    ref.onDispose(lifecycle.dispose);
+    final lifecycle = AppLifecycleListener(
+      onShow: () {
+        _isHidden = false;
+        unawaited(refresh());
+      },
+      onHide: () {
+        _isHidden = true;
+        _endRest?.call();
+      },
+    );
+    ref
+      ..onDispose(lifecycle.dispose)
+      ..onDispose(() => _endRest?.call());
     return null;
   }
 
   /// Sends what has changed, if anything. Never throws: a failure is reported,
   /// and the next change or return to the app tries again.
   Future<void> refresh() => _waiting ??= _last = _last.then((_) async {
+    if (ref.mounted) await _rest(ref.read(widgetPaceProvider).start);
     _waiting = null;
     if (!ref.mounted || state == WidgetUpdate.unsupported) return;
     try {
@@ -82,6 +114,18 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
       );
     }
   });
+
+  Future<void> _rest(Duration time) async {
+    if (_isHidden || time <= Duration.zero) return;
+    final done = Completer<void>();
+    final timer = Timer(time, done.complete);
+    _endRest = () {
+      if (!done.isCompleted) done.complete();
+    };
+    await done.future;
+    timer.cancel();
+    _endRest = null;
+  }
 
   Future<void> _send() async {
     final inn = ref.read(innProvider).value;
@@ -141,11 +185,16 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
 
     final paint = ref.read(innPainterProvider);
     final widget = ref.read(innWidgetProvider);
+    final pause = ref.read(widgetPaceProvider).picture;
     final pictures = <_Look, InnWidgetPicture>{};
     for (final look in looks) {
       if (pictures.containsKey(look)) continue;
-      pictures[look] =
-          _pictures[look] ?? await paint(sprites, look.scene, look.phase);
+      if (_pictures[look] case final known?) {
+        pictures[look] = known;
+        continue;
+      }
+      pictures[look] = await paint(sprites, look.scene, look.phase);
+      await _rest(pause);
       if (!ref.mounted) return;
     }
 
