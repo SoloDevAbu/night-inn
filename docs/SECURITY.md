@@ -52,7 +52,7 @@ From the merged manifest of the release build.
 | `POST_NOTIFICATIONS` | Alarm, unlock button, recording notice | When one of them needs it |
 | `SCHEDULE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT`, `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | Wake-up alarm | When the alarm needs it |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Blocking apps during the night | Never, Android allows it |
-| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Rain and fireplace sounds | Never |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Rain and fireplace sounds, and the wake-up alarm | Never |
 | `health.READ_SLEEP`, `health.WRITE_SLEEP` | Health Connect | When its switch is turned on |
 | `BILLING` | Plus and packs | Never |
 | `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `VIBRATE`, `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE` | Alarm after a restart, night services, server | Never |
@@ -147,18 +147,12 @@ location, advertising id. Audio and app names are only used on the phone.
 
 ### Declarations
 
+[RELEASE.md](RELEASE.md#what-google-play-asks-about) has the texts for the
+foreground services, the alarm, the full screen and Health Connect. The rest:
+
 | Form | Answer |
 | --- | --- |
 | Usage access | The user picks apps to block at night. The app has to see which one is open to block it, and measures time in those apps after an emergency unlock. Nothing of it leaves the phone |
-| Foreground service, special use | Keeps the apps blocked that the user chose, for one night that the user starts. It must run while the display is off and cannot wait |
-| Foreground service, microphone | The user turned on night recording and started a night. A notice shows during it |
-| Foreground service, media playback | Rain and fireplace sounds that the user starts, also with the display off |
-| Foreground service, system exempted | Rings the wake-up alarm that the user set |
-| Exact alarm and full-screen notification | A wake-up alarm that the user sets is a main function |
-| Health apps and Health Connect | Sleep management. Writes nights so that the user has them in other apps, and reads sleep to show it next to them |
 | Target audience | 18 and over |
 | User-generated content | Yes: names. Rules to accept, reporting and blocking are in the app |
 | Content by AI | Yes: short morning stories, with a button to report each |
-
-Google asks for a short video of the usage access, the block screen and each
-foreground service.
