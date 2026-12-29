@@ -70,6 +70,11 @@ final class Night extends Value {
   /// Openings this close together are one slip, such as a double tap.
   static const sameOpening = Duration(minutes: 1);
 
+  /// An opening this short before an emergency unlock led to it: the button is
+  /// on the block screen, so the user has to open an app to reach it. Wait this
+  /// long after an opening before monsters come for it.
+  static const unlockGrace = Duration(seconds: 30);
+
   /// The night may be settled this long before the planned wake time.
   static const earlyWake = Duration(minutes: 90);
 
@@ -156,15 +161,17 @@ final class Night extends Value {
   bool canSettle(DateTime now) =>
       !isOpen && !now.isBefore(plan.wakeTime.subtract(earlyWake));
 
-  /// How often the user slipped. An emergency unlock has no price: whatever is
-  /// opened after it is not counted.
+  /// How often the user slipped. An emergency unlock has no price: neither the
+  /// opening that led to it nor whatever is opened after it is counted.
   int get slips {
     var count = 0;
     DateTime? last;
     for (final event in events) {
       switch (event) {
-        case EmergencyUnlocked():
-          return count;
+        case EmergencyUnlocked(:final at):
+          final ledToUnlock =
+              last != null && at.difference(last).abs() <= unlockGrace;
+          return ledToUnlock ? count - 1 : count;
         case BlockedAppOpened(:final at):
           if (last == null || at.difference(last).abs() >= sameOpening) {
             count++;
