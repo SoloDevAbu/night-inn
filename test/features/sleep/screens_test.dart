@@ -404,7 +404,7 @@ void main() {
 
       await tap(tester, 'Friday');
       expect(find.text('Friday night'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Hour up').first);
+      await tester.tap(find.bySemanticsLabel('Bedtime. Hour up'));
       await tester.pump();
       await tap(tester, 'Sat');
       await expectImage('bedtime');
@@ -431,14 +431,14 @@ void main() {
           SleepPlan(bedtime: WallTime(4, 0), wakeTime: WallTime(7, 0)),
         ),
       );
-      await tester.tap(find.bySemanticsLabel('Hour up').first);
+      await tester.tap(find.bySemanticsLabel('Bedtime. Hour up'));
       await tester.pump();
       expect(find.textContaining('Even ghosts need 3 h'), findsOneWidget);
       await tap(tester, 'Save');
       expect(container.location, '$bedtimesLocation/1');
 
-      await tester.ensureVisible(find.bySemanticsLabel('Hour down').first);
-      await tester.tap(find.bySemanticsLabel('Hour down').first);
+      await tester.ensureVisible(find.bySemanticsLabel('Bedtime. Hour down'));
+      await tester.tap(find.bySemanticsLabel('Bedtime. Hour down'));
       await tap(tester, 'Mon');
       await tap(tester, 'Save');
       expect(container.location, '$bedtimesLocation/1');

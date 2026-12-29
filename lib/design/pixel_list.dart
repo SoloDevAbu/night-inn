@@ -86,6 +86,7 @@ class PixelListRow extends StatelessWidget {
     super.key,
     this.subtitle,
     this.leading,
+    this.value,
     this.trailing,
     this.onTap,
   });
@@ -93,6 +94,10 @@ class PixelListRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? leading;
+
+  /// A short text at the end, such as a price. Below the title if the user's
+  /// text is large, or there would be no room left for the title.
+  final PixelText? value;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -102,6 +107,7 @@ class PixelListRow extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       leading: leading,
+      value: value,
       trailing: trailing,
     );
     if (onTap == null) return content;
@@ -143,6 +149,7 @@ class PixelRowContent extends StatelessWidget {
     super.key,
     this.subtitle,
     this.leading,
+    this.value,
     this.trailing,
     this.enabled = true,
   });
@@ -150,12 +157,17 @@ class PixelRowContent extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget? leading;
+
+  /// A short text at the end, such as a price. Below the title if the user's
+  /// text is large, or there would be no room left for the title.
+  final PixelText? value;
   final Widget? trailing;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
+    final isBelow = PixelMetrics.hasLargeText(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -180,9 +192,14 @@ class PixelRowContent extends StatelessWidget {
                   ),
                   if (subtitle != null)
                     PixelText(subtitle, color: NightPalette.textMuted),
+                  if (isBelow) ?value,
                 ],
               ),
             ),
+            if (value case final value? when !isBelow) ...[
+              const SizedBox(width: PixelMetrics.gap),
+              value,
+            ],
             if (trailing case final trailing?) ...[
               const SizedBox(width: PixelMetrics.gap),
               trailing,

@@ -124,6 +124,20 @@ void main() {
       expect(find.text('Saved'), findsNothing);
     });
 
+    testWidgets('a long message stays longer', (tester) async {
+      const long =
+          'Without a permission the inn cannot do this. You can change that '
+          'under Settings at any time.';
+      await pumpHost(tester);
+      showPixelToast(context, long);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 8));
+      expect(find.text(long), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text(long), findsNothing);
+    });
+
     testWidgets('a new one replaces the old one and gets its full time', (
       tester,
     ) async {

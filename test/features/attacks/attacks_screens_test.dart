@@ -72,8 +72,8 @@ void main() {
             // So many that the scene is as small as in the app.
             actions: [
               for (var i = 0; i < 7; i++)
-                const HomeAction(
-                  label: 'Something',
+                HomeAction(
+                  label: 'Something ${i + 1}',
                   icon: PixelGlyph.moon,
                   location: '/',
                 ),

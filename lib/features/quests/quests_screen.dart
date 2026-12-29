@@ -194,6 +194,7 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: PixelMetrics.gapSmall),
     child: Semantics(
+      container: true,
       header: true,
       child: PixelText(text, style: PixelTextStyle.title),
     ),

@@ -76,6 +76,9 @@ class PixelPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Semantics(
+                    // Or the screen reader takes all that follows for a part
+                    // of the heading.
+                    container: true,
                     header: true,
                     child: PixelText(title, style: PixelTextStyle.title),
                   ),

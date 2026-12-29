@@ -98,7 +98,7 @@ class _Ahead extends StatelessWidget {
             child: PixelListRow(
               title: festival.name,
               subtitle: EventsStrings.dates(festival.event),
-              trailing: PixelText(
+              value: PixelText(
                 EventsStrings.startsIn(days),
                 color: NightPalette.textMuted,
               ),
