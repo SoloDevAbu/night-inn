@@ -108,6 +108,62 @@ void main() {
       expect(fresh, closeTo(3000, 150));
     });
 
+    test('about every third arrival belongs to the event that is on', () {
+      const nights = 6000;
+      var seasonal = 0;
+      for (var i = 0; i < nights; i++) {
+        final guest = arrivals(
+          grade: NightGrade.good,
+          events: {'harvest'},
+        ).single;
+        if (guest.eventId != null) seasonal++;
+      }
+      // 35 in 100, and a few who come up among everyone else.
+      expect(seasonal / nights, inInclusiveRange(0.35, 0.45));
+    });
+
+    test('events change nothing while none is on', () {
+      List<String> arrive(int seed, Set<String> events) => [
+        for (final guest in ArrivalRules.arrivals(
+          grade: NightGrade.wonderful,
+          streak: 3,
+          catalog: catalog,
+          book: GuestBook(),
+          openAreas: const {AreaId.lobby},
+          activeEventIds: events,
+          random: SeededRandom(seed),
+        ))
+          guest.id,
+      ];
+      // Written down before there were events. One random number more would
+      // change them.
+      const before = [
+        ['uncommon-2', 'common-11'],
+        ['uncommon-5', 'common-7'],
+        ['uncommon-2', 'common-2'],
+        ['rare-5', 'common-2'],
+        ['uncommon-9', 'common-8'],
+        ['common-2', 'uncommon-4'],
+      ];
+      for (final (index, guests) in before.indexed) {
+        expect(arrive(index + 1, const {}), guests);
+        expect(arrive(index + 1, const {'other'}), guests);
+      }
+    });
+
+    test('everyone else still comes once the event has no one left', () {
+      final guests = [
+        catalog.firstWhere((guest) => guest.eventId != null),
+        catalog[5],
+      ];
+      for (var i = 0; i < 50; i++) {
+        expect(
+          arrivals(guests: guests, events: {'harvest'}),
+          unorderedEquals(guests),
+        );
+      }
+    });
+
     test('copes with too few guests', () {
       expect(arrivals(guests: []), isEmpty);
       expect(arrivals(guests: [catalog[5]]), [catalog[5]]);

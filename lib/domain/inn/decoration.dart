@@ -9,6 +9,7 @@ final class Decoration extends Value {
     required this.price,
     required Set<AreaId> areas,
     this.packId,
+    this.eventId,
   }) : areas = Set.unmodifiable(areas) {
     RangeError.checkNotNegative(price, 'price');
   }
@@ -25,8 +26,12 @@ final class Decoration extends Value {
   /// The decoration pack that contains it. Null when it is sold for coins.
   final String? packId;
 
+  /// Sold only during this seasonal event. Whoever has one keeps it. Null for
+  /// what is there all year.
+  final String? eventId;
+
   @override
-  List<Object?> get props => [id, name, price, areas, packId];
+  List<Object?> get props => [id, name, price, areas, packId, eventId];
 }
 
 /// Where a decoration stands, in tiles from the top left of the area.

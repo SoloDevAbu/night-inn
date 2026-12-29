@@ -102,6 +102,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           android: "true"
+          save-gradle-cache: "true"
       # Dart-only pull requests get a quick debug APK. Native changes and main
       # get the real release builds, so R8 problems show up before merging.
       - if: env.FULL != 'true'
