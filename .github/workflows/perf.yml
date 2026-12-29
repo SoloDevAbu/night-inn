@@ -4,8 +4,6 @@ name: Performance
 # shared computer vary too much to pass or fail a pull request.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-8q8det]
 
 permissions:
   contents: read
