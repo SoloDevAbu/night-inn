@@ -15,6 +15,7 @@ import 'package:night_inn/features/economy/economy_loader.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/inn_builder.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/game/inn/inn_layout.dart';
 
 /// Shows one room and lets the user move decorations around in it.
@@ -170,6 +171,7 @@ class _DecoratorState extends ConsumerState<_Decorator> {
     });
     final catalog = _data.catalog;
     final telemetry = ref.read(telemetryProvider);
+    final feedback = ref.read(feedbackProvider);
     try {
       final result = await _data.site.place(
         ref,
@@ -190,6 +192,7 @@ class _DecoratorState extends ConsumerState<_Decorator> {
         explainBuildResult(context, result);
       } else if (piece.placement != null) {
         telemetry.track(const AnalyticsEvent.decorationPlaced());
+        feedback.play(GameCue.place);
       }
     } on Object {
       // Shows where it really is. The app reports the error.

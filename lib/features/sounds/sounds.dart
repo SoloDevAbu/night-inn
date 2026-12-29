@@ -5,7 +5,7 @@ import 'package:night_inn/features/sounds/sounds_screen.dart';
 import 'package:night_inn/features/sounds/sounds_strings.dart';
 
 export 'package:night_inn/features/sounds/sounds_controller.dart'
-    show soundsControllerProvider;
+    show ambientStatusProvider, soundsControllerProvider;
 
 const soundsHomeAction = HomeAction(
   label: SoundsStrings.action,

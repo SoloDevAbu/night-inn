@@ -16,6 +16,7 @@ import 'package:night_inn/features/economy/economy_loader.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/inn_builder.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
 /// Every area of the inn: repair it, upgrade it, decorate it or open it.
@@ -84,12 +85,14 @@ class _OpenArea extends ConsumerWidget {
 
   Future<void> _repair(BuildContext context, WidgetRef ref) async {
     final telemetry = ref.read(telemetryProvider);
+    final feedback = ref.read(feedbackProvider);
     final (:result, :left) = await data.site.repair(ref, room.id);
     if (result != BuildResult.done) {
       if (context.mounted) explainBuildResult(context, result);
       return;
     }
     telemetry.track(const AnalyticsEvent.damageRepaired());
+    feedback.play(GameCue.repair);
     if (!context.mounted) return;
     showPixelToast(
       context,
@@ -112,7 +115,9 @@ class _OpenArea extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
+    final feedback = ref.read(feedbackProvider);
     final result = await data.site.upgrade(ref, room);
+    if (result == BuildResult.done) feedback.play(GameCue.upgrade);
     if (!context.mounted) return;
     if (result == BuildResult.done) {
       showPixelToast(
@@ -222,6 +227,7 @@ class _ClosedArea extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     final telemetry = ref.read(telemetryProvider);
+    final feedback = ref.read(feedbackProvider);
     // This card is gone as soon as the area is open.
     final navigator = Navigator.of(context);
     final result = await data.site.open(ref, area);
@@ -230,6 +236,7 @@ class _ClosedArea extends ConsumerWidget {
       return;
     }
     telemetry.track(AnalyticsEvent.areaOpened(area));
+    feedback.play(GameCue.area);
     if (!navigator.mounted) return;
     await showPixelDialog<void>(
       context: navigator.context,

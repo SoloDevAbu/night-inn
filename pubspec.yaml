@@ -58,6 +58,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/audio/ambient/
+    - assets/audio/effects/
     - assets/blocking/closed_inn.png
     - assets/content/events/
     - assets/content/guests/

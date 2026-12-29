@@ -72,13 +72,13 @@ at night and monsters wreck it. Android first, offline first.
 | 4B Daily quests | done | [#51](https://github.com/SoloDevAbu/night-inn/pull/51) |
 | 4C Seasonal events | done | [#50](https://github.com/SoloDevAbu/night-inn/pull/50), [#53](https://github.com/SoloDevAbu/night-inn/pull/53), [#55](https://github.com/SoloDevAbu/night-inn/pull/55) |
 | 4D Balancing | done | [#56](https://github.com/SoloDevAbu/night-inn/pull/56) |
-| 4E Sound and animation polish | next | |
-| 5A Full test pass | | |
-| 5B Performance and battery | | |
-| 5C Security and privacy review | | |
-| 5D Accessibility | | |
-| 5E Crash and failure handling | | |
-| 5F Signed release setup | | |
+| 4E Sound and animation polish | done | [#57](https://github.com/SoloDevAbu/night-inn/pull/57) |
+| 5A Full test pass | next | |
+| 5B Performance and battery | next | |
+| 5C Security and privacy review | next | |
+| 5D Accessibility | next | |
+| 5E Crash and failure handling | next | |
+| 5F Signed release setup | next | |
 | 5G Final docs and report | | |
 
 ## Order

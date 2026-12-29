@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/game/effects/sparkle_layer.dart';
 import 'package:night_inn/game/inn/day_phase.dart';
 import 'package:night_inn/game/inn/inn_camera.dart';
 import 'package:night_inn/game/inn/inn_game.dart';
@@ -119,8 +120,7 @@ class _InnStageState extends State<_InnStage>
       phase: widget.phase,
       isStill: widget.isStill,
     );
-    final layers = widget.layers;
-    if (layers != null) unawaited(_game.world.addAll(layers()));
+    unawaited(_game.world.addAll([SparkleLayer(), ...?widget.layers?.call()]));
     _camera = InnCamera(widget.state.inn);
     _flight = AnimationController(
       vsync: this,

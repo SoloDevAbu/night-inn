@@ -1,5 +1,5 @@
 name: ni_sounds
-description: Plays rain and fireplace loops.
+description: Plays rain and fireplace loops, and the short sounds of the game.
 publish_to: none
 version: 0.1.0
 resolution: workspace

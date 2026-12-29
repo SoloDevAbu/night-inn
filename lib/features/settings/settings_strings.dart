@@ -8,6 +8,7 @@ abstract final class SettingsStrings {
     SettingsSection.sleep => 'Sleep',
     SettingsSection.privacy => 'Privacy',
     SettingsSection.account => 'Account',
+    SettingsSection.feedback => 'Sound and touch',
     SettingsSection.display => 'Display',
     SettingsSection.about => 'About',
   };
@@ -20,7 +21,8 @@ abstract final class SettingsStrings {
   static const cancel = 'Cancel';
 
   static const lessMotion = 'Less motion';
-  static const lessMotionDetail = 'Keeps the stars and lamps still';
+  static const lessMotionDetail =
+      'Screens open at once and the inn stands still';
 
   static const version = 'Version';
   static String versionOf(String name, String build) => '$name ($build)';

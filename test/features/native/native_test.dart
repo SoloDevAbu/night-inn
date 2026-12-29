@@ -17,6 +17,7 @@ void main() {
 
     expect(container.read(ambientPlayerProvider), isA<NativeAmbientPlayer>());
     expect(container.read(appBlockerProvider), isA<NativeAppBlocker>());
+    expect(container.read(effectPlayerProvider), isA<NativeEffectPlayer>());
     expect(container.read(gentleAlarmProvider), isA<NativeGentleAlarm>());
     expect(container.read(innWidgetProvider), isA<NativeInnWidget>());
     expect(container.read(nightRecorderProvider), isA<NativeNightRecorder>());

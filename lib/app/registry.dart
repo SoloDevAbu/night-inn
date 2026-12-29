@@ -22,6 +22,7 @@ import 'package:night_inn/features/challenges/challenges.dart';
 import 'package:night_inn/features/decor_packs/decor_packs.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/events/events.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
@@ -99,6 +100,8 @@ final List<SettingsItem> settingsItems = [
   shareCrashesItem,
   bedtimesItem,
   healthItem,
+  soundEffectsItem,
+  vibrationItem,
   lessMotionItem,
   versionItem,
   licensesItem,
@@ -168,4 +171,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   challengeKeeperProvider,
   sharedInnKeeperProvider,
   questKeeperProvider,
+  feedbackProvider,
 ];

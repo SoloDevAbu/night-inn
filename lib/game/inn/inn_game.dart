@@ -45,6 +45,7 @@ class InnGame extends FlameGame {
 
   /// Whether the user asked for less motion, so that no ticks come.
   bool _isStill;
+  bool get isStill => _isStill;
 
   int _ticks = 0;
 
@@ -167,4 +168,5 @@ abstract final class InnLayer {
   static const walker = 70;
   static const roomFront = 80;
   static const damage = 90;
+  static const sparkle = 95;
 }

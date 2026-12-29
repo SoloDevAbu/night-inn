@@ -5,6 +5,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
@@ -129,6 +130,7 @@ void main() {
     await tester.tap(find.text('Upgrade for 60 coins').last);
     await settle(tester);
     expect(find.text('Lobby: level 2!'), findsOneWidget);
+    expect(heardIn(container), [GameCue.upgrade.asset]);
     expect(find.text('Level 2 of 5'), findsOneWidget);
     expect(find.text('You need 120 coins more.'), findsOneWidget);
     expect(innOf(container).areas[AreaId.lobby]!.level, 2);

@@ -24,6 +24,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/native/native.dart';
+import 'package:night_inn/game/effects/door_reveal.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -85,6 +86,7 @@ Future<ProviderContainer> createTestContainer({
       newSeedProvider.overrideWithValue(() => 7),
       ambientPlayerProvider.overrideWithValue(FakeAmbientPlayer(now: clock)),
       appBlockerProvider.overrideWithValue(FakeAppBlocker(now: clock)),
+      effectPlayerProvider.overrideWithValue(FakeEffectPlayer()),
       gentleAlarmProvider.overrideWithValue(FakeGentleAlarm(now: clock)),
       innWidgetProvider.overrideWithValue(FakeInnWidget(now: clock)),
       nightRecorderProvider.overrideWithValue(FakeNightRecorder(now: clock)),
@@ -121,8 +123,22 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const NightInnApp()),
   );
-  await tester.pump();
+  // Not without a duration: what changed before the app was shown waits in a
+  // timer, and until that has run Riverpod updates nothing else.
+  await tester.pump(Duration.zero);
   // Lets the first queries answer. The home screen always moves, so waiting
   // until nothing changes would never end.
   await tester.pump();
+}
+
+extension PumpDoors on WidgetTester {
+  /// Waits until a screen of the whole app has opened or closed. Screens under
+  /// test that are passed as routes are there at once.
+  Future<void> pumpDoors() async {
+    await pump();
+    await pump();
+    await pump(DoorReveal.duration);
+    await pump(DoorReveal.duration);
+    await pump();
+  }
 }

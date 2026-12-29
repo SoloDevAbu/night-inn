@@ -80,13 +80,11 @@ void main() {
     expect(find.byType(SettingsScreen), findsNothing);
 
     stopped.add(null);
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpDoors();
     expect(find.byType(SettingsScreen), findsOneWidget);
 
     await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpDoors();
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 

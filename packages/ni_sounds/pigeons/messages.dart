@@ -67,3 +67,18 @@ abstract class SoundsHostApi {
 
   Stream<StatusMessage> statuses();
 }
+
+/// Short sounds of the game, apart from the loops above.
+@HostApi()
+abstract class EffectsHostApi {
+  /// Starts loading these files of the app, such as
+  /// `assets/audio/effects/tap.wav`.
+  void prepare(List<String> assets);
+
+  /// Returns whether it plays. It does not while it is still loading, or when
+  /// the phone has to be quiet.
+  bool play(String asset);
+
+  /// Goes silent at once and frees the memory.
+  void release();
+}

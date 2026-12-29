@@ -37,6 +37,10 @@ final appBlockerProvider = Provider<AppBlocker>(
       : NativeAppBlocker(),
 );
 
+final effectPlayerProvider = Provider<EffectPlayer>(
+  (_) => _useFakes ? FakeEffectPlayer() : NativeEffectPlayer(),
+);
+
 final gentleAlarmProvider = Provider<GentleAlarm>(
   (ref) => _useFakes
       ? FakeGentleAlarm(now: ref.watch(clockProvider))
