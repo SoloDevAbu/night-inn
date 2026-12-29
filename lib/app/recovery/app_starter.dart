@@ -73,6 +73,23 @@ final class Stuck extends StartResult {
   final bool appsAreOpen;
 }
 
+sealed class _Opening {
+  const new();
+}
+
+final class _Opened extends _Opening {
+  const new(this.db);
+
+  final AppDatabase db;
+}
+
+final class _NotOpened extends _Opening {
+  const new(this.error, this.stack);
+
+  final Object error;
+  final StackTrace stack;
+}
+
 /// Starts the app, and repairs what keeps it from starting.
 ///
 /// Whatever happens, a start that fails opens the blocked apps, because the app
@@ -156,18 +173,34 @@ final class AppStarter {
         );
       }
     }
+    // Reads the nights, so the database has to wait.
+    final isUnfinished = log.wantsNewSettings;
+    final opening = isUnfinished ? null : _openInn(folders, isNew: isNewInn);
+    // Both at once, because the first frame waits for them.
     final SettingsStore settings;
     try {
-      settings = log.wantsNewSettings
+      settings = isUnfinished
           ? await _makeNewSettings(folders)
           : await _openSettings();
     } on Object catch (error, stack) {
+      if (await opening case _Opened(:final db)?) await _quietly(db.close);
       return await _stuck(StartProblem.settings, error, stack);
     }
+    switch (await (opening ?? _openInn(folders, isNew: isNewInn))) {
+      case _Opened(:final db):
+        return _run(folders, settings, db, basicsOnly: basicsOnly);
+      case _NotOpened(:final error, :final stack):
+        return await _stuck(_problemOf(error), error, stack);
+    }
+  }
+
+  /// Never throws, because nobody may be waiting for it yet.
+  Future<_Opening> _openInn(AppFolders folders, {required bool isNew}) async {
+    final log = StartLog(folders.root);
     AppDatabase? db;
     try {
       final files = GameFiles(folders);
-      if (files.isLost && !isNewInn ||
+      if (files.isLost && !isNew ||
           log.isSuspect && files.exists && await files.isDamaged()) {
         throw const DatabaseDamaged();
       }
@@ -175,11 +208,11 @@ final class AppStarter {
       db = _openDatabase(folders.database);
       // Opens the file, which only happens with the first query.
       await db.customSelect('SELECT 1').get();
+      return _Opened(db);
     } on Object catch (error, stack) {
       await _quietly(() async => await db?.close());
-      return await _stuck(_problemOf(error), error, stack);
+      return _NotOpened(error, stack);
     }
-    return _run(folders, settings, db, basicsOnly: basicsOnly);
   }
 
   Running _run(

@@ -73,8 +73,8 @@ at night and monsters wreck it. Android first, offline first.
 | 4C Seasonal events | done | [#50](https://github.com/SoloDevAbu/night-inn/pull/50), [#53](https://github.com/SoloDevAbu/night-inn/pull/53), [#55](https://github.com/SoloDevAbu/night-inn/pull/55) |
 | 4D Balancing | done | [#56](https://github.com/SoloDevAbu/night-inn/pull/56) |
 | 4E Sound and animation polish | done | [#57](https://github.com/SoloDevAbu/night-inn/pull/57) |
-| 5A Full test pass | next | |
-| 5B Performance and battery | next | |
+| 5A Full test pass | done | [#58](https://github.com/SoloDevAbu/night-inn/pull/58) |
+| 5B Performance and battery | in review | [#63](https://github.com/SoloDevAbu/night-inn/pull/63) |
 | 5C Security and privacy review | done | [#59](https://github.com/SoloDevAbu/night-inn/pull/59) |
 | 5D Accessibility | done | [#61](https://github.com/SoloDevAbu/night-inn/pull/61) |
 | 5E Crash and failure handling | in progress | [#62](https://github.com/SoloDevAbu/night-inn/pull/62) |

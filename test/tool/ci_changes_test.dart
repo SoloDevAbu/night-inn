@@ -72,6 +72,18 @@ void main() {
     expect(changes(), outputs(app: true, full: false));
   });
 
+  for (final path in [
+    'lib/data/remote/supabase_backend.dart',
+    'lib/features/friends/supabase_friends_server.dart',
+    'test/journeys/on_server.dart',
+    'test/support/app_harness.dart',
+  ]) {
+    test('$path has to fit the backend', () {
+      write(path);
+      expect(changes(), outputs(app: true, full: false, supabase: true));
+    });
+  }
+
   test('native code', () {
     write('packages/ni_night/android/b.kt');
     expect(changes(), outputs(app: true, full: true));

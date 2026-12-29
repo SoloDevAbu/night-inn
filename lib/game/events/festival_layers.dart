@@ -191,10 +191,11 @@ class FestiveAirLayer extends _FestivalLayer {
       sheet.image,
       Float32List.fromList(places),
       Float32List.fromList(pictures),
+      Int32List(places.length ~/ 4)
+        ..fillRange(0, places.length ~/ 4, game.phase.shade.toARGB32()),
+      BlendMode.modulate,
       null,
-      null,
-      null,
-      game.shaded,
+      game.plain,
     );
   }
 
