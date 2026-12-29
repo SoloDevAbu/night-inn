@@ -11,7 +11,7 @@ internal class UsageLog(context: Context) {
     /** The app that came to the front last, or null if none did since [fromMs]. */
     fun latest(fromMs: Long, toMs: Long): Opened? {
         var latest: Opened? = null
-        forEachOpened(fromMs, toMs) { latest = it }
+        forEachOpened(fromMs, toMs) { latest = latest.followedBy(it) }
         return latest
     }
 
