@@ -14,6 +14,9 @@ class FakeSpeechToText implements SpeechToText {
   /// Set to true to keep requests waiting until [finish] or [cancelAll].
   bool isSlow = false;
 
+  /// The path of every clip that was asked for, in order.
+  final List<String> requests = [];
+
   final List<(String, Completer<Transcription>)> _waiting = [];
 
   /// Answers every waiting request.
@@ -43,6 +46,7 @@ class FakeSpeechToText implements SpeechToText {
     String clipPath, {
     String? languageCode,
   }) async {
+    requests.add(clipPath);
     if (!isSlow) return _answer(clipPath);
     final completer = Completer<Transcription>();
     _waiting.add((clipPath, completer));

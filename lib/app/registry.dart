@@ -26,6 +26,7 @@ import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
 import 'package:night_inn/features/telemetry/telemetry.dart';
+import 'package:night_inn/features/transcripts/transcripts.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
 final List<RouteBase> featureRoutes = [
@@ -89,6 +90,7 @@ final List<ProviderListenable<Object?>> startupProviders = [
   healthConsentProvider,
   nightSavingProvider,
   nightRecordingProvider,
+  sleepTalkWriterProvider,
   recordingLicensesProvider,
   alarmKeeperProvider,
   ringingPresenterProvider,
