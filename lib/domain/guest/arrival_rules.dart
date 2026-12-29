@@ -32,16 +32,22 @@ abstract final class ArrivalRules {
 
     final arrivals = <Guest>[];
     while (arrivals.length < count && waiting.isNotEmpty) {
+      final seasonal = waiting.where((guest) => guest.eventId != null).toList();
+      // Asked only during an event, so that events change no other night.
+      final pool =
+          seasonal.isNotEmpty && random.chance(Balance.eventGuestChance)
+          ? seasonal
+          : waiting;
       // Rarity first, so adding more common guests to the game does not make
       // the rare ones rarer.
       final rarity = random.pickWeighted(
         Rarity.values.where(
-          (rarity) => waiting.any((guest) => guest.rarity == rarity),
+          (rarity) => pool.any((guest) => guest.rarity == rarity),
         ),
         (rarity) => rarityWeight(rarity, streak: streak),
       )!;
       final guest = random.pickWeighted(
-        waiting.where((guest) => guest.rarity == rarity),
+        pool.where((guest) => guest.rarity == rarity),
         (guest) => book.hasMet(guest.id) ? 1 : Balance.newGuestWeight,
       )!;
       arrivals.add(guest);
