@@ -3,6 +3,9 @@
 #   app=true   anything but docs changed: analyze, test and build
 #   full=true  native code, dependencies or CI changed:
 #              also build the release APK and AAB and run the emulator tests
+#   speech=true  something that the slow tests of the speech model depend on
+#              changed. Only other plugins and the app's own tests are known not
+#              to matter
 #   supabase=true  the backend changed: run the Supabase checks
 # Main and manual runs always get everything. A run on main can stand in for
 # earlier commits that were skipped, so its own change doesn't say enough.
@@ -11,7 +14,7 @@ set -euo pipefail
 
 event="$1"
 if [[ "$event" == "push" || "$event" == "workflow_dispatch" ]]; then
-  printf 'app=true\nfull=true\nsupabase=true\n'
+  printf 'app=true\nfull=true\nspeech=true\nsupabase=true\n'
   exit
 fi
 
@@ -26,6 +29,7 @@ tr '\0' '\n' < "$files" >&2
 
 app=false
 full=false
+speech=false
 supabase=false
 while IFS= read -r -d '' file; do
   case "$file" in
@@ -33,10 +37,14 @@ while IFS= read -r -d '' file; do
     docs/*.md | README.md | CLAUDE.md | .github/PULL_REQUEST_TEMPLATE.md) ;;
     supabase/* | .github/workflows/supabase.yml) supabase=true ;;
     # These decide which jobs run, so a change here runs all of them.
-    .github/workflows/ci.yml | tool/ci_changes.sh) app=true full=true supabase=true ;;
+    .github/workflows/ci.yml | tool/ci_changes.sh) app=true full=true speech=true supabase=true ;;
+    assets/models/whisper/*) app=true full=true speech=true ;;
     lib/* | test/* | assets/*) app=true ;;
-    *) app=true full=true ;;
+    packages/ni_speech/*) app=true full=true speech=true ;;
+    packages/ni_*/* | integration_test/* | test_driver/*) app=true full=true ;;
+    *) app=true full=true speech=true ;;
   esac
 done < "$files"
 
-printf 'app=%s\nfull=%s\nsupabase=%s\n' "$app" "$full" "$supabase"
+printf 'app=%s\nfull=%s\nspeech=%s\nsupabase=%s\n' \
+  "$app" "$full" "$speech" "$supabase"
