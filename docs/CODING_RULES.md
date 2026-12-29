@@ -110,6 +110,8 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
   goes in the plugin's `android/src/androidTest/`. CI runs that folder on the
   emulator. `ni_blocking` shows the setup in `build.gradle.kts` and how a test
   turns on a permission.
+- CI starts the release app on the emulator with `tool/release_start_test.sh`,
+  because R8 can remove code that only the release app then misses.
 - Never skip, weaken or delete a test to get a green build.
 - One task per branch and pull request. Keep it small enough to review in one
   sitting, and squash when merging.
