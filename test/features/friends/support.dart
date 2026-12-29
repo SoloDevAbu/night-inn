@@ -65,10 +65,12 @@ Future<ProviderContainer> friendsContainer(
   List<RouteBase> routes = const [],
   FakeTelemetryService<AnalyticsEvent>? analytics,
   List<Override> overrides = const [],
+  DateTime Function()? now,
 }) async {
   final backend = FakeBackend();
   if (isSignedIn) backend.account = Account(id: 'me', email: email);
   final container = await createTestContainer(
+    now: now,
     routes: routes,
     startup: [if (routes.isNotEmpty) accountKeeperProvider],
     preferences: {

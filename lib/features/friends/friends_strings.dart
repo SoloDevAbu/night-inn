@@ -59,8 +59,8 @@ abstract final class FriendsStrings {
       code.length == 8 ? '${code.substring(0, 4)}-${code.substring(4)}' : code;
 
   /// Letter by letter for a screen reader.
-  static String spokenCode(String code) =>
-      'Your friend code: ${code.split('').join(' ')}';
+  static String spokenCode(String title, String code) =>
+      '$title: ${code.split('').join(' ')}';
   static String codeDays(int days) =>
       days <= 1 ? 'Works for 1 more day' : 'Works for $days more days';
   static const copy = 'Copy';
@@ -148,16 +148,20 @@ abstract final class FriendsStrings {
   static String removeTitle(String name) => 'Remove $name?';
   static const removeDetail =
       'You cannot visit each other any more, and gifts that are not opened yet '
-      'are gone. You also get a new friend code.';
+      'are gone. You also get a new friend code. If you run an inn together, '
+      'you each keep one.';
   static const block = 'Block';
   static String blockTitle(String name) => 'Block $name?';
   static const blockDetail =
-      'They are removed and cannot add you again. Nobody tells them.';
+      'They cannot add you again, and nobody tells them. If you run an inn '
+      'together, you each keep one. You leave the challenge groups that you '
+      'are both in.';
   static const report = 'Report and block';
   static const reportTitle = 'What is wrong?';
   static const reportDetail =
-      'We get to see their name, the name of their inn and your reason. They '
-      'are also blocked.';
+      'We get to see their name, the names of their inn and of what you share, '
+      'and your reason. They are also blocked. You leave the challenge groups '
+      'that you are both in.';
   static String reason(ReportReason reason) => switch (reason) {
     ReportReason.name => 'A bad name',
     ReportReason.harassment => 'They bother me',

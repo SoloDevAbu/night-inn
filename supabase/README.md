@@ -180,7 +180,9 @@ coins and the damage that a night brings to a shared inn.
 week, once there are two members. The kind changes every week. The target is a
 number of nights per member. It follows the size of the group until the first
 night counts, and can only shrink after that. The app then writes the user's own
-nights to `challenge_progress`, and pays the reward itself.
+nights to `challenge_progress`, and pays the reward itself. Once the nights reach
+the target, `challenges.is_won` stays true. Otherwise somebody who leaves would
+take the win of the others along.
 
 ## The shared inn
 

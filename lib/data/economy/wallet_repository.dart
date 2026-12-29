@@ -55,6 +55,23 @@ final class WalletRepository {
     return {for (final row in rows) row.id};
   }
 
+  /// Like [pay], for one of several rewards whose ids begin with [prefix], but
+  /// only as long as fewer than [limit] of them were paid. Returns whether it
+  /// was paid just now.
+  Future<bool> payUpTo(int limit, CoinEntry entry, {required String prefix}) =>
+      _db.transaction(() async {
+        if ((await loadKnownWith(prefix)).length >= limit) return false;
+        return await pay(entry) == PaymentResult.saved;
+      });
+
+  /// The [CoinEntry.id]s in the coin history that begin with [prefix].
+  Future<Set<String>> loadKnownWith(String prefix) async {
+    final rows = await (_db.select(
+      _db.coinEntries,
+    )..where((row) => row.id.substr(1, prefix.length).equals(prefix))).get();
+    return {for (final row in rows) row.id};
+  }
+
   /// The latest lines of the coin history, newest first.
   Future<List<CoinEntry>> loadHistory({int limit = 50}) async {
     final rows =

@@ -1,65 +1,29 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/domain/friends/gift.dart';
 import 'package:night_inn/features/friends/friends_server.dart';
 import 'package:night_inn/features/friends/supabase_friends_server.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-typedef _Request = ({String name, Map<String, String> query, Object? body});
+import 'rest_server.dart';
 
 /// Answers like the server does. The answers were copied from a local Supabase.
 void main() {
-  late HttpServer server;
-  late SupabaseClient client;
+  late RestServer server;
   late SupabaseFriendsServer friends;
   late Map<String, (int, Object?)> answers;
-  late List<_Request> requests;
+  late List<RestRequest> requests;
 
   setUp(() async {
-    answers = {'POST /auth/v1/signup': (200, _session)};
-    requests = [];
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0)
-      ..listen((request) async {
-        final body = await utf8.decodeStream(request);
-        final name = '${request.method} ${request.uri.path}';
-        requests.add((
-          name: name,
-          query: request.uri.queryParameters,
-          body: body.isEmpty ? null : jsonDecode(body),
-        ));
-        final (status, answer) = answers[name] ?? (404, <String, Object?>{});
-        final response = request.response..statusCode = status;
-        response.headers
-          ..contentType = ContentType.json
-          ..set('x-supabase-api-version', '2024-01-01');
-        if (answer != null) response.write(jsonEncode(answer));
-        await response.close();
-      });
-    client = SupabaseClient(
-      'http://127.0.0.1:${server.port}',
-      'sb_publishable_test',
-      authOptions: const AuthClientOptions(
-        authFlowType: AuthFlowType.implicit,
-        autoRefreshToken: false,
-      ),
-    );
+    server = await RestServer.start();
+    answers = server.answers;
+    requests = server.requests;
     friends = SupabaseFriendsServer(
-      client,
+      server.client,
       patience: const Duration(seconds: 2),
     );
-    addTearDown(() async {
-      await client.dispose();
-      await server.close(force: true);
-    });
   });
 
-  Future<void> signIn() async {
-    await client.auth.signInAnonymously();
-    requests.clear();
-  }
+  Future<void> signIn() => server.signIn();
 
   T value<T>(Reply<T> reply) => (reply as Done<T>).value;
 
@@ -248,33 +212,8 @@ void main() {
       ..['POST /rest/v1/rpc/friend_code'] = (403, _error('42501'))
       ..['POST /auth/v1/token'] = (400, _error('session_not_found'));
     expect((await friends.loadCode()).problem, BackendProblem.signedOut);
-    expect(client.auth.currentSession, isNull);
+    expect(server.client.auth.currentSession, isNull);
   });
 }
 
 Map<String, Object?> _error(String code) => {'code': code, 'message': 'No'};
-
-String _part(Object? json) =>
-    base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
-
-final Map<String, Object?> _session = {
-  // Not signed, because only the server checks that.
-  'access_token': [
-    _part({'alg': 'HS256', 'typ': 'JWT'}),
-    _part({'sub': 'me', 'exp': 4102444800}),
-    _part('signature'),
-  ].join('.'),
-  'token_type': 'bearer',
-  'expires_in': 3600,
-  'refresh_token': 'refresh',
-  'user': {
-    'id': 'me',
-    'aud': 'authenticated',
-    'role': 'authenticated',
-    'email': '',
-    'app_metadata': <String, Object?>{},
-    'user_metadata': <String, Object?>{},
-    'created_at': '2026-06-01T08:00:00Z',
-    'is_anonymous': true,
-  },
-};
