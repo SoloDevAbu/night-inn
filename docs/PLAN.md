@@ -60,7 +60,7 @@ at night and monsters wreck it. Android first, offline first.
 | 2D-3 Morning story function | done | [#27](https://github.com/SoloDevAbu/night-inn/pull/27) |
 | 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | | |
-| 3B-1 Sleep talk to text | next | |
+| 3B-1 Sleep talk to text | done | [#38](https://github.com/SoloDevAbu/night-inn/pull/38) |
 | 3B-2 Speech bubbles and morning story | next | |
 | 3C-1 Friends, visits, gifts, pranks | | |
 | 3C-2 Shared inn and group challenges | | |
