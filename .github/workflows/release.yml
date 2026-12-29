@@ -1,0 +1,206 @@
+name: Release
+
+# Builds what goes to Google Play: a signed bundle, and an APK made from it. It
+# publishes nothing. docs/RELEASE.md explains how to use it.
+on:
+  workflow_dispatch:
+  # A rehearsal without the real key and app keys, when the release setup changes.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - android/app/build.gradle.kts
+      - tool/release/**
+      - tool/release_start_test.sh
+      # A library or plugin can bring a permission that nobody has approved.
+      - pubspec.lock
+      - "**/AndroidManifest.xml"
+      - packages/*/android/build.gradle.kts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build the bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - name: Check that CI passed on this commit
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=CI%20OK&per_page=100" \
+            --jq '[.check_runs[] | select(.conclusion == "success" and .app.slug == "github-actions")] | length')"
+          if [[ "$passed" == 0 ]]; then
+            echo "::error::CI has not passed on this commit. Wait for it to turn green, then run this again."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not the setup action of CI, because that one restores caches. What goes to
+      # the store is built from scratch, and holds nothing from an earlier build.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: false
+          pub-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Look for libraries in the mirror first
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/actions/setup/mirror.init.gradle ~/.gradle/init.d/
+          cat >> ~/.gradle/gradle.properties <<'END'
+          systemProp.org.gradle.internal.repository.max.tentatives=6
+          systemProp.org.gradle.internal.repository.initial.backoff=1000
+          END
+      - run: flutter pub get --enforce-lockfile
+      # These are public: anyone can read them in the app. They are stored as
+      # secrets all the same, so that GitHub keeps a secret key that was entered by
+      # mistake out of this public log. A rehearsal goes without, or it would leave
+      # an account on the real server.
+      - name: Collect the app keys
+        env:
+          SUPABASE_URL: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPABASE_URL || '' }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPABASE_PUBLISHABLE_KEY || '' }}
+          REVENUECAT_ANDROID_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.REVENUECAT_ANDROID_KEY || '' }}
+          POSTHOG_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.POSTHOG_KEY || '' }}
+          POSTHOG_HOST: ${{ github.event_name == 'workflow_dispatch' && secrets.POSTHOG_HOST || '' }}
+          SENTRY_DSN: ${{ github.event_name == 'workflow_dispatch' && secrets.SENTRY_DSN || '' }}
+        run: |
+          set -o pipefail
+          dart run tool/release/app_keys.dart "$RUNNER_TEMP/app_keys.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Google Play wants a higher version code for every upload. The number of
+      # the run always grows.
+      - id: version
+        run: |
+          version="$(sed -nE 's/^version: ([0-9.]+).*/\1/p' pubspec.yaml)"
+          test -n "$version"
+          echo "name=night-inn-$version-$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - run: >
+          flutter build appbundle --release -P universalApk
+          --build-number="$GITHUB_RUN_NUMBER"
+          --dart-define-from-file="$RUNNER_TEMP/app_keys.json"
+      - name: Check the build against the rules of Google Play
+        run: >
+          dart run tool/release/check_app.dart
+          build/app/outputs/bundle/release/app-release.aab
+          build/app/outputs/apk_from_bundle/release/app-release-universal.apk
+          "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/apk_from_bundle/release/app-release-universal.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      # Turns the short names in a crash report back into the real ones. Google
+      # Play finds a copy in the bundle.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.version.outputs.name }}-r8-mapping
+          path: build/app/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 90 }}
+
+  # The only job that sees the upload key. It runs none of the many plugins and
+  # libraries that the build needs. The environment gives the key to main only.
+  sign:
+    name: Sign
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && 'release' || '' }}
+    outputs:
+      name: ${{ steps.sign.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: unsigned
+      - id: sign
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.UPLOAD_KEYSTORE_BASE64 || '' }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.UPLOAD_KEYSTORE_PASSWORD || '' }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          tool/release/sign.sh \
+            unsigned/bundle/release/app-release.aab \
+            unsigned/apk_from_bundle/release/app-release-universal.apk \
+            signed "$NAME"
+          # Has "test-key" in it if there was no upload key.
+          echo "name=$(basename signed/*.aab .aab)" >> "$GITHUB_OUTPUT"
+      - run: cat signed/signed.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.sign.outputs.name }}
+          path: |
+            signed/*.aab
+            signed/*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 90 }}
+
+  # The app that was just signed must start, on the Android version of the other
+  # emulator tests and on the newest one the app is made for, with 16 KB pages.
+  start:
+    name: Starts on Android ${{ matrix.android }}
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 14, api: 34, target: default, page: 4096 }
+          - { android: 16, api: 36, target: google_apis_ps16k, page: 16384 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.sign.outputs.name }}
+          path: release
+      - run: mv release/*.apk release/app.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          # With the 2.5 GB it gets otherwise, the image with 16 KB pages runs out
+          # of memory after booting. Android then stops one app after the other,
+          # its own and this one too. Phones with such pages have 8 GB or more.
+          ram-size: 4096M
+          disable-animations: true
+          script: |
+            test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = ${{ matrix.page }}
+            tool/release_start_test.sh release/app.apk

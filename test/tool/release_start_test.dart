@@ -19,6 +19,8 @@ case "$*" in
     if [[ -e "$STATE" ]]; then echo "$LATER_PID"; else echo 100; fi
     touch "$STATE" ;;
   "shell dumpsys activity activities") echo "$SCREEN" ;;
+  "shell dumpsys activity exit-info com.solodevabu.nightinn") echo "$EXITS" ;;
+  "logcat -b all -d") echo "$EXITS" ;;
   "logcat -d -t 300" | "logcat -d -s ActivityTaskManager:I flutter:V") ;;
   *) echo "Unexpected: adb $*" >&2; exit 1 ;;
 esac
@@ -32,6 +34,7 @@ const _healthy = {
       'com.solodevabu.nightinn/.MainActivity: +1s200ms',
   'FLUTTER': 'I flutter : Hello',
   'LATER_PID': '100',
+  'EXITS': '',
   'SCREEN':
       '  topResumedActivity=ActivityRecord{1 u0 '
       'com.solodevabu.nightinn/.MainActivity t9}',
@@ -103,6 +106,12 @@ void main() {
     final result = start({'LATER_PID': '200'});
     expect(result.exitCode, 1);
     expect(result.stdout, contains('FAILED: the app stopped or restarted'));
+  });
+
+  test('says why Android ended the app', () {
+    final result = start({'LATER_PID': '200', 'EXITS': 'reason=LOW_MEMORY'});
+    expect(result.stdout, contains('pid at first: 100, now: 200'));
+    expect(result.stdout, contains('reason=LOW_MEMORY'));
   });
 
   test('fails when the APK cannot be installed', () {
