@@ -15,6 +15,7 @@ import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
+import 'package:night_inn/features/attacks/attacks.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/friends/friends.dart';
@@ -86,6 +87,7 @@ final List<SettingsItem> settingsItems = [
 final List<MorningPart> morningParts = [
   // One on each line.
   arrivalsMorningPart,
+  attacksMorningPart,
   friendsMorningPart,
 ];
 
@@ -110,6 +112,7 @@ final List<ProviderListenable<Object?>> startupProviders = [
   nightBlockingProvider,
   nightKeeperProvider,
   nightSettlerProvider,
+  monsterSenderProvider,
   accountKeeperProvider,
   storeKeeperProvider,
   coinPurseProvider,
