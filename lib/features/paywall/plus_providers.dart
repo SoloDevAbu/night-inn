@@ -48,7 +48,10 @@ final plusStateProvider = Provider<PlusState>((ref) {
   // A plan can run out while the app is in the background.
   final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
   ref.onDispose(lifecycle.dispose);
-  final entitlements = ref.watch(entitlementsProvider).value;
+  // Only the value, so that the first answer changes nothing for most users.
+  final entitlements = ref.watch(
+    entitlementsProvider.select((answer) => answer.value),
+  );
   final now = ref.watch(clockProvider)();
   if (entitlements == null || !entitlements.isPremiumAt(now)) {
     return PlusState.off;
