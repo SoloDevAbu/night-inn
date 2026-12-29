@@ -29,8 +29,9 @@ android {
 
     buildTypes {
         release {
-            // Debug-signed until the owner supplies an upload key.
-            // See docs/NEEDS_FROM_OWNER.md; task 5F wires up the real key.
+            // Only a stand-in. The upload key never gets near Gradle and its plugins:
+            // the release workflow signs the finished files again in a job of its own.
+            // Google Play refuses files with this debug key. See docs/RELEASE.md.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -45,6 +46,14 @@ kotlin {
 // Night Inn is not in Amazon's store, so leave out its SDK, which RevenueCat adds.
 configurations.configureEach {
     exclude(group = "com.revenuecat.purchases", module = "purchases-hybrid-common-store-amazon")
+}
+
+// The release workflow passes -P universalApk. Then the installable APK is made from the
+// store bundle, so testing it tests what goes to the store.
+if (project.hasProperty("universalApk")) {
+    tasks.matching { it.name == "bundleRelease" }.configureEach {
+        finalizedBy("packageReleaseUniversalApk")
+    }
 }
 
 flutter {

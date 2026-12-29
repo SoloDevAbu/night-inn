@@ -138,3 +138,6 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 4E-4 | Let the alarm ring and tap around before you stop it. Then stop it after a good night | Nothing is heard over the alarm. Shortly after it stops, the desk bell rings twice, softly enough for someone who just woke up | Not run |
 | 4E-5 | In Settings turn off Sound effects, then Vibration, then turn on Less motion, and use the app after each | No sounds, then no ticks, then screens open at once and nothing sparkles. Before that, screens open like two doors, without stutter | Not run |
 | 4E-6 | Repair a damaged room and go back to the home screen | The room sparkles for a moment once the inn is in sight | Not run |
+| 5F-1 | Needs the upload key. Install the APK of one Release run, play a night, then install the APK of a later Release run over it without uninstalling | The new version starts, and the inn, guests and coins are still there | Not run |
+| 5F-2 | Needs the app on a test track. Install it from Google Play and open every screen once | It starts, and every screen opens | Not run |
+| 5F-3 | On a Pixel 8 or later, turn on "Boot with 16KB page size" in the developer options (this erases the phone). Install the APK, play the rain sound and record one night | It starts without a warning about page size, and sounds and recording work | Not run |
