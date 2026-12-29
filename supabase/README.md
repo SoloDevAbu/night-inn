@@ -115,6 +115,7 @@ The entitlement is `plus`, the subscriptions are `plus_monthly` and
 | `gifts` | The app sends and opens them, see [Friends](#friends) |
 | `friend_blocks` | `block_person()` adds them, the app can only take them back |
 | `friendships`, `shared_inn_members`, `challenge_group_members` | Functions add people, the app can only leave |
+| `shared_inn_invitations` | `invite_partner()` adds them, the app can only take them back |
 | `shared_inns`, `shared_inn_areas`, `shared_inn_decorations`, `challenge_groups`, `challenges` | Functions only |
 | `challenge_progress` | The app, for the user's own nights while the week is open |
 | `entitlements`, `owned_packs` | `revenuecat_webhook` only |
@@ -159,8 +160,59 @@ The app can set the inn's name again. For someone who keeps doing that, delete
 the user under Authentication.
 
 Friends must not learn when somebody sleeps. That is why `inns.updated_at` cannot
-be read, nor `gifts.sent_at`, and `gifts.opened_at` only holds the day. Keep it that way when you add
-something that friends can see.
+be read, nor `gifts.sent_at`, and `gifts.opened_at` only holds the day. The same
+goes for when somebody joined a group or a shared inn. Keep it that way when you
+add something that friends can see.
+
+## Challenge groups
+
+`create_challenge_group()` starts a group, and `challenge_group_code()` gives any
+member a code that lets others in for a week. A group has eight seats, and a user
+can be in three groups. `join_challenge_group()` returns `joined`, `already_in`,
+`unknown_code`, `blocked`, `full`, `too_many_groups` or `too_many_tries`. The
+members do not have to be friends. They see each other's names and how many
+nights of the week count, but not which.
+
+`start_challenges(monday)` gives each of the user's groups a challenge for that
+week, once there are two members. The kind changes every week. The target is a
+number of nights per member. It follows the size of the group until the first
+night counts, and can only shrink after that. The app then writes the user's own
+nights to `challenge_progress`, and pays the reward itself.
+
+## The shared inn
+
+A user can run one inn together with one friend. `open_shared_inn()` opens it,
+`invite_partner()` asks a friend and `join_shared_inn()` says yes. Whoever says
+yes gives up an inn that they had alone.
+
+The server keeps the inn, so that two phones cannot undo each other's changes.
+The app reads `shared_inns.version` and sends it along with every change to the
+rooms (`save_shared_area()`) and decorations (`save_shared_decoration()`). If
+something else happened in between, the answer is `changed`, nothing is paid and
+the app loads the inn again. The rules and prices are in the app. The server only
+makes sure that nothing is lost: levels never fall, and only bad nights break
+things. `add_shared_night()` brings in what a night of either partner did, once.
+
+`leave_partner()` ends the partnership. Nobody loses an inn over it: whoever
+leaves moves to a copy, and the other one keeps the old one.
+
+## What a block does to groups and shared inns
+
+- Partners have to be friends. When a friendship ends, with or without a block,
+  the partnership ends as if the user had left, and open invitations between the
+  two are gone.
+- Whoever blocks someone leaves the challenge groups that both are in. The other
+  one stays. Otherwise a block would tell them, and every member could throw out
+  every other.
+- Nobody can join a group that has someone in it whom they blocked (`blocked`) or
+  who blocked them (`unknown_code`, so that they are not told).
+- `friend_blocks.shared_names` and the report keep the names of the groups and the
+  inn that the two shared. To take away a bad one:
+
+```sql
+update public.challenge_groups set name = 'Night Owls' where name = '<name>';
+update public.shared_inns set name = 'Night Inn' where name = '<name>';
+```
 
 ## Signing in
 

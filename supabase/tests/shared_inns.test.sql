@@ -113,9 +113,9 @@ select isnt_empty(
   'delete from public.shared_inn_members where user_id = auth.uid() returning 1',
   'Users can leave'
 );
-select is_empty('select * from public.shared_inns', 'Whoever left no longer sees the inn');
+select is_empty('select id from public.shared_inns', 'Whoever left no longer sees the inn');
 select pg_temp.sign_in('ben');
-select isnt_empty('select * from public.shared_inns', 'The inn stays for the partner');
+select isnt_empty('select id from public.shared_inns', 'The inn stays for the partner');
 select isnt_empty(
   'delete from public.shared_inn_members where user_id = auth.uid() returning 1',
   'The last partner can leave as well'
