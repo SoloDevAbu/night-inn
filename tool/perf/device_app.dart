@@ -9,6 +9,7 @@ import 'dart:ui';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/app/night_inn_app.dart';
 import 'package:night_inn/app/registry.dart';
@@ -23,6 +24,7 @@ import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/home_widget/home_widget.dart';
+import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/game/inn/inn_view.dart';
@@ -87,7 +89,9 @@ Future<void> _until(bool Function() isTrue, String what) async {
   throw StateError('Waited too long for $what');
 }
 
-bool _isShown(Finder finder) => finder.evaluate().isNotEmpty;
+bool _isShown(Finder finder) =>
+    // Null until runApp has done its work.
+    WidgetsBinding.instance.rootElement != null && finder.evaluate().isNotEmpty;
 
 /// Makes the inn of someone who has played for months.
 Future<void> _seed() async {
@@ -137,6 +141,20 @@ Future<void> _seed() async {
 Future<void> _start(Stopwatch watch) async {
   final container = await _open();
   final shown = <String, int>{};
+  // What the inn waits for.
+  for (final (name, provider) in [
+    ('artMs', innSpritesProvider),
+    ('innDataMs', innProvider),
+    ('decorationsMs', innDecorationsProvider),
+    ('guestBookMs', innGuestBookProvider),
+  ]) {
+    container.listen(provider as ProviderListenable<AsyncValue<Object?>>, (
+      _,
+      now,
+    ) {
+      if (now.value != null) shown[name] ??= watch.elapsedMilliseconds;
+    });
+  }
   final done = Completer<void>();
   void look(Duration _) {
     shown['firstFrameMs'] ??= watch.elapsedMilliseconds;

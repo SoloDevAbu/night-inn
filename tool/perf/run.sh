@@ -42,7 +42,8 @@ for scale in "${scales[@]}"; do adb shell settings put global "$scale" 1; done
 
 fail() {
   echo "FAILED: $1"
-  adb logcat -d -t 200 || true
+  app_log || true
+  adb logcat -b crash -d || true
   exit 1
 }
 
