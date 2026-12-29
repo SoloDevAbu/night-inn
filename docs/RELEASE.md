@@ -121,6 +121,6 @@ after the user starts it, shows a notification, and can be stopped by the user.
 | Health apps | Sleep tracking. Reads and writes sleep in Health Connect, only after the user turns each on |
 
 Two more permissions get a close look in the review, and the user grants both in
-the phone's settings: usage access (`PACKAGE_USAGE_STATS`) shows which app is
-open, and drawing over other apps (`SYSTEM_ALERT_WINDOW`) shows the block screen.
-Name both in the store description, and show them in the video of the blocking.
+the phone's settings. Usage access (`PACKAGE_USAGE_STATS`) shows which app is
+open and, after an emergency unlock, how long the chosen apps were used. Drawing over other apps (`SYSTEM_ALERT_WINDOW`) shows the block
+screen. Name both in the store description, and show them in the video of the blocking.
