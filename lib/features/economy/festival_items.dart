@@ -53,7 +53,7 @@ class _FestivalItems extends ConsumerWidget {
                   id: item.id,
                   semanticLabel: item.look,
                 ),
-                trailing: PixelText(EconomyStrings.coins(item.price)),
+                value: PixelText(EconomyStrings.coins(item.price)),
               ),
             ),
           const SizedBox(height: PixelMetrics.gapSmall),

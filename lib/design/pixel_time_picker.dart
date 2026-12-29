@@ -15,6 +15,7 @@ class PixelTimePicker extends StatelessWidget {
     required this.onChanged,
     super.key,
     this.minuteStep = 5,
+    this.semanticLabel,
   }) : assert(hour >= 0 && hour < 24, 'hour must be 0 to 23'),
        assert(minute >= 0 && minute < 60, 'minute must be 0 to 59'),
        assert(
@@ -27,6 +28,14 @@ class PixelTimePicker extends StatelessWidget {
   final int minute;
   final void Function(int hour, int minute) onChanged;
   final int minuteStep;
+
+  /// Says what the time is for, on a screen with several of them.
+  final String? semanticLabel;
+
+  String _part(String part) => switch (semanticLabel) {
+    null => part,
+    final whole => DesignStrings.partOf(whole, part),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +50,7 @@ class PixelTimePicker extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _Spinner(
-              label: DesignStrings.hour,
+              label: _part(DesignStrings.hour),
               value: hour,
               next: (hour + 1) % 24,
               previous: (hour + 23) % 24,
@@ -58,7 +67,7 @@ class PixelTimePicker extends StatelessWidget {
               ),
             ),
             _Spinner(
-              label: DesignStrings.minute,
+              label: _part(DesignStrings.minute),
               value: minute,
               // Lands on whole steps, even from a minute between two of them.
               next: (minute ~/ minuteStep + 1) * minuteStep % 60,
@@ -90,6 +99,7 @@ class PixelTimePicker extends StatelessWidget {
 
   Widget _periodButton(String label, {required bool isSelected}) => PixelButton(
     label: label,
+    semanticLabel: _part(label),
     kind: isSelected ? PixelButtonKind.primary : PixelButtonKind.secondary,
     selected: isSelected,
     onPressed: () {

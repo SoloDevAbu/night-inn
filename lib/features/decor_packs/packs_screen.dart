@@ -188,6 +188,7 @@ class _ShelfState extends ConsumerState<_Shelf> {
         const SizedBox(height: PixelMetrics.gapSmall),
         PixelButton(
           label: PackStrings.decorate,
+          semanticLabel: DesignStrings.partOf(pack.name, PackStrings.decorate),
           kind: PixelButtonKind.secondary,
           // Every piece may stand in the lobby, which is always open.
           onPressed: () => context.go(decorateLocation(AreaId.lobby)),
@@ -200,7 +201,10 @@ class _ShelfState extends ConsumerState<_Shelf> {
             case final offer?)
           PixelButton(
             label: PackStrings.buy(offer.price),
-            semanticLabel: '${pack.name}. ${PackStrings.buy(offer.price)}',
+            semanticLabel: DesignStrings.partOf(
+              pack.name,
+              PackStrings.buy(offer.price),
+            ),
             onPressed: _isBusy ? null : () => unawaited(_buy(pack, offer)),
           )
         else
@@ -238,7 +242,11 @@ class _PackPanel extends StatelessWidget {
             children: [
               for (final item in pack.items)
                 SizedBox(
-                  width: (constraints.maxWidth / 3).floorToDouble(),
+                  // With large text there is no room for three names.
+                  width:
+                      (constraints.maxWidth /
+                              (PixelMetrics.hasLargeText(context) ? 1 : 3))
+                          .floorToDouble(),
                   child: MergeSemantics(
                     child: Column(
                       children: [

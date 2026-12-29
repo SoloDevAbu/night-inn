@@ -59,6 +59,8 @@ class StoryPanel extends ConsumerWidget {
           SpeechBubble(
             portrait: const InnkeeperPortrait(),
             child: Semantics(
+              // Or all that follows is announced with the story.
+              container: true,
               liveRegion: true,
               child: PixelText(switch (story) {
                 AsyncData(:final value) => value.text,

@@ -146,7 +146,7 @@ class _OpenArea extends ConsumerWidget {
           ),
           const SizedBox(height: PixelMetrics.gapSmall),
           if (room.damage > 0) ...[
-            const PixelText(EconomyStrings.condition),
+            const ExcludeSemantics(child: PixelText(EconomyStrings.condition)),
             const SizedBox(height: PixelMetrics.gapSmall),
             PixelProgressBar(
               value: 1 - room.damage / Area.maxDamage,
@@ -160,6 +160,7 @@ class _OpenArea extends ConsumerWidget {
           ] else if (upgradePrice != null)
             PriceButton(
               label: EconomyStrings.upgrade(upgradePrice),
+              place: EconomyStrings.areaName(room.id),
               price: upgradePrice,
               wallet: data.wallet,
               onPressed: () => unawaited(_upgrade(context, ref, upgradePrice)),
@@ -188,11 +189,16 @@ class _OpenArea extends ConsumerWidget {
       areaId: room.id,
     );
     final cost = offer is Repaired ? offer.cost : null;
+    final label = cost == null || cost == full
+        ? EconomyStrings.repair(full)
+        : EconomyStrings.repairPart(cost);
     return [
       PixelButton(
-        label: cost == null || cost == full
-            ? EconomyStrings.repair(full)
-            : EconomyStrings.repairPart(cost),
+        label: label,
+        semanticLabel: DesignStrings.partOf(
+          EconomyStrings.areaName(room.id),
+          label,
+        ),
         icon: PixelGlyph.coin,
         onPressed: cost == null ? null : () => unawaited(_repair(context, ref)),
       ),
@@ -283,6 +289,7 @@ class _ClosedArea extends ConsumerWidget {
           if (first == null)
             PriceButton(
               label: _priceLabel(price),
+              place: _isSecret ? null : EconomyStrings.areaName(area),
               price: price,
               wallet: data.wallet,
               onPressed: () => unawaited(_open(context, ref, price)),

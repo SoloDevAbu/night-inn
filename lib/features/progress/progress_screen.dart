@@ -106,6 +106,7 @@ class _WeekPicker extends ConsumerWidget {
         ),
         Expanded(
           child: Semantics(
+            container: true,
             header: true,
             liveRegion: true,
             child: PixelText(

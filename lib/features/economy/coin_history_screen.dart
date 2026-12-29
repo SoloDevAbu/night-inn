@@ -54,7 +54,7 @@ class _Entry extends ConsumerWidget {
       subtitle: EconomyStrings.date(
         ref.watch(timeZoneProvider).dateAt(entry.at),
       ),
-      trailing: PixelText(
+      value: PixelText(
         EconomyStrings.amount(entry.amount),
         style: PixelTextStyle.label,
         color: entry.amount > 0 ? NightPalette.good : NightPalette.text,
