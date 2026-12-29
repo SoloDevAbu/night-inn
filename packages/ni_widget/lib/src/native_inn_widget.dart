@@ -8,15 +8,18 @@ class NativeInnWidget implements InnWidget {
   final WidgetHostApi _host;
 
   @override
-  Future<WidgetUpdate> update(List<InnWidgetEntry> entries) async {
-    checkEntries(entries);
+  Future<WidgetUpdate> update(
+    List<InnWidgetEntry> entries, {
+    Map<String, InnWidgetPicture> pictures = const {},
+  }) async {
+    checkEntries(entries, pictures);
     return await _host.update([
       for (final entry in entries)
         EntryMessage(
           fromMs: entry.from.millisecondsSinceEpoch,
           content: entry.content,
         ),
-    ]);
+    ], pictures);
   }
 
   @override

@@ -107,27 +107,28 @@ enum WidgetUpdate {
   unsupported,
 }
 
+/// What the widget shows for a while.
 class InnWidgetContent {
   InnWidgetContent({
     required this.title,
     required this.message,
-    required this.imageLabel,
-    this.imagePath,
+    required this.label,
+    this.picture,
   });
 
   String title;
 
   String message;
 
-  /// Describes the picture to a screen reader.
-  String imageLabel;
+  /// What a screen reader says for the whole widget.
+  String label;
 
-  /// A PNG in the app's private storage. The widget keeps a copy, so the file
-  /// may change or go once the update is done.
-  String? imagePath;
+  /// The name of a picture that is sent along. Without one, the widget shows
+  /// the inn that comes with the app.
+  String? picture;
 
   List<Object?> _toList() {
-    return <Object?>[title, message, imageLabel, imagePath];
+    return <Object?>[title, message, label, picture];
   }
 
   Object encode() {
@@ -139,8 +140,8 @@ class InnWidgetContent {
     return InnWidgetContent(
       title: result[0]! as String,
       message: result[1]! as String,
-      imageLabel: result[2]! as String,
-      imagePath: result[3] as String?,
+      label: result[2]! as String,
+      picture: result[3] as String?,
     );
   }
 
@@ -155,8 +156,8 @@ class InnWidgetContent {
     }
     return _deepEquals(title, other.title) &&
         _deepEquals(message, other.message) &&
-        _deepEquals(imageLabel, other.imageLabel) &&
-        _deepEquals(imagePath, other.imagePath);
+        _deepEquals(label, other.label) &&
+        _deepEquals(picture, other.picture);
   }
 
   @override
@@ -165,7 +166,73 @@ class InnWidgetContent {
 
   @override
   String toString() {
-    return 'InnWidgetContent(title: $title, message: $message, imageLabel: $imageLabel, imagePath: $imagePath)';
+    return 'InnWidgetContent(title: $title, message: $message, label: $label, picture: $picture)';
+  }
+}
+
+/// Pixel art, with one pixel for each art pixel. The widget enlarges it without
+/// blur and cuts off what does not fit.
+class InnWidgetPicture {
+  InnWidgetPicture({
+    required this.png,
+    required this.focusLeft,
+    required this.focusTop,
+    required this.focusWidth,
+    required this.focusHeight,
+  });
+
+  Uint8List png;
+
+  int focusLeft;
+
+  int focusTop;
+
+  int focusWidth;
+
+  int focusHeight;
+
+  List<Object?> _toList() {
+    return <Object?>[png, focusLeft, focusTop, focusWidth, focusHeight];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static InnWidgetPicture decode(Object result) {
+    result as List<Object?>;
+    return InnWidgetPicture(
+      png: result[0]! as Uint8List,
+      focusLeft: result[1]! as int,
+      focusTop: result[2]! as int,
+      focusWidth: result[3]! as int,
+      focusHeight: result[4]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! InnWidgetPicture || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(png, other.png) &&
+        _deepEquals(focusLeft, other.focusLeft) &&
+        _deepEquals(focusTop, other.focusTop) &&
+        _deepEquals(focusWidth, other.focusWidth) &&
+        _deepEquals(focusHeight, other.focusHeight);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'InnWidgetPicture(png: $png, focusLeft: $focusLeft, focusTop: $focusTop, focusWidth: $focusWidth, focusHeight: $focusHeight)';
   }
 }
 
@@ -228,8 +295,11 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is InnWidgetContent) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    } else if (value is EntryMessage) {
+    } else if (value is InnWidgetPicture) {
       buffer.putUint8(131);
+      writeValue(buffer, value.encode());
+    } else if (value is EntryMessage) {
+      buffer.putUint8(132);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -245,6 +315,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 130:
         return InnWidgetContent.decode(readValue(buffer)!);
       case 131:
+        return InnWidgetPicture.decode(readValue(buffer)!);
+      case 132:
         return EntryMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -269,7 +341,10 @@ class WidgetHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<WidgetUpdate> update(List<EntryMessage> entries) async {
+  Future<WidgetUpdate> update(
+    List<EntryMessage> entries,
+    Map<String, InnWidgetPicture> pictures,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.ni_widget.WidgetHostApi.update$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -278,7 +353,7 @@ class WidgetHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[entries],
+      <Object?>[entries, pictures],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(

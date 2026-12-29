@@ -212,34 +212,38 @@ enum class WidgetUpdate(val raw: Int) {
   }
 }
 
-/** Generated class from Pigeon that represents data sent in messages. */
+/**
+ * What the widget shows for a while.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
 data class InnWidgetContent (
   val title: String,
   val message: String,
-  /** Describes the picture to a screen reader. */
-  val imageLabel: String,
+  /** What a screen reader says for the whole widget. */
+  val label: String,
   /**
-   * A PNG in the app's private storage. The widget keeps a copy, so the file
-   * may change or go once the update is done.
+   * The name of a picture that is sent along. Without one, the widget shows
+   * the inn that comes with the app.
    */
-  val imagePath: String? = null
+  val picture: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): InnWidgetContent {
       val title = pigeonVar_list[0] as String
       val message = pigeonVar_list[1] as String
-      val imageLabel = pigeonVar_list[2] as String
-      val imagePath = pigeonVar_list[3] as String?
-      return InnWidgetContent(title, message, imageLabel, imagePath)
+      val label = pigeonVar_list[2] as String
+      val picture = pigeonVar_list[3] as String?
+      return InnWidgetContent(title, message, label, picture)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       title,
       message,
-      imageLabel,
-      imagePath,
+      label,
+      picture,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -250,19 +254,77 @@ data class InnWidgetContent (
       return true
     }
     val other = other as InnWidgetContent
-    return MessagesPigeonUtils.deepEquals(this.title, other.title) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.imageLabel, other.imageLabel) && MessagesPigeonUtils.deepEquals(this.imagePath, other.imagePath)
+    return MessagesPigeonUtils.deepEquals(this.title, other.title) && MessagesPigeonUtils.deepEquals(this.message, other.message) && MessagesPigeonUtils.deepEquals(this.label, other.label) && MessagesPigeonUtils.deepEquals(this.picture, other.picture)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.title)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.message)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.imageLabel)
-    result = 31 * result + MessagesPigeonUtils.deepHash(this.imagePath)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.label)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.picture)
     return result
   }
   override fun toString(): String {
-    return "InnWidgetContent(title=$title, message=$message, imageLabel=$imageLabel, imagePath=$imagePath)"
+    return "InnWidgetContent(title=$title, message=$message, label=$label, picture=$picture)"
+  }
+}
+
+/**
+ * Pixel art, with one pixel for each art pixel. The widget enlarges it without
+ * blur and cuts off what does not fit.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class InnWidgetPicture (
+  val png: ByteArray,
+  val focusLeft: Long,
+  val focusTop: Long,
+  val focusWidth: Long,
+  val focusHeight: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): InnWidgetPicture {
+      val png = pigeonVar_list[0] as ByteArray
+      val focusLeft = pigeonVar_list[1] as Long
+      val focusTop = pigeonVar_list[2] as Long
+      val focusWidth = pigeonVar_list[3] as Long
+      val focusHeight = pigeonVar_list[4] as Long
+      return InnWidgetPicture(png, focusLeft, focusTop, focusWidth, focusHeight)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      png,
+      focusLeft,
+      focusTop,
+      focusWidth,
+      focusHeight,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as InnWidgetPicture
+    return MessagesPigeonUtils.deepEquals(this.png, other.png) && MessagesPigeonUtils.deepEquals(this.focusLeft, other.focusLeft) && MessagesPigeonUtils.deepEquals(this.focusTop, other.focusTop) && MessagesPigeonUtils.deepEquals(this.focusWidth, other.focusWidth) && MessagesPigeonUtils.deepEquals(this.focusHeight, other.focusHeight)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.png)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.focusLeft)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.focusTop)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.focusWidth)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.focusHeight)
+    return result
+  }
+  override fun toString(): String {
+    return "InnWidgetPicture(png=${png.contentToString()}, focusLeft=$focusLeft, focusTop=$focusTop, focusWidth=$focusWidth, focusHeight=$focusHeight)"
   }
 }
 
@@ -321,6 +383,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       131.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          InnWidgetPicture.fromList(it)
+        }
+      }
+      132.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           EntryMessage.fromList(it)
         }
       }
@@ -337,8 +404,12 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(130)
         writeValue(stream, value.toList())
       }
-      is EntryMessage -> {
+      is InnWidgetPicture -> {
         stream.write(131)
+        writeValue(stream, value.toList())
+      }
+      is EntryMessage -> {
+        stream.write(132)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -349,7 +420,7 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface WidgetHostApi {
-  suspend fun update(entries: List<EntryMessage>): WidgetUpdate
+  suspend fun update(entries: List<EntryMessage>, pictures: Map<String, InnWidgetPicture>): WidgetUpdate
   suspend fun canRequestPin(): Boolean
   suspend fun requestPin(): Boolean
 
@@ -368,9 +439,10 @@ interface WidgetHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val entriesArg = args[0] as List<EntryMessage>
+            val picturesArg = args[1] as Map<String, InnWidgetPicture>
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.update(entriesArg))
+                listOf(api.update(entriesArg, picturesArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

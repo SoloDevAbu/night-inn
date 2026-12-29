@@ -21,6 +21,8 @@ import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/home_widget/home_widget.dart';
+import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
@@ -46,6 +48,7 @@ final List<RouteBase> featureRoutes = [
   buildRoute,
   progressRoute,
   friendsRoute,
+  paywallRoute(plusPerks),
 ];
 
 /// The buttons on the home screen, in order.
@@ -65,6 +68,7 @@ final List<HomeAction> homeActions = [
 final List<SettingsItem> settingsItems = [
   // One on each line.
   innNameItem,
+  homeWidgetItem,
   alarmItem,
   shareUsageItem,
   shareCrashesItem,
@@ -74,6 +78,7 @@ final List<SettingsItem> settingsItems = [
   versionItem,
   licensesItem,
   accountItem,
+  paywallItem,
   recordingItem,
 ];
 
@@ -82,6 +87,12 @@ final List<MorningPart> morningParts = [
   // One on each line.
   arrivalsMorningPart,
   friendsMorningPart,
+];
+
+/// What Night Inn Plus adds, as the paywall lists it, in order.
+final List<PlusPerk> plusPerks = [
+  // One on each line.
+  coinPursePerk,
 ];
 
 /// What must run from the start, even if no screen uses it, such as ending the
@@ -100,4 +111,7 @@ final List<ProviderListenable<Object?>> startupProviders = [
   nightKeeperProvider,
   nightSettlerProvider,
   accountKeeperProvider,
+  storeKeeperProvider,
+  coinPurseProvider,
+  homeWidgetKeeperProvider,
 ];

@@ -20,6 +20,13 @@ class FakeInnWidget implements InnWidget {
   bool acceptsPin = true;
 
   List<InnWidgetEntry> _entries = const [];
+  Map<String, InnWidgetPicture> _pictures = const {};
+
+  /// How often the app sent something.
+  int updates = 0;
+
+  /// What the widget shows now and later.
+  List<InnWidgetEntry> get entries => _entries;
 
   /// What the widget shows now.
   InnWidgetContent? get content =>
@@ -27,11 +34,19 @@ class FakeInnWidget implements InnWidget {
               _entries.firstOrNull)
           ?.content;
 
+  /// The picture that the widget shows now.
+  InnWidgetPicture? get picture => _pictures[content?.picture];
+
   @override
-  Future<WidgetUpdate> update(List<InnWidgetEntry> entries) async {
-    checkEntries(entries);
+  Future<WidgetUpdate> update(
+    List<InnWidgetEntry> entries, {
+    Map<String, InnWidgetPicture> pictures = const {},
+  }) async {
+    checkEntries(entries, pictures);
+    updates++;
     if (!isSupported) return WidgetUpdate.unsupported;
     _entries = List.of(entries);
+    _pictures = Map.of(pictures);
     return isPlaced ? WidgetUpdate.updated : WidgetUpdate.notPlaced;
   }
 
