@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/night/night_result.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/domain/balance/balance.dart';
 import 'package:night_inn/domain/inn/attack_rules.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/attacks/attacks_strings.dart';
@@ -50,6 +51,7 @@ class _Attacks extends ConsumerWidget {
       if (attack.damage > 0) areas.add(attack.area);
     }
     final wrecked = {for (final areas in wreckedBy.values) ...areas};
+    final damage = attacks.fold(0, (total, attack) => total + attack.damage);
     final inn = ref.watch(innProvider).value;
     final isRepaired =
         inn != null &&
@@ -71,7 +73,7 @@ class _Attacks extends ConsumerWidget {
               ].join(' '),
             ),
           ),
-        if (wrecked.isNotEmpty && attacks.last.damage == 0) ...[
+        if (damage >= Balance.maxNightDamage) ...[
           const SizedBox(height: PixelMetrics.gapSmall),
           const PixelText(AttacksStrings.limit, color: NightPalette.textMuted),
         ],

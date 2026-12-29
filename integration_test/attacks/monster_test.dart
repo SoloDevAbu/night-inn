@@ -75,7 +75,8 @@ void main() {
       'night',
       (night) => night.withEvent(BlockedAppOpened(bedtime.toUtc())),
     );
-    await waitFor(find.textContaining('Put the phone down'));
+    await waitFor(find.byType(PixelPanel));
+    container.read(routerProvider).go('/night');
     await waitFor(
       find.descendant(
         of: find.byType(MonsterNotice),

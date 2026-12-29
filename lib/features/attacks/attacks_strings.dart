@@ -33,6 +33,8 @@ abstract final class AttacksStrings {
   static const goToBed =
       'Put the phone down and no more will come. The mess can wait until '
       'morning.';
+  static const leavesSoon =
+      'It is morning. They run off when you close the inn.';
 
   // In the morning.
   static const title = 'Uninvited guests';

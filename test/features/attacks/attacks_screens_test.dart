@@ -56,6 +56,7 @@ void main() {
     String location = '/',
     double textScale = 1,
     bool brokenArt = false,
+    Size size = const Size(360, 780),
   }) async {
     final container = await attacksContainer(
       now: () => now,
@@ -63,9 +64,20 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => MonsterWatch(
-            builder: (layers) =>
-                InnHome(loading: const SizedBox(), layers: layers),
+          builder: (_, _) => HomeScreen(
+            scene: MonsterWatch(
+              builder: (layers) =>
+                  InnHome(loading: const SizedBox(), layers: layers),
+            ),
+            // So many that the scene is as small as in the app.
+            actions: [
+              for (var i = 0; i < 7; i++)
+                const HomeAction(
+                  label: 'Something',
+                  icon: PixelGlyph.moon,
+                  location: '/',
+                ),
+            ],
           ),
           routes: [
             nightRoute,
@@ -84,7 +96,13 @@ void main() {
     if (night.slips > 0) {
       await container.read(gameRepositoryProvider).sendMonsters(night.id);
     }
-    await pumpApp(tester, container, location: location, textScale: textScale);
+    await pumpApp(
+      tester,
+      container,
+      location: location,
+      textScale: textScale,
+      size: size,
+    );
     await settle(tester);
     return container;
   }
@@ -105,7 +123,6 @@ void main() {
       final container = await start(tester, withSlips(1));
       final attack = (await container.attacks()).single;
       expect(find.textContaining('!'), findsOneWidget);
-      expect(find.textContaining('Put the phone down'), findsOneWidget);
       expect(attack.damage, isPositive);
       await matches('home');
 
@@ -113,6 +130,23 @@ void main() {
       await settle(tester);
       expect(find.byType(PixelPanel), findsNothing);
     });
+
+    for (final size in const [Size(320, 568), Size(360, 780)]) {
+      testWidgets('home leaves the inn in sight with large text, $size', (
+        tester,
+      ) async {
+        await start(tester, withSlips(1), textScale: 2, size: size);
+        expect(tester.takeException(), isNull);
+        final scene = tester.getSize(find.byType(MonsterWatch)).height;
+        final notice = tester.getSize(
+          find.ancestor(
+            of: find.byType(MonsterNotice),
+            matching: find.byType(SingleChildScrollView),
+          ),
+        );
+        expect(notice.height, lessThanOrEqualTo(scene / 2));
+      });
+    }
 
     testWidgets('home counts several, and is quiet without any', (
       tester,
@@ -142,8 +176,22 @@ void main() {
       await matches('night');
     });
 
+    testWidgets('nobody is sent back to bed after the wake time', (
+      tester,
+    ) async {
+      now = plan.wakeTime.add(const Duration(minutes: 5));
+      await start(tester, withSlips(1), location: nightLocation);
+      expect(find.textContaining('Put the phone down'), findsNothing);
+      expect(find.textContaining('when you close the inn'), findsOneWidget);
+    });
+
     testWidgets('broken art does not hide the news', (tester) async {
-      await start(tester, withSlips(1), brokenArt: true);
+      await start(
+        tester,
+        withSlips(1),
+        brokenArt: true,
+        location: nightLocation,
+      );
       expect(tester.takeException(), isFormatException);
       expect(find.textContaining('Put the phone down'), findsOneWidget);
     });
@@ -191,6 +239,20 @@ void main() {
       await morning(tester, 40);
       expect(find.byType(PixelRowContent), findsNWidgets(5));
       expect(find.textContaining('barred the doors'), findsOneWidget);
+    });
+
+    testWidgets('does not name a limit that was not reached', (tester) async {
+      final container = await start(tester, withSlips(3).close(plan.wakeTime));
+      // As if the rooms had been too damaged already for any more.
+      await container
+          .read(databaseProvider)
+          .customStatement(
+            'UPDATE monster_attacks SET damage = 0 WHERE position = 2',
+          );
+      container.read(routerProvider).go(morningLocation(nightId));
+      await settle(tester);
+      expect(find.text('Uninvited guests'), findsOneWidget);
+      expect(find.textContaining('barred the doors'), findsNothing);
     });
 
     testWidgets('a quiet night says so once it is settled', (tester) async {

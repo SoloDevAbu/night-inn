@@ -44,11 +44,27 @@ class _MonsterWatchState extends ConsumerState<MonsterWatch> {
       fit: StackFit.expand,
       children: [
         widget.builder(_layers),
+        // With large text on a small phone it scrolls, so that the inn stays in
+        // sight.
         const Align(
           alignment: Alignment.topCenter,
-          child: SafeArea(
-            bottom: false,
-            child: MonsterNotice(margin: EdgeInsets.all(PixelMetrics.gapSmall)),
+          child: FractionallySizedBox(
+            heightFactor: 0.5,
+            alignment: Alignment.topCenter,
+            child: SafeArea(
+              bottom: false,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ScrollConfiguration(
+                  behavior: PixelScrollBehavior(),
+                  child: SingleChildScrollView(
+                    child: MonsterNotice.brief(
+                      margin: EdgeInsets.all(PixelMetrics.gapSmall),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],

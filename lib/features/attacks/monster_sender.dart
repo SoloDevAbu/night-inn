@@ -55,6 +55,14 @@ final class MonsterSender {
     if (!_ref.mounted) return;
     final night = await nights.loadOpen();
     if (!_ref.mounted || night == null || night.slips == 0) return;
+    final isUnlocked = night.events.any((event) => event is EmergencyUnlocked);
+    // An unlock that could not be saved or read would come too late to undo the
+    // damage. Settling the night sends the monsters if there was none.
+    final blocking = _ref.read(nightBlockingProvider);
+    if (blocking == NightBlocking.unknown ||
+        (blocking == NightBlocking.unlocked && !isUnlocked)) {
+      return;
+    }
     final now = _ref.read(clockProvider)();
     // Such a night is discarded, and must not leave damage behind.
     if (night.isFromWrongClock(now)) return;
@@ -64,10 +72,9 @@ final class MonsterSender {
     final age = now.difference(
       night.events.whereType<BlockedAppOpened>().last.at,
     );
-    // An opening in the future is from before the clock was set back.
-    if (!night.events.any((event) => event is EmergencyUnlocked) &&
-        !age.isNegative &&
-        age <= Night.unlockGrace) {
+    // The clock may have been set back a little since, which [Night.slips]
+    // forgives as well. An opening far in the future must not wait that long.
+    if (!isUnlocked && age.abs() <= Night.unlockGrace) {
       _next = Timer(
         Night.unlockGrace - age + const Duration(seconds: 1),
         () => unawaited(send()),

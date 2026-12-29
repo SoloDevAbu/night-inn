@@ -16,6 +16,14 @@ import '../../domain/support.dart';
 import '../blocking/support.dart' show reels;
 import 'support.dart';
 
+class _UnknownBlocking extends NightBlockingNotifier {
+  @override
+  NightBlocking build() => NightBlocking.unknown;
+
+  @override
+  Future<void> sync() async {}
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -201,6 +209,69 @@ void main() {
     await container.add(BlockedAppOpened(now.add(const Duration(minutes: 50))));
     await catchUp(sender);
     expect(await container.attacks(), hasLength(1));
+  });
+
+  test('an unlock brings none if the clock steps back a little', () async {
+    final container = await attacksContainer(
+      now: () => now,
+      night: openNight(),
+    );
+    final sender = startSender(container);
+    await container.add(BlockedAppOpened(now));
+    now = now.subtract(const Duration(seconds: 5));
+    await catchUp(sender);
+    expect(await container.attacks(), isEmpty);
+    now = now.add(const Duration(seconds: 10));
+    await container.add(EmergencyUnlocked(now));
+    now = now.add(const Duration(minutes: 5));
+    await catchUp(sender);
+    expect(await container.attacks(), isEmpty);
+  });
+
+  test('an unlock that cannot be saved brings none', () async {
+    final container = await attacksContainer(
+      now: () => now,
+      night: openNight(),
+    );
+    final errors = <FlutterErrorDetails>[];
+    final before = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = before);
+    final db = container.read(databaseProvider);
+    container.listen(nightBlockingProvider, (_, _) {});
+    await container.add(BlockedAppOpened(now));
+    await pumpEventQueue();
+    await db.customStatement(
+      'CREATE TRIGGER full BEFORE INSERT ON night_events '
+      "WHEN NEW.kind = 'emergencyUnlocked' "
+      "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+    now = now.add(const Duration(seconds: 10));
+    await container.read(nightBlockingProvider.notifier).emergencyUnlock();
+    now = now.add(const Duration(minutes: 5));
+    final sender = startSender(container);
+    await catchUp(sender);
+    expect(errors, isNotEmpty);
+    expect(container.read(nightBlockingProvider), NightBlocking.unlocked);
+    expect(await container.attacks(), isEmpty);
+
+    await db.customStatement('DROP TRIGGER full');
+    await catchUp(sender);
+    expect(await container.attacks(), isEmpty);
+    final night = await container.read(nightRepositoryProvider).loadOpen();
+    expect(night!.events.last, isA<EmergencyUnlocked>());
+  });
+
+  test('waits while nobody knows whether there was an unlock', () async {
+    final container = await attacksContainer(
+      now: () => now,
+      night: openNight(),
+      overrides: [nightBlockingProvider.overrideWith(_UnknownBlocking.new)],
+    );
+    await container.add(BlockedAppOpened(now));
+    now = now.add(const Duration(minutes: 5));
+    await catchUp(startSender(container));
+    expect(await container.attacks(), isEmpty);
   });
 
   test('a night from a wrong clock leaves no damage', () async {

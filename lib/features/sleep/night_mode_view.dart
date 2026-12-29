@@ -87,7 +87,10 @@ class NightModeView extends ConsumerWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: PixelMetrics.gap),
-        const MonsterNotice(margin: EdgeInsets.only(bottom: PixelMetrics.gap)),
+        MonsterNotice(
+          isMorning: isOver,
+          margin: const EdgeInsets.only(bottom: PixelMetrics.gap),
+        ),
         if (!isOver) ...[
           PixelPanel(
             child: Column(
