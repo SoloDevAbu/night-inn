@@ -79,6 +79,23 @@ class BlockingOnDeviceTest {
     }
 
     @Test
+    fun measuresTheTimeInChosenAppsOnly() {
+        val from = System.currentTimeMillis()
+        openApp()
+        waitFor("the app") { front() == app }
+        SystemClock.sleep(3_000)
+        apps.goHome()
+        waitFor("the app to be left") { apps.isHome(front()) }
+        fun used(appIds: List<String>) =
+            onMain { blocker.timeInApps(appIds, from, System.currentTimeMillis()) }
+
+        // The entries reach the log a little late.
+        waitFor("the time in the app") { used(listOf(app)).sumOf { it.toMs - it.fromMs } >= 2_000 }
+        assertTrue(used(listOf(app)).all { it.fromMs >= from && it.toMs > it.fromMs })
+        assertTrue(used(listOf("com.example.gone")).isEmpty())
+    }
+
+    @Test
     fun theBackButtonClosesTheBlockScreen() {
         start()
         openApp()

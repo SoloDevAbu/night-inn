@@ -22,11 +22,13 @@ List<String> _guests(
   LocalDate? today,
   Inn? inn,
   bool Function(String)? hasArt,
+  Iterable<String> arrivals = const [],
 }) => guestsInHouse(
   book: book,
   inn: inn ?? _inn,
   today: today ?? _today,
   hasArt: hasArt ?? (_) => true,
+  arrivals: arrivals,
 );
 
 void main() {
@@ -38,6 +40,22 @@ void main() {
     final guests = _guests(_book({...regulars, 'new1': 0, 'new2': 0}));
     expect(guests.take(2), unorderedEquals(['new1', 'new2']));
     expect(guests, hasLength(6));
+  });
+
+  test('guests from friends do not crowd out those of last night', () {
+    final sent = {for (var i = 0; i < 30; i++) 'sent$i': 0};
+    final book = _book({...regulars, ...sent, 'new1': 0, 'new2': 0});
+    for (var day = 0; day < 10; day++) {
+      final guests = _guests(
+        book,
+        today: _today.addDays(day),
+        // One came in an earlier night, and nobody has met the other.
+        arrivals: ['new1', 'new2', 'regular1', 'gone'],
+      );
+      expect(guests, hasLength(6));
+      expect(guests.take(2), unorderedEquals(['new1', 'new2']));
+      expect(guests.skip(2), everyElement(startsWith('sent')));
+    }
   });
 
   test('regulars take turns from day to day but not within a day', () {

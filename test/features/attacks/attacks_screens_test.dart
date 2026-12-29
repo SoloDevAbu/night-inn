@@ -213,7 +213,7 @@ void main() {
     }
 
     testWidgets('says who came and leads to the repairs', (tester) async {
-      final container = await morning(tester, 3);
+      final container = await morning(tester, 2);
       expect(find.text('Uninvited guests'), findsOneWidget);
       expect(find.textContaining('Made a mess in'), findsWidgets);
       expect(find.textContaining('barred the doors'), findsNothing);

@@ -134,6 +134,14 @@ class EventMessage {
   final String? appId;
 }
 
+/// A time during which one of some apps was in front.
+class UseMessage {
+  const new({required this.fromMs, required this.toMs});
+
+  final int fromMs;
+  final int toMs;
+}
+
 @HostApi()
 abstract class BlockingHostApi {
   @async
@@ -171,6 +179,9 @@ abstract class BlockingHostApi {
 
   @async
   void deleteEvents(String nightId);
+
+  @async
+  List<UseMessage> timeInApps(List<String> appIds, int fromMs, int toMs);
 
   Stream<EventMessage> newEvents();
 }

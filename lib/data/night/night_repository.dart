@@ -197,6 +197,30 @@ final class NightRepository {
   Stream<List<MonsterAttack>> watchAttacks(String nightId) =>
       _db.watchTables([_db.monsterAttacks], () => loadAttacks(nightId));
 
+  /// The guests of the last night that brought any, in the order they came.
+  Stream<List<String>> watchLastArrivals() =>
+      _db.watchTables([_db.arrivals, _db.nights], () async {
+        final rows =
+            await (_db.select(_db.arrivals).join([
+                    innerJoin(
+                      _db.nights,
+                      _db.nights.id.equalsExp(_db.arrivals.nightId),
+                    ),
+                  ])
+                  ..orderBy([
+                    OrderingTerm.desc(_db.nights.wakeTime),
+                    OrderingTerm.asc(_db.arrivals.position),
+                  ])
+                  // More than ever arrive in one night.
+                  ..limit(10))
+                .map((row) => row.readTable(_db.arrivals))
+                .get();
+        return [
+          for (final row in rows)
+            if (row.nightId == rows.first.nightId) row.guestId,
+        ];
+      });
+
   List<TableInfo<Table, Object?>> get _parts => [
     _db.openStretches,
     _db.nightEvents,
@@ -222,15 +246,26 @@ final class NightRepository {
           ),
       ])
       ..insertAll(_db.nightEvents, [
-        for (final (position, event) in night.events.indexed)
+        for (final (position, (kind, at)) in [
+          for (final event in night.events)
+            ...switch (event) {
+              BlockedAppOpened(:final at) => [
+                (NightEventKind.blockedAppOpened, at),
+              ],
+              EmergencyUnlocked(:final at) => [
+                (NightEventKind.emergencyUnlocked, at),
+              ],
+              AppsUsed(:final at, :final until) => [
+                (NightEventKind.appsOpened, at),
+                (NightEventKind.appsClosed, until),
+              ],
+            },
+        ].indexed)
           NightEventsCompanion.insert(
             nightId: night.id,
             position: position,
-            kind: switch (event) {
-              BlockedAppOpened() => NightEventKind.blockedAppOpened,
-              EmergencyUnlocked() => NightEventKind.emergencyUnlocked,
-            },
-            at: event.at,
+            kind: kind,
+            at: at,
           ),
       ]);
   });
@@ -293,10 +328,12 @@ Night _night(
       OpenStretch(stretch.openedAt, stretch.closedAt),
   ],
   events: [
-    for (final event in events)
-      switch (event.kind) {
+    for (final (index, event) in events.indexed)
+      ?switch (event.kind) {
         NightEventKind.blockedAppOpened => BlockedAppOpened(event.at),
         NightEventKind.emergencyUnlocked => EmergencyUnlocked(event.at),
+        NightEventKind.appsOpened => AppsUsed(event.at, events[index + 1].at),
+        NightEventKind.appsClosed => null,
       },
   ],
 );

@@ -99,14 +99,14 @@ void main() {
   });
 
   test('upgrades one level for each time the user asks', () async {
-    await earn(1000);
+    await earn(1500);
     final lobby = Area(AreaId.lobby);
     final results = await Future.wait([
       builder.upgrade(lobby),
       builder.upgrade(lobby),
     ]);
     expect(results, [BuildResult.done, BuildResult.alreadyDone]);
-    expect(await wallet.load(), Wallet(940));
+    expect(await wallet.load(), Wallet(1440));
     expect((await inns.load())!.areas[AreaId.lobby]!.level, 2);
 
     var room = Area(AreaId.lobby, level: 2);
@@ -114,7 +114,7 @@ void main() {
       room = (await inns.load())!.areas[AreaId.lobby]!;
     }
     expect(room.level, Area.maxLevel);
-    expect(await wallet.load(), Wallet(1000 - 60 - 120 - 220 - 360));
+    expect(await wallet.load(), Wallet(1500 - 60 - 120 - 300 - 600));
   });
 
   test('an upgrade is refused for a room that changed meanwhile', () async {

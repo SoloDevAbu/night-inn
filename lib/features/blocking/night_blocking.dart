@@ -169,6 +169,7 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
       }
       final unread = await _saveAllEvents();
       await _saveUnlock();
+      await _measureUse();
       if (night == null) return NightBlocking.off;
       if (await _isUnlocked(night.id)) {
         if (isRunning) await _blocker.stop();
@@ -291,6 +292,30 @@ class NightBlockingNotifier extends Notifier<NightBlocking> {
     }
     _seenNights.addAll(unsettled);
     return failed;
+  }
+
+  /// After an emergency unlock nothing is blocked, so the time that the user
+  /// then spent in their chosen apps would count as sleep. The phone knows it.
+  /// It costs nothing else, and time in any other app is never looked at.
+  Future<void> _measureUse() async {
+    for (final night in await _nights.loadUnsettled()) {
+      final closedAt = night.closedAt;
+      final unlock = night.events.where(_isUnlock).firstOrNull;
+      if (closedAt == null || unlock == null || !closedAt.isAfter(unlock.at)) {
+        continue;
+      }
+      try {
+        final uses = await _blocker.timeInApps(
+          ref.read(chosenAppsProvider).toSet(),
+          from: unlock.at,
+          to: closedAt,
+        );
+        await _nights.change(night.id, (night) => night.withAppUse(uses));
+      } on Object catch (error, stack) {
+        // Then the user gets the benefit of the doubt.
+        _report(error, stack);
+      }
+    }
   }
 
   /// Leaves out which app it was. See [NightEvent].

@@ -251,6 +251,7 @@ class _Scene extends ConsumerWidget {
               inn: shared.inn,
               today: zone.dateAt(now),
               hasArt: art.knows,
+              arrivals: ref.watch(lastArrivalsProvider).value ?? const [],
             ),
       partners: visit is Done<FriendInn?>
           ? [...?visit.value?.guestIds.where(art.knows)]

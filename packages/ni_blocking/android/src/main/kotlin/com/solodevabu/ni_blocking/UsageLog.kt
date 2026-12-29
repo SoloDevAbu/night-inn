@@ -21,6 +21,25 @@ internal class UsageLog(context: Context) {
         return found
     }
 
+    /** When any of [appIds] was in front. */
+    fun timeIn(appIds: Set<String>, fromMs: Long, toMs: Long): List<UseMessage> {
+        val events = usage.queryEvents(fromMs, toMs) ?: return emptyList()
+        val meter = UseMeter(appIds)
+        val event = UsageEvents.Event()
+        while (events.getNextEvent(event)) {
+            @Suppress("DEPRECATION")
+            when (event.eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND ->
+                    meter.opened(event.packageName, event.timeStamp)
+                UsageEvents.Event.MOVE_TO_BACKGROUND ->
+                    meter.closed(event.packageName, event.timeStamp)
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE,
+                UsageEvents.Event.DEVICE_SHUTDOWN -> meter.stopped(event.timeStamp)
+            }
+        }
+        return meter.finish(toMs)
+    }
+
     private inline fun forEachOpened(fromMs: Long, toMs: Long, action: (Opened) -> Unit) {
         // Null while the phone has not been unlocked since it started.
         val events: UsageEvents = usage.queryEvents(fromMs, toMs) ?: return

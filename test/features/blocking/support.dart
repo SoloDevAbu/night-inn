@@ -184,6 +184,16 @@ class BrokenAppBlocker extends FakeAppBlocker {
   }
 
   @override
+  Future<List<AppUse>> timeInApps(
+    Set<String> appIds, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    _check('timeInApps');
+    return await super.timeInApps(appIds, from: from, to: to);
+  }
+
+  @override
   Future<List<BlockingEvent>> events(String nightId) async {
     _check('events');
     return await super.events(nightId);

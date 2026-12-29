@@ -57,7 +57,7 @@ class NativeAppBlocker implements AppBlocker {
     return BlockingPlan(
       nightId: plan.nightId,
       appIds: plan.appIds.toSet(),
-      until: DateTime.fromMillisecondsSinceEpoch(plan.untilMs, isUtc: true),
+      until: _instant(plan.untilMs),
       screen: plan.screen,
       notice: plan.notice,
     );
@@ -71,12 +71,29 @@ class NativeAppBlocker implements AppBlocker {
   Future<void> deleteEvents(String nightId) => _host.deleteEvents(nightId);
 
   @override
+  Future<List<AppUse>> timeInApps(
+    Set<String> appIds, {
+    required DateTime from,
+    required DateTime to,
+  }) async => [
+    for (final use in await _host.timeInApps(
+      appIds.toList(),
+      from.millisecondsSinceEpoch,
+      to.millisecondsSinceEpoch,
+    ))
+      (from: _instant(use.fromMs), to: _instant(use.toMs)),
+  ];
+
+  @override
   Stream<BlockingEvent> newEvents() => _host.newEvents().map(_event);
+
+  static DateTime _instant(int ms) =>
+      DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
 
   BlockingEvent _event(EventMessage event) => BlockingEvent(
     id: event.id,
     nightId: event.nightId,
-    at: DateTime.fromMillisecondsSinceEpoch(event.atMs, isUtc: true),
+    at: _instant(event.atMs),
     kind: event.kind,
     appId: event.appId,
   );

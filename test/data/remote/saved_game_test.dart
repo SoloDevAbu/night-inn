@@ -10,6 +10,7 @@ import 'package:night_inn/data/remote/saved_game.dart';
 import 'package:night_inn/data/remote/saved_game_repository.dart';
 import 'package:night_inn/data/schedule/schedule_repository.dart';
 import 'package:night_inn/data/streak/streak_repository.dart';
+import 'package:night_inn/domain/challenge/challenge.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/night/night.dart';
@@ -205,6 +206,33 @@ void main() {
         CoinReason.area,
         CoinReason.restored,
       ]);
+    });
+
+    test('rewards of group challenges are not paid again', () async {
+      await replace(savedGame());
+      final wallet = WalletRepository(db);
+      Future<bool> collect(String group) => wallet.payUpTo(
+        1,
+        CoinEntry(
+          id: '${Challenge.rewardIds}2026-06-01-$group',
+          amount: 40,
+          reason: CoinReason.quest,
+          at: at,
+        ),
+        prefix: '${Challenge.rewardIds}2026-06-01-',
+      );
+      expect(await collect('a'), isTrue);
+
+      for (final id in ['2', '3']) {
+        await replace(savedGame(), id: id);
+        expect(await collect('a'), isFalse);
+        expect(await collect('b'), isFalse);
+        expect(await wallet.load(), savedGame().wallet);
+        // A line of no coins would only puzzle the user.
+        expect((await wallet.loadHistory()).map((entry) => entry.reason), [
+          CoinReason.restored,
+        ]);
+      }
     });
 
     test("keeps this phone's last night, so it cannot count twice", () async {

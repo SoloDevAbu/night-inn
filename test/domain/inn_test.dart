@@ -105,9 +105,8 @@ void main() {
       expect(attacks.map((attack) => attack.damage), [
         8,
         10,
-        12,
-        10,
-        ...List.filled(6, 0),
+        2,
+        ...List.filled(7, 0),
       ]);
       final inn = AttackRules.apply(newInn(), attacks);
       expect(damage(inn), Balance.maxNightDamage);

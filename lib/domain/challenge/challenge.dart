@@ -75,6 +75,9 @@ final class Challenge extends Value {
     stayedWon: stayedWon,
   );
 
+  /// How the ids of all rewards begin in the coin history.
+  static const rewardIds = 'challenge-';
+
   /// The Monday of the week that [date] is in.
   static LocalDate weekOf(LocalDate date) =>
       date.addDays(DateTime.monday - date.weekday);

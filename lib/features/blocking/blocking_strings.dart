@@ -29,7 +29,7 @@ abstract final class BlockingStrings {
   static const unlockTitle = 'Unlock your apps?';
   static const unlockMessage =
       'They open right away and stay open for the rest of the night. No '
-      'monster comes because of it.';
+      'monster comes because of it, but time in them is no sleep.';
   static const unlockConfirm = 'Unlock now';
   static const unlockCancel = 'Keep them closed';
   static const unlockFailed =

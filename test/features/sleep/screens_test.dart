@@ -7,6 +7,7 @@ import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
+import 'package:night_inn/features/sleep/sleep_strings.dart';
 
 import '../../domain/support.dart';
 import '../../support/app_harness.dart';
@@ -343,6 +344,32 @@ void main() {
       );
       await settle(tester);
       expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('says how long unlocked apps were open', (tester) async {
+      clock.now = june(2, 7);
+      final night = openNight()
+          .withEvent(EmergencyUnlocked(june(2, 1)))
+          .close(clock.now);
+      final container = await sleepContainer(
+        clock,
+        schedule: usualSchedule,
+        night: night,
+      );
+      await pumpApp(tester, container, location: morningLocation('night'));
+      await settle(tester);
+      expect(find.text(SleepStrings.inApps), findsNothing);
+
+      await container
+          .read(nightRepositoryProvider)
+          .change(
+            'night',
+            (night) =>
+                night.withAppUse([(from: june(2, 1, 5), to: june(2, 3, 20))]),
+          );
+      await settle(tester);
+      expect(find.text(SleepStrings.inApps), findsOneWidget);
+      expect(find.text('2 h 15 min'), findsOneWidget);
     });
 
     testWidgets('of an unknown or open night has nothing to tell', (

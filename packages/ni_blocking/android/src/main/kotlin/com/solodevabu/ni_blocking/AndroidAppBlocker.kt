@@ -12,6 +12,7 @@ internal class AndroidAppBlocker(private val context: Context, private val activ
     private val engine = BlockingEngine.of(context)
     private val apps = PhoneApps(context)
     private val permissions = Permissions(context)
+    private val usage = UsageLog(context)
 
     /** Goes on with a plan whose service is gone, for example after the user stopped the app. */
     fun resume() {
@@ -63,6 +64,12 @@ internal class AndroidAppBlocker(private val context: Context, private val activ
 
     override suspend fun deleteEvents(nightId: String) =
         withContext(Dispatchers.IO) { engine.deleteEvents(nightId) }
+
+    override suspend fun timeInApps(appIds: List<String>, fromMs: Long, toMs: Long) =
+        withContext(Dispatchers.IO) {
+            // Without apps that must stay usable, which may have changed since they were chosen.
+            usage.timeIn(apps.blockableOf(appIds).toSet(), fromMs, toMs)
+        }
 
     override fun newEvents(): Flow<EventMessage> = engine.newEvents
 }

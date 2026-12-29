@@ -199,6 +199,23 @@ void _contract(AppBlocker Function(FakeAppBlocker phone) create) {
     expect('$app', isNot(contains(app.id)));
   });
 
+  test('tells when chosen apps were open, and nothing about others', () async {
+    DateTime at(int hour) => DateTime.utc(2026, 12, 28, hour);
+    phone
+      ..useApp(reels, from: at(18), to: at(20))
+      ..useApp('com.example.chirps', from: at(20), to: at(21))
+      ..useApp(reels, from: at(22), to: at(23));
+    Future<List<AppUse>> used(int from, int to) =>
+        blocker.timeInApps({reels}, from: at(from), to: at(to));
+    expect(await used(17, 23), [
+      (from: at(18), to: at(20)),
+      (from: at(22), to: at(23)),
+    ]);
+    expect(await used(19, 22), [(from: at(19), to: at(20))]);
+    expect((await used(19, 22)).single.from.isUtc, isTrue);
+    expect(await used(20, 22), isEmpty);
+  });
+
   test('deletes the events of one night only', () async {
     for (final nightId in ['night-1', 'night-2']) {
       await blocker.start(plan(nightId: nightId));
@@ -249,6 +266,23 @@ class _Host extends BlockingHostApi {
       notice: plan.notice,
     ),
   );
+
+  @override
+  Future<List<UseMessage>> timeInApps(
+    List<String> appIds,
+    int fromMs,
+    int toMs,
+  ) async => [
+    for (final use in await _phone.timeInApps(
+      appIds.toSet(),
+      from: DateTime.fromMillisecondsSinceEpoch(fromMs, isUtc: true),
+      to: DateTime.fromMillisecondsSinceEpoch(toMs, isUtc: true),
+    ))
+      UseMessage(
+        fromMs: use.from.millisecondsSinceEpoch,
+        toMs: use.to.millisecondsSinceEpoch,
+      ),
+  ];
 
   @override
   Future<void> stop() => _phone.stop();

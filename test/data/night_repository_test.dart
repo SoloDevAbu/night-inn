@@ -46,7 +46,15 @@ void main() {
         .withEvent(BlockedAppOpened(opened.add(const Duration(hours: 2))))
         .close(opened.add(const Duration(hours: 3)))
         .reopen(opened.add(const Duration(hours: 4)))
-        .close(plan.wakeTime);
+        .close(plan.wakeTime)
+        .withAppUse([
+          for (final hours in [2, 5])
+            (
+              from: opened.add(Duration(hours: hours)),
+              to: opened.add(Duration(hours: hours, minutes: 30)),
+            ),
+        ]);
+    expect(night.events.whereType<AppsUsed>(), hasLength(2));
 
     await nights.open(night);
     expect(await nights.load('a'), NightRecord(night, null));

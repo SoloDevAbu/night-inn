@@ -94,6 +94,8 @@ class _Result extends StatelessWidget {
                     : SleepStrings.late(formatDuration(night.lateness)),
               ),
               _Fact(SleepStrings.slips, '${score.slips}'),
+              if (night.timeInApps > Duration.zero)
+                _Fact(SleepStrings.inApps, formatDuration(night.timeInApps)),
             ],
           ),
         ),

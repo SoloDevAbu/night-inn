@@ -69,6 +69,7 @@ final FutureProviderFamily<Reveal?, String> revealProvider = FutureProvider
             inn: inn,
             today: ref.read(timeZoneProvider).dateAt(now),
             hasArt: art.inn.knows,
+            arrivals: result.guestIds,
           ))
             if (!result.guestIds.contains(id)) id,
         ],

@@ -143,7 +143,7 @@ final class ChallengeSync {
         night.plan.date,
   }.length;
 
-  static String _rewardsOf(LocalDate week) => 'challenge-$week-';
+  static String _rewardsOf(LocalDate week) => '${Challenge.rewardIds}$week-';
 
   static String _rewardId(String groupId, LocalDate week) =>
       '${_rewardsOf(week)}$groupId';

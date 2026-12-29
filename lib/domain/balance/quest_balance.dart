@@ -1,7 +1,7 @@
 import 'package:night_inn/domain/quest/quest.dart';
 
 /// What daily quests pay, in coins. All of them together stay well below a good
-/// night, which pays about 40 to 90.
+/// night, which pays about 60 to 130.
 abstract final class QuestBalance {
   static int reward(QuestKind kind) => switch (kind) {
     QuestKind.openInnOnTime ||

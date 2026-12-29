@@ -56,6 +56,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
     follow(sleepScheduleProvider);
     follow(openNightProvider);
     follow(lastSettledNightProvider);
+    follow(lastArrivalsProvider);
     // The clock or the time zone may be another one by now.
     final lifecycle = AppLifecycleListener(onShow: refresh);
     ref.onDispose(lifecycle.dispose);
@@ -91,6 +92,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
     final schedule = ref.read(sleepScheduleProvider);
     final openNight = ref.read(openNightProvider);
     final lastSettled = ref.read(lastSettledNightProvider);
+    final arrivals = ref.read(lastArrivalsProvider);
     // Whatever is still loading calls again.
     if (inn == null ||
         decorations == null ||
@@ -100,7 +102,9 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
         (calendar.isLoading && !calendar.hasValue) ||
         !schedule.hasValue ||
         !openNight.hasValue ||
-        !lastSettled.hasValue) {
+        !lastSettled.hasValue ||
+        // The picture can do without them if they fail.
+        (arrivals.isLoading && !arrivals.hasValue)) {
       return;
     }
 
@@ -116,6 +120,7 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
         inn: inn,
         today: date,
         hasArt: sprites.knows,
+        arrivals: arrivals.value ?? const [],
       ),
       eventOn: (date) => calendar.value?.on(date)?.id,
     );

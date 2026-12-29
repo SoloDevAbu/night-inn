@@ -32,7 +32,11 @@ abstract final class ArrivalRules {
 
     final arrivals = <Guest>[];
     while (arrivals.length < count && waiting.isNotEmpty) {
-      final seasonal = waiting.where((guest) => guest.eventId != null).toList();
+      // Once they have all been met, they come as often as anybody else. Or a
+      // long event would keep the guests of the rest of the year away.
+      final seasonal = waiting
+          .where((guest) => guest.eventId != null && !book.hasMet(guest.id))
+          .toList();
       // Asked only during an event, so that events change no other night.
       final pool =
           seasonal.isNotEmpty && random.chance(Balance.eventGuestChance)
