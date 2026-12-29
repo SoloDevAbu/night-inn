@@ -63,6 +63,7 @@ flutter:
     - assets/content/items/
     - assets/fonts/OFL-Jersey10.txt
     - assets/fonts/OFL-VT323.txt
+    - assets/models/whisper/
     - assets/models/yamnet/
     - assets/sprites/
   fonts:
