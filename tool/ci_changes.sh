@@ -41,7 +41,7 @@ while IFS= read -r -d '' file; do
     assets/models/whisper/*) app=true full=true speech=true ;;
     lib/* | test/* | assets/*) app=true ;;
     packages/ni_speech/*) app=true full=true speech=true ;;
-    packages/ni_*/* | integration_test/* | test_driver/*) app=true full=true ;;
+    packages/ni_*/* | integration_test/*) app=true full=true ;;
     *) app=true full=true speech=true ;;
   esac
 done < "$files"

@@ -7,10 +7,13 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source tool/device_log.sh
+app=com.solodevabu.nightinn
 entry=build/device_tests/main.dart
 apk=build/device_tests/app.apk
 # The app reads the name of the test to run from this system property.
 property=debug.night_inn.test
+test_seconds="${TEST_SECONDS:-300}"
 
 mapfile -t tests < <(cd integration_test && find . -name '*_test.dart' | sed 's|^\./||' | sort)
 if [[ ${#tests[@]} -eq 0 ]]; then
@@ -40,14 +43,51 @@ build() {
   cp build/app/outputs/flutter-apk/app-debug.apk "$apk"
 }
 
+flutter_log() {
+  adb logcat -d -v brief -s flutter:I
+}
+
+# Succeeds only if the test runner in the app says at the end that all passed.
+# `flutter drive` would need less code here, but it reports only what fails
+# inside testWidgets, so it misses test(), tearDown and the like.
+run_one() {
+  adb uninstall "$app" > /dev/null 2>&1 || true
+  # A new install, so the test starts without the data of the one before.
+  adb install -t "$apk" || return 1
+  adb shell setprop "$property" "$1" || return 1
+  clear_log || return 1
+  adb shell am start -n "$app/.MainActivity" || return 1
+
+  local deadline=$((SECONDS + test_seconds)) log
+  while true; do
+    log="$(flutter_log)" || return 1
+    if grep -E ": (All tests passed!|Some tests failed\.|All tests skipped\.)" <<< "$log" > /dev/null; then
+      echo "$log"
+      # An error can also arrive after its test was counted as passed.
+      grep -F ": All tests passed!" <<< "$log" > /dev/null &&
+        ! grep -F " [E]" <<< "$log" > /dev/null
+      return
+    fi
+    if has_crashed "$app"; then
+      echo "$log"
+      echo "The app crashed."
+      adb logcat -b crash -d
+      return 1
+    fi
+    if ((SECONDS >= deadline)); then
+      echo "$log"
+      echo "No result after $test_seconds seconds."
+      return 1
+    fi
+    sleep 1
+  done
+}
+
 run() {
-  local failed=()
+  local failed=() test
   for test in "${tests[@]}"; do
     echo "::group::$test"
-    adb shell setprop "$property" "$test"
-    # Uninstalls the app afterwards, so the next test starts without its data.
-    if timeout 6m flutter drive --no-pub --driver test_driver/integration_test.dart \
-      --use-application-binary "$apk"; then
+    if run_one "$test"; then
       echo "::endgroup::"
       echo "Passed: $test"
     else
