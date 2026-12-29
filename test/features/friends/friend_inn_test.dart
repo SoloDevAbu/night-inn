@@ -51,12 +51,20 @@ void main() {
 
   test('shortens the names that others chose', () {
     final long = '👻' * 200;
-    final short = '${'👻' * 23}…';
+    final short = '${'👻' * 24}…';
     final friend = Friend(id: 'mina', name: long, innName: long);
     expect(friend.name, short);
     expect(friend.innName, short);
     expect(BlockedPerson(id: 'mina', name: long).name, short);
-    expect(Friend(id: 'mina', name: '👻' * 24).name, '👻' * 24);
+    for (final fine in ['👻' * 24, 'e\u0301' * 24]) {
+      expect(Friend(id: 'mina', name: fine).name, fine);
+    }
+    // These count as a single character.
+    for (final trick in ['\u1100' * 200, '👻\u200d' * 100]) {
+      final name = Friend(id: 'mina', name: trick).name;
+      expect(name.runes, hasLength(25));
+      expect(trick, startsWith(name.substring(0, name.length - 1)));
+    }
   });
 
   test('refuses an inn without a lobby, and what is no inn', () {

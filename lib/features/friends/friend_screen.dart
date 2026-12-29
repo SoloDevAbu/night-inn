@@ -195,7 +195,11 @@ class _MoreDialog extends ConsumerWidget {
     Navigator.of(context).pop();
     if (!await confirm() || server == null) return;
     final reply = await work(server);
-    refresh.now();
+    if (reply is Done) {
+      refresh.afterGoodbye();
+    } else {
+      refresh.now();
+    }
     if (!screen.mounted) return;
     showPixelToast(screen, switch (reply.problem) {
       null => done,

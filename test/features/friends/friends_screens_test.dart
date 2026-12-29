@@ -297,41 +297,63 @@ void main() {
     expect(find.text('MNGH'), findsOneWidget);
   });
 
-  testWidgets('a very long name does not get in the way of a block', (
+  for (final (index, name) in [
+    'W' * 200,
+    // One character each, and one that is just short enough.
+    '\u1100' * 200,
+    '👻\u200d' * 100,
+    '${'\u1100' * 47}W' * 4,
+  ].indexed) {
+    testWidgets('very long name ${index + 1} is not in the way of a block', (
+      tester,
+    ) async {
+      server
+        ..friends[0] = Friend(id: 'mina', name: name, innName: name)
+        ..gifts.add(gift(GiftKind.guest, 'mothilda'));
+      final container = await open(
+        tester,
+        friendsLocation,
+        size: const Size(320, 568),
+        textScale: 2,
+      );
+      await tap(tester, FriendsStrings.gift(GiftKind.guest));
+      await tap(tester, FriendsStrings.lovely);
+      container.read(routerProvider).go(sendLocation('mina', GiftKind.prank));
+      await tap(tester, 'Scroll Goblin');
+      await tap(tester, FriendsStrings.sendNow);
+      expect(tester.takeException(), isNull);
+
+      container.read(routerProvider).go(minasLocation);
+      await tap(tester, FriendsStrings.more);
+      await tap(tester, FriendsStrings.remove);
+      await tap(tester, 'Cancel');
+      await tap(tester, FriendsStrings.more);
+      await tap(tester, FriendsStrings.block);
+      await tap(tester, FriendsStrings.block);
+      expect(server.friends, isEmpty);
+      expect(tester.takeException(), isNull);
+
+      container.read(routerProvider).go(blockedLocation);
+      await tap(tester, FriendsStrings.unblock);
+      await tap(tester, FriendsStrings.unblockConfirm);
+      expect(server.blocked, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('who was blocked is gone, also without a connection after it', (
     tester,
   ) async {
-    final name = 'W' * 200;
-    server
-      ..friends[0] = Friend(id: 'mina', name: name, innName: name)
-      ..gifts.add(gift(GiftKind.guest, 'mothilda'));
-    final container = await open(
-      tester,
-      friendsLocation,
-      size: const Size(320, 568),
-      textScale: 2,
-    );
-    await tap(tester, FriendsStrings.gift(GiftKind.guest));
-    await tap(tester, FriendsStrings.lovely);
-    container.read(routerProvider).go(sendLocation('mina', GiftKind.prank));
-    await tap(tester, 'Scroll Goblin');
-    await tap(tester, FriendsStrings.sendNow);
-    expect(tester.takeException(), isNull);
-
-    container.read(routerProvider).go(minasLocation);
-    await tap(tester, FriendsStrings.more);
-    await tap(tester, FriendsStrings.remove);
-    await tap(tester, 'Cancel');
+    server = _LastGasp()
+      ..friends.addAll(server.friends)
+      ..inns.addAll(server.inns);
+    await open(tester, minasLocation);
     await tap(tester, FriendsStrings.more);
     await tap(tester, FriendsStrings.block);
     await tap(tester, FriendsStrings.block);
-    expect(server.friends, isEmpty);
-    expect(tester.takeException(), isNull);
-
-    container.read(routerProvider).go(blockedLocation);
-    await tap(tester, FriendsStrings.unblock);
-    await tap(tester, FriendsStrings.unblockConfirm);
-    expect(server.blocked, isEmpty);
-    expect(tester.takeException(), isNull);
+    expect(server.blocked, hasLength(1));
+    expect(find.text('Mina'), findsNothing);
+    expect(find.text(FriendsStrings.tryAgain), findsWidgets);
   });
 
   group('a gift', () {
@@ -598,5 +620,15 @@ void main() {
       expect(find.byType(GiftDialog), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+}
+
+/// Loses the connection right after a block.
+class _LastGasp extends FakeFriendsServer {
+  @override
+  Future<Reply<void>> block(String id, {ReportReason? reason}) async {
+    final reply = await super.block(id, reason: reason);
+    problem = BackendProblem.unreachable;
+    return reply;
   }
 }

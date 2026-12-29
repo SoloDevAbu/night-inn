@@ -74,6 +74,13 @@ final class FriendsRefresh extends Notifier<int> {
   }
 
   void now() => state++;
+
+  /// Like [now], but even without a connection nothing old is shown again.
+  /// Someone who was just blocked should be gone.
+  void afterGoodbye() {
+    ref.invalidate(_memoryProvider);
+    now();
+  }
 }
 
 /// What [load] gets from the server, for as long as a screen shows it.
