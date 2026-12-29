@@ -87,6 +87,14 @@ void main() {
     expect(server.sent, [('owls', thisWeek, 1)]);
   });
 
+  test('a night of scrolling after an unlock is not a calm one', () async {
+    server.groups.add(owls([challenge(kind: ChallengeKind.calmNights)]));
+    await container.sleep([28], inApps: const Duration(minutes: 5));
+    await container.sleep([29], inApps: const Duration(hours: 2));
+    await load();
+    expect(server.sent, [('owls', thisWeek, 1)]);
+  });
+
   test('adds to what an old phone has told', () async {
     server.groups.add(
       owls([

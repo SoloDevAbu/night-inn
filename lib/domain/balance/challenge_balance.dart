@@ -12,4 +12,8 @@ abstract final class ChallengeBalance {
   /// rewards when an inn is brought back. A new phone does not know of any, so
   /// there the rewards of this week and the last one can be collected again.
   static const rewardsPerWeek = 3;
+
+  /// With this much time in the chosen apps after an emergency unlock, a night
+  /// was not a calm one. Long enough for what the unlock is there for.
+  static const restlessTime = Duration(minutes: 30);
 }

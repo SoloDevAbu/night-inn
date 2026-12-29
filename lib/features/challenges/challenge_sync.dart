@@ -138,7 +138,11 @@ final class ChallengeSync {
     for (final NightRecord(:night, :result) in records)
       if (result != null &&
           Challenge.weekOf(night.plan.date) == challenge.week &&
-          challenge.kind.counts(result.score, result.grade))
+          challenge.kind.counts(
+            result.score,
+            result.grade,
+            inApps: night.timeInApps,
+          ))
         // A date can come twice after a flight west.
         night.plan.date,
   }.length;

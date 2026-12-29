@@ -1,5 +1,7 @@
 import 'package:night_inn/domain/balance/balance.dart';
+import 'package:night_inn/domain/balance/challenge_balance.dart';
 import 'package:night_inn/domain/core/value.dart';
+import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 
@@ -8,7 +10,8 @@ enum ChallengeKind {
   goodNights('good_nights'),
   onTimeNights('on_time_nights'),
 
-  /// Without a slip. An emergency unlock is none, as everywhere in the game.
+  /// Without a slip, and without much time in the chosen apps after an
+  /// emergency unlock. The unlock itself never costs a night.
   calmNights('calm_nights');
 
   new(this.id);
@@ -20,11 +23,15 @@ enum ChallengeKind {
   static ChallengeKind? of(String id) =>
       values.where((kind) => kind.id == id).firstOrNull;
 
-  bool counts(NightScore score, NightGrade grade) => switch (this) {
-    goodNights => grade.isGood,
-    onTimeNights => score.punctuality >= Balance.punctualityPoints,
-    calmNights => score.slips == 0,
-  };
+  /// [inApps] is [Night.timeInApps]. The phone decides this alone, so a group
+  /// never learns why a night did not count.
+  bool counts(NightScore score, NightGrade grade, {required Duration inApps}) =>
+      switch (this) {
+        goodNights => grade.isGood,
+        onTimeNights => score.punctuality >= Balance.punctualityPoints,
+        calmNights =>
+          score.slips == 0 && inApps < ChallengeBalance.restlessTime,
+      };
 }
 
 /// What a group does together in one week.
