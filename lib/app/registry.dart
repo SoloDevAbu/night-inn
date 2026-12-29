@@ -17,6 +17,7 @@ import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
@@ -46,6 +47,7 @@ final List<RouteBase> featureRoutes = [
   accountRoute,
   buildRoute,
   progressRoute,
+  friendsRoute,
   paywallRoute(plusPerks),
 ];
 
@@ -57,6 +59,7 @@ final List<HomeAction> homeActions = [
   progressHomeAction,
   blockingHomeAction,
   guestsHomeAction,
+  friendsHomeAction,
   soundsHomeAction,
   settingsHomeAction,
 ];
@@ -83,6 +86,7 @@ final List<SettingsItem> settingsItems = [
 final List<MorningPart> morningParts = [
   // One on each line.
   arrivalsMorningPart,
+  friendsMorningPart,
 ];
 
 /// What Night Inn Plus adds, as the paywall lists it, in order.
