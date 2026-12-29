@@ -147,6 +147,18 @@ void main() {
     expect(await ann.friends.loadInn(bob.me), isNot(isA<Done<FriendInn>>()));
   });
 
+  test('someone who left can still be blocked', () async {
+    final (ann, bob) = await _friends();
+    final code = _value(await ann.friends.loadCode()).code;
+    _value(await bob.friends.removeFriend(ann.me));
+    final past = _value(await ann.friends.loadPastPeople());
+    expect((past.single.id, past.single.name), (bob.me, 'Bob'));
+
+    _value(await ann.friends.block(bob.me, reason: ReportReason.harassment));
+    expect(_value(await ann.friends.loadBlocked()).single.id, bob.me);
+    expect(_value(await bob.friends.addFriend(code)), isNot(AddResult.added));
+  });
+
   test('partners run an inn together, and split it', () async {
     final (ann, bob) = await _friends();
     _value(await ann.shared.open('Our Inn'));
@@ -307,7 +319,8 @@ void main() {
 
     final phone = await _phone();
     final client = (await phone.read(supabaseClientProvider.future))!;
-    final story = await SupabaseStoryServer(client).write(
+    final server = SupabaseStoryServer(client);
+    final story = await server.write(
       const SleepStats(
         grade: NightGrade.good,
         minutesAsleep: 431,
@@ -320,6 +333,7 @@ void main() {
     expect(story, 'The kettle says hello.');
     expect(questions, hasLength(1));
     expect(questions.single, isNot(contains(phone.me)));
+    expect(await server.report(story!), isTrue);
   });
 }
 

@@ -68,9 +68,12 @@ Future<void> goShopping(Journey journey) async {
   await journey.expectNoError('shopping');
 }
 
-/// Adds a friend by code, looks at their inn, and sends a prank there.
+/// Agrees to the house rules, adds a friend by code, looks at their inn, and
+/// sends a prank there.
 Future<void> visitFriend(Journey journey) async {
   await journey.goTo(friendsLocation);
+  await journey.scrollTo(find.text(FriendsStrings.rulesYes));
+  await journey.tap(find.text(FriendsStrings.rulesYes));
   await journey.scrollTo(find.byType(EditableText));
   await journey.type('MNGHT0WL');
   await journey.tap(find.text(FriendsStrings.add));

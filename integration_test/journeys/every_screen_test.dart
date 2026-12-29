@@ -18,9 +18,10 @@ void main() {
       tester,
       overrides: [backendProvider.overrideWith((_) => FakeBackend())],
     );
+    // First, because the house rules hide some screens until then.
+    await visitFriend(journey);
     await seeEveryScreen(journey);
     await goShopping(journey);
-    await visitFriend(journey);
     await journey.end();
   });
 }
