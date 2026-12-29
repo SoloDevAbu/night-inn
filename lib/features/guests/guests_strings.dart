@@ -1,3 +1,4 @@
+import 'package:night_inn/domain/event/seasonal_event.dart';
 import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/time/local_date.dart';
@@ -48,6 +49,12 @@ abstract final class GuestsStrings {
       'Seldom seen. The longer your streak, the better your chances.',
   };
 
+  static String comesTo(SeasonalEvent event) =>
+      'Only comes for ${event.name}, ${_day(event.firstDay)} to '
+      '${_day(event.lastDay)}. Sleep on time then and they may turn up.';
+  static String festivalGuests(int met, int all) =>
+      'Festival guests ${count(met, all)}';
+
   static const firstVisit = 'First visit';
   static const lastVisit = 'Last visit';
   static const visits = 'Visits';
@@ -56,6 +63,7 @@ abstract final class GuestsStrings {
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
+  static String _day(MonthDay day) => '${day.day} ${_months[day.month - 1]}';
   static String date(LocalDate date) =>
       '${date.day} ${_months[date.month - 1]} ${date.year}';
 }

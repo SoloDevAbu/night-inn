@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/guest/guest.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/guests/guest_catalog.dart';
 import 'package:night_inn/features/guests/guest_loader.dart';
 import 'package:night_inn/features/guests/guest_portrait.dart';
@@ -114,11 +115,15 @@ class _Hint extends ConsumerWidget {
     if (inn.value == null && !inn.hasError) return const PixelText('');
     // If the inn cannot be read, the general advice still holds.
     final closed = area != null && inn.value?.isOpen(area) == false;
-    return PixelText(
-      closed
-          ? GuestsStrings.needsArea(area)
-          : GuestsStrings.howToMeet(guest.rarity),
-    );
+    if (closed) return PixelText(GuestsStrings.needsArea(area));
+    if (guest.eventId case final id?) {
+      final calendar = ref.watch(eventCalendarProvider);
+      if (calendar.value?[id] case final festival?) {
+        return PixelText(GuestsStrings.comesTo(festival.event));
+      }
+      if (!calendar.hasError) return const PixelText('');
+    }
+    return PixelText(GuestsStrings.howToMeet(guest.rarity));
   }
 }
 

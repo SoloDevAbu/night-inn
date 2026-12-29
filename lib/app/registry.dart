@@ -21,6 +21,7 @@ import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/challenges/challenges.dart';
 import 'package:night_inn/features/decor_packs/decor_packs.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
@@ -67,6 +68,7 @@ final List<RouteBase> featureRoutes = [
   shareRoute,
   permissionsRoute,
   onboardingRoute(const TitleScreen()),
+  eventsRoute(festivalParts),
   questsRoute,
 ];
 
@@ -79,6 +81,7 @@ final List<HomeAction> homeActions = [
   progressHomeAction,
   blockingHomeAction,
   guestsHomeAction,
+  eventsHomeAction,
   friendsHomeAction,
   challengesHomeAction,
   sharedInnHomeAction,
@@ -117,6 +120,13 @@ final List<MorningPart> morningParts = [
   sleepTalkMorningPart,
   friendsMorningPart,
   shareMorningPart,
+];
+
+/// What features show about the festival that is on, in order.
+final List<FestivalPart> festivalParts = [
+  // One on each line.
+  guestsFestivalPart,
+  decorationsFestivalPart,
 ];
 
 /// What features add to the top of the decoration shop, in order.

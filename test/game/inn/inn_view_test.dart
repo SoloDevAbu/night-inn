@@ -77,15 +77,19 @@ void main() {
   Offset cameraOf(WidgetTester tester) =>
       gameOf(tester).camera.visibleWorldRect.center;
 
-  /// Three real guests, whoever the art has.
+  // By name, so that new guests do not change the images.
   InnSceneState withGuests(Inn inn, {List<OwnedDecoration> decor = const []}) =>
       InnSceneState(
         inn: inn,
         decorations: decor,
-        guestIds: ({
-          for (final name in sprites.guests.sprites.keys)
-            name.substring(0, name.lastIndexOf('_')),
-        }.toList()..sort()).take(6),
+        guestIds: const [
+          'agnes_moss',
+          'aunt_kettle',
+          'barnaby_sheet',
+          'baron_von_nap',
+          'beauregard_boo',
+          'boiler_bert',
+        ],
       );
 
   List<OwnedDecoration> someDecor() {
