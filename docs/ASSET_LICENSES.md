@@ -21,6 +21,7 @@ merged.
 | Block screen picture, `assets/blocking/closed_inn.png` | Drawn in code for this project, in `test/features/blocking/closed_inn_test.dart` | Original |
 | Rain and fireplace loops, `assets/audio/ambient/` | Made from random numbers for this project by `tool/audio/make_ambient.dart` | Original |
 | Sleep sounds scene and icons, `lib/features/sounds/`, `packages/ni_sounds/android/src/main/res/` | Drawn in code for this project | Original |
+| Cards of the shared video and image, `lib/features/share/` | Drawn in code for this project, with the fonts and sprites of the app | Original |
 | Guests, monsters, rooms, furniture and the outside of the inn, `assets/sprites/` | Drawn in code for this project, `tool/art/` | Original |
 | Whisper speech model, `assets/models/whisper/ggml-base-q5_1.bin` | [whisper.cpp models](https://huggingface.co/ggerganov/whisper.cpp) made from [OpenAI Whisper](https://github.com/openai/whisper), unchanged | MIT, `packages/ni_speech/LICENSE`, which the app shows |
 | whisper.cpp 1.9.6, which runs Whisper, `packages/ni_speech/third_party/` | [GitHub](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) | MIT, `packages/ni_speech/LICENSE`. Update that file too when updating whisper.cpp |
