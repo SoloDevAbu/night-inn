@@ -72,3 +72,9 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2C-4-2 | In Decorate, swipe up and down with a finger on an empty part of the room, then on the list below | The screen scrolls | Not run |
 | 2C-4-3 | Turn on TalkBack, open Decorate and place a decoration with the arrow buttons only | Each button is read out, and so is the place where the decoration is or that something is in the way | Not run |
 | 2C-5-1 | Open the inn at bedtime, sleep, and tap I'm awake in the morning. Then tap To the inn | The morning lists who came and the coins, and the new guest walks around the inn | Not run |
+| 3C-1-1 | Needs two phones and a build with the Supabase keys. On the first, open Friends and send the code to the second with Copy. Type it in there | Both phones list the other one, on the first after opening Friends again | Not run |
+| 3C-1-2 | Tap the friend on each phone, and drag and pinch their inn | The friend's own rooms, decorations and guests are there, and the view moves without stutter | Not run |
+| 3C-1-3 | Send a present, a guest, a prank and help with a damaged room. Open all four on the other phone, once from the morning screen after a night | Each opens once. The present is in storage, the guest in the guest book, the room is a bit better, and the prank broke nothing | Not run |
+| 3C-1-4 | On one phone, report and block the other. On the other phone, open Friends and try the old code again | The friend is gone on both phones, the code does not work, and nothing says who blocked whom | Not run |
+| 3C-1-5 | Turn on airplane mode, open Friends, turn it off and tap Try again | It says that there is no connection, and then lists the friends | Not run |
+| 3C-1-6 | Turn on TalkBack, open Friends, and visit a friend | The code is read letter by letter, and the visit says how many guests stay and what is damaged | Not run |

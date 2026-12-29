@@ -2,25 +2,23 @@ import 'dart:async';
 
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/data/remote/saved_game.dart';
+import 'package:night_inn/data/remote/supabase_requests.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The real server. supabase/README.md describes its tables.
 final class SupabaseBackend implements Backend {
-  new(this._client, {this._patience = const Duration(seconds: 20)});
+  new(this._client, {Duration patience = SupabaseRequests.usualPatience})
+    : _requests = SupabaseRequests(_client, patience: patience);
 
   final SupabaseClient _client;
-  final Duration _patience;
+  final SupabaseRequests _requests;
 
   GoTrueClient get _auth => _client.auth;
 
-  @override
-  Account? get account => _accountOf(_auth.currentSession);
+  Future<Reply<T>> _ask<T>(Future<T> Function() send) => _requests.ask(send);
 
-  static Account? _accountOf(Session? session) {
-    final user = session?.user;
-    if (user == null) return null;
-    return Account(id: user.id, email: user.isAnonymous ? null : user.email);
-  }
+  @override
+  Account? get account => _requests.account;
 
   @override
   Stream<Account?> get accounts => Stream<Account?>.multi((listener) {
@@ -139,74 +137,6 @@ final class SupabaseBackend implements Backend {
   Future<Reply<void>> putInn(String userId, Map<String, Object?> inn) =>
       _put('inns', {'owner_id': userId, ...inn});
 
-  /// The access rules said no.
-  static const _denied = '42501';
-
-  Future<Reply<void>> _put(String table, Map<String, Object?> row) async {
-    final reply = await _ask(() => _client.from(table).upsert(row));
-    if (reply
-        case Failed(
-          :final code,
-          problem: BackendProblem.signedOut || BackendProblem.refused,
-        )
-        when reply.problem == BackendProblem.signedOut || code == _denied) {
-      // Another phone may have taken over or deleted the account, while the
-      // pass that this one holds is still valid for a while. Asking for a new
-      // one settles it: the client signs out if the session has ended.
-      await _ask(_auth.refreshSession);
-      if (account == null) return Failed(BackendProblem.signedOut, code);
-    }
-    return reply;
-  }
-
-  Future<Reply<T>> _ask<T>(Future<T> Function() send) async {
-    try {
-      return Done(await send().timeout(_patience));
-    } on AuthRetryableFetchException catch (error) {
-      return Failed(BackendProblem.unreachable, error.statusCode);
-    } on AuthException catch (error) {
-      return Failed(_authProblem(error), error.code);
-    } on PostgrestException catch (error) {
-      return Failed(_dataProblem(error.code ?? ''), error.code);
-    } on Exception {
-      // No connection, no answer in time, or an answer from something else,
-      // such as the sign-in page of a hotel.
-      return const Failed(BackendProblem.unreachable);
-    }
-  }
-
-  static BackendProblem _authProblem(AuthException error) =>
-      switch (error.code) {
-        'otp_expired' => BackendProblem.wrongCode,
-        'email_address_invalid' ||
-        'validation_failed' => BackendProblem.badEmail,
-        'user_not_found' ||
-        'session_not_found' ||
-        'session_expired' ||
-        'refresh_token_not_found' ||
-        'refresh_token_already_used' ||
-        'bad_jwt' => BackendProblem.signedOut,
-        _ when error is AuthSessionMissingException => BackendProblem.signedOut,
-        _ when error.statusCode == '429' => BackendProblem.tooMany,
-        _ => BackendProblem.refused,
-      };
-
-  /// [code] is from Postgres, from PostgREST or, without either, from HTTP.
-  static BackendProblem _dataProblem(String code) => switch (code) {
-    '429' => BackendProblem.tooMany,
-    // The row has no owner, so the account is gone.
-    '23503' ||
-    '401' ||
-    'PGRST301' ||
-    'PGRST302' ||
-    'PGRST303' => BackendProblem.signedOut,
-    _ when _isTrouble.hasMatch(code) => BackendProblem.unreachable,
-    _ => BackendProblem.refused,
-  };
-
-  /// Trouble on the server that passes: no database connection, a deadlock,
-  /// too little memory, a shutdown, or any HTTP error from 500.
-  static final _isTrouble = RegExp(
-    r'^(PGRST00\d|(08|40|53|57)[0-9A-Z]{3}|5\d\d|408)$',
-  );
+  Future<Reply<void>> _put(String table, Map<String, Object?> row) =>
+      _requests.askForData(() => _client.from(table).upsert(row));
 }
