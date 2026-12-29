@@ -116,13 +116,16 @@ final class RevenueCatStore implements PlusStore {
   };
 
   @override
-  Future<StoreReply<Entitlements>> buy(PlanOffer plan) => _askForInfo(() async {
-    // Takes the default option of the package, whose trial the offer shows.
-    final result = await Purchases.purchase(
-      PurchaseParams.package(_packages[plan.period]!),
-    );
-    return result.customerInfo;
-  });
+  Future<StoreReply<Entitlements>> buy(PlanOffer plan) async {
+    final package = _packages[plan.period];
+    // The store stopped selling it since the user saw the offer.
+    if (package == null) return const Refused(StoreProblem.failed);
+    return await _askForInfo(() async {
+      // Takes the default option of the package, whose trial the offer shows.
+      final result = await Purchases.purchase(PurchaseParams.package(package));
+      return result.customerInfo;
+    });
+  }
 
   @override
   Future<StoreReply<List<PackOffer>>> loadPacks(List<String> packIds) =>
