@@ -28,7 +28,9 @@ import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/home_widget/home_widget.dart';
 import 'package:night_inn/features/morning/morning.dart';
+import 'package:night_inn/features/onboarding/onboarding.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
+import 'package:night_inn/features/permissions/permissions.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/quests/quests.dart';
 import 'package:night_inn/features/recording/recording.dart';
@@ -38,6 +40,7 @@ import 'package:night_inn/features/shared_inn/shared_inn.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
 import 'package:night_inn/features/telemetry/telemetry.dart';
+import 'package:night_inn/features/title/title_screen.dart';
 import 'package:night_inn/features/transcripts/transcripts.dart';
 
 /// The screens. Paths are relative to the home screen, such as `alarm`.
@@ -63,6 +66,8 @@ final List<RouteBase> featureRoutes = [
   paywallRoute(plusPerks),
   packsRoute,
   shareRoute,
+  permissionsRoute,
+  onboardingRoute(const TitleScreen()),
   eventsRoute(festivalParts),
   questsRoute,
 ];
@@ -102,6 +107,7 @@ final List<SettingsItem> settingsItems = [
   packsItem,
   recordingItem,
   aiStoriesItem,
+  permissionsItem,
 ];
 
 /// What features tell about a night on the morning screen, in order.
@@ -141,6 +147,7 @@ final List<ProviderListenable<Object?>> startupProviders = [
   // One on each line.
   telemetryProvider, // First, to see the errors of the others.
   firstInnProvider,
+  onboardingGuideProvider,
   healthConsentProvider,
   nightSavingProvider,
   nightRecordingProvider,

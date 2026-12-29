@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
@@ -39,6 +40,8 @@ void main() {
       await tester.pump();
     }
 
+    // The welcome has a test of its own.
+    await (await SettingsStore.open()).write('onboarding.done', true);
     await app.main();
     await waitFor(find.byType(HomeScreen));
     final container = ProviderScope.containerOf(
