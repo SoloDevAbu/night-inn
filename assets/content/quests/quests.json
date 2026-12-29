@@ -1,0 +1,37 @@
+{
+  "quests": [
+    {"id": "first_bell", "kind": "openInnOnTime", "title": "Ring the first bell", "note": "The guests set their watches by you. The skeleton's watch has no hands, so he is extra keen."},
+    {"id": "lamp_on_time", "kind": "openInnOnTime", "title": "Lamp on the dot", "note": "Light the lamp when you said you would. The moths have booked a table."},
+    {"id": "sleepy_doorman", "kind": "openInnOnTime", "title": "Relieve the doorman", "note": "He has been holding the door open with his foot since noon. Be on time and he can have it back."},
+    {"id": "soup_at_bedtime", "kind": "openInnOnTime", "title": "Before the soup cools", "note": "The soup is ready at bedtime. A minute later it starts telling long stories."},
+    {"id": "moon_appointment", "kind": "openInnOnTime", "title": "A date with the moon", "note": "The moon wrote you into her diary for tonight. She underlined it twice."},
+
+    {"id": "quiet_corridors", "kind": "sleepWithoutSlips", "title": "Quiet corridors", "note": "No glowing screens past the front desk tonight. The dust bunnies are trying to sleep."},
+    {"id": "monsters_day_off", "kind": "sleepWithoutSlips", "title": "Give monsters a day off", "note": "Leave the blocked apps shut and the monsters stay home. They have knitting to catch up on."},
+    {"id": "phone_tucked_in", "kind": "sleepWithoutSlips", "title": "Tuck in your phone", "note": "It has had a long day too. A small blanket is optional, but it would be noticed."},
+    {"id": "silent_night_watch", "kind": "sleepWithoutSlips", "title": "Nothing to report", "note": "The night watch would love an empty page in the log. He has run out of ink anyway."},
+    {"id": "locked_gate", "kind": "sleepWithoutSlips", "title": "Keep the gate shut", "note": "Whatever is scrolling out there can wait until breakfast. The gate and I agree on this."},
+
+    {"id": "full_kettle", "kind": "sleepMinutes", "title": "Sleep like a full kettle", "note": "Deep, round and only a little bit of whistling. That is how the best nights go."},
+    {"id": "feather_count", "kind": "sleepMinutes", "title": "Count every feather", "note": "Your pillow says nobody ever stays until the last feather. Prove it wrong."},
+    {"id": "long_dream", "kind": "sleepMinutes", "title": "The long dream", "note": "The dream upstairs has three acts and a dance number. Please do not leave at the interval."},
+    {"id": "well_rested_ghost", "kind": "sleepMinutes", "title": "Outsleep the ghost", "note": "The ghost in room four claims a record of ninety years. Start small."},
+    {"id": "warm_blanket", "kind": "sleepMinutes", "title": "Wear out the blanket", "note": "It was knitted for long nights and gets bored on short ones."},
+
+    {"id": "hammer_time", "kind": "repairDamage", "title": "Hammer and tea", "note": "One room could use a hammer. I will bring the tea and point at things."},
+    {"id": "wobbly_shelf", "kind": "repairDamage", "title": "The wobbly shelf", "note": "Something in the house leans more than it did. Mend a room before it gets ideas."},
+    {"id": "draughty_wall", "kind": "repairDamage", "title": "Stop the draught", "note": "The wind has been letting itself in. Patch a room and it will have to knock again."},
+    {"id": "fresh_plaster", "kind": "repairDamage", "title": "Fresh plaster", "note": "A little plaster hides a lot of claw marks. Nobody needs to know."},
+
+    {"id": "move_the_furniture", "kind": "placeDecoration", "title": "A new corner", "note": "Put a piece somewhere it has never been. The furniture likes to see the world."},
+    {"id": "chair_with_a_view", "kind": "placeDecoration", "title": "Something with a view", "note": "Place or move a piece of decoration. I will act surprised when I walk in."},
+    {"id": "out_of_storage", "kind": "placeDecoration", "title": "Shake off the dust", "note": "There is always room for one more nice thing. The spiders have promised to move over."},
+    {"id": "grand_rearranging", "kind": "placeDecoration", "target": 2, "title": "The grand rearranging", "note": "Two pieces, two new places. The ghosts will bump into everything and love it."},
+
+    {"id": "one_good_story", "kind": "readGuestStory", "title": "One good story", "note": "Somebody in the guest book has been hoping that you would ask about them."},
+    {"id": "page_turner", "kind": "readGuestStory", "title": "Dust off the guest book", "note": "Open it at a guest you have met and read their page. It smells of candles and gossip."},
+    {"id": "who_was_that", "kind": "readGuestStory", "title": "Who was that again?", "note": "A guest waved at you and you waved back politely. Now find out who they are."},
+    {"id": "two_old_friends", "kind": "readGuestStory", "target": 2, "title": "Two familiar faces", "note": "Read up on two of your guests. They will pretend not to notice."},
+    {"id": "three_tall_tales", "kind": "readGuestStory", "target": 3, "title": "Three tall tales", "note": "Three guests, three stories, and at least one of them is true."}
+  ]
+}

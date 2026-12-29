@@ -29,6 +29,7 @@ import 'package:night_inn/features/home_widget/home_widget.dart';
 import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/progress/progress.dart';
+import 'package:night_inn/features/quests/quests.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/share/share.dart';
@@ -61,12 +62,14 @@ final List<RouteBase> featureRoutes = [
   paywallRoute(plusPerks),
   packsRoute,
   shareRoute,
+  questsRoute,
 ];
 
 /// The buttons on the home screen, in order.
 final List<HomeAction> homeActions = [
   // One on each line.
   nightHomeAction,
+  questsHomeAction,
   buildHomeAction,
   progressHomeAction,
   blockingHomeAction,
@@ -104,6 +107,7 @@ final List<MorningPart> morningParts = [
   storyMorningPart,
   arrivalsMorningPart,
   attacksMorningPart,
+  questsMorningPart,
   sleepTalkMorningPart,
   friendsMorningPart,
   shareMorningPart,
@@ -146,4 +150,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   exportKeeperProvider,
   challengeKeeperProvider,
   sharedInnKeeperProvider,
+  questKeeperProvider,
 ];
