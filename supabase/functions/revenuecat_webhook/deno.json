@@ -1,0 +1,12 @@
+{
+  "imports": {
+    "@std/assert": "jsr:@std/assert@1.0.19",
+    "@supabase/server": "npm:@supabase/server@1.10.0",
+    "zod": "npm:zod@4.6.7"
+  },
+  "tasks": {
+    // No network access, so the tests can never call the real RevenueCat.
+    "test": "deno fmt --check && deno lint && deno check --frozen . && deno test --allow-env",
+    "test:local-stack": "deno test --allow-env --allow-net=127.0.0.1,0.0.0.0 local_stack.ts"
+  }
+}
