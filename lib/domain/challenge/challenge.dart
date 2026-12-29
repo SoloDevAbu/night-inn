@@ -34,6 +34,7 @@ final class Challenge extends Value {
     required this.kind,
     required this.target,
     required Map<String, int> nights,
+    this.stayedWon = false,
   }) : nights = Map.unmodifiable(nights);
 
   /// The Monday on which it begins.
@@ -46,8 +47,21 @@ final class Challenge extends Value {
   /// What each member has done so far, by their id.
   final Map<String, int> nights;
 
+  /// Whether the server has seen the group reach the target. That stays, even
+  /// if somebody leaves and takes their nights along.
+  final bool stayedWon;
+
   int get total => nights.values.fold(0, (sum, nights) => sum + nights);
-  bool get isWon => total >= target;
+  bool get isWon => stayedWon || total >= target;
+
+  /// Whether the server still takes nights for this week, as in
+  /// `private.is_challenge_open()`. It leaves two days for the last night, and
+  /// for phones that were offline.
+  bool isOpenAt(DateTime now) {
+    final utc = now.toUtc();
+    final today = LocalDate(utc.year, utc.month, utc.day);
+    return today >= week.addDays(-1) && today <= week.addDays(8);
+  }
 
   /// Whether [member] gets the reward. Someone who has not managed a single
   /// night does not, so it is worth joining in.
@@ -58,6 +72,7 @@ final class Challenge extends Value {
     kind: kind,
     target: target,
     nights: {...nights, member: count},
+    stayedWon: stayedWon,
   );
 
   /// The Monday of the week that [date] is in.
@@ -65,5 +80,5 @@ final class Challenge extends Value {
       date.addDays(DateTime.monday - date.weekday);
 
   @override
-  List<Object?> get props => [week, kind, target, nights];
+  List<Object?> get props => [week, kind, target, nights, stayedWon];
 }

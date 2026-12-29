@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
@@ -179,8 +180,8 @@ class _Week extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(friendsUserProvider)?.id;
-    final isCollected = ref
-        .watch(isCollectedProvider(ChallengeSync.rewardId(group, challenge)))
+    final reward = ref
+        .watch(rewardStateProvider((group: group.id, week: challenge.week)))
         .value;
     return PixelPanel(
       title: title,
@@ -198,17 +199,22 @@ class _Week extends ConsumerWidget {
                   color: NightPalette.good,
                 ),
                 const SizedBox(height: PixelMetrics.gapSmall),
-                if (isCollected ?? false)
-                  const PixelText(ChallengesStrings.isCollected)
-                else
-                  PixelButton(
+                switch (reward) {
+                  RewardState.collected => const PixelText(
+                    ChallengesStrings.isCollected,
+                  ),
+                  RewardState.tooMany => const PixelText(
+                    ChallengesStrings.enoughCollected,
+                  ),
+                  RewardState.waiting || null => PixelButton(
                     label: ChallengesStrings.collect(ChallengeBalance.reward),
                     icon: PixelGlyph.coin,
                     // Null while it is not known.
-                    onPressed: isCollected == null
+                    onPressed: reward == null
                         ? null
                         : () => unawaited(_collect(context, ref, me)),
                   ),
+                },
               ],
               _ when challenge.isWon => [
                 const SizedBox(height: PixelMetrics.gapSmall),
@@ -216,9 +222,13 @@ class _Week extends ConsumerWidget {
                   isOver ? ChallengesStrings.missed : ChallengesStrings.noPart,
                 ),
               ],
-              _ when isOver => const [
-                SizedBox(height: PixelMetrics.gapSmall),
-                PixelText(ChallengesStrings.lost),
+              _ when isOver => [
+                const SizedBox(height: PixelMetrics.gapSmall),
+                PixelText(
+                  challenge.isOpenAt(ref.watch(clockProvider)())
+                      ? ChallengesStrings.stillOpen
+                      : ChallengesStrings.lost,
+                ),
               ],
               _ => const <Widget>[],
             },

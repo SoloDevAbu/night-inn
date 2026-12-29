@@ -51,6 +51,7 @@ void main() {
               'kind': 'good_nights',
               'week': '2026-12-28',
               'target': 8,
+              'is_won': true,
               'challenge_progress': [
                 {'nights': 3, 'user_id': 'mina'},
               ],
@@ -59,6 +60,7 @@ void main() {
               'kind': 'loud_nights',
               'week': '2026-12-21',
               'target': 8,
+              'is_won': false,
               'challenge_progress': <Object?>[],
             },
           ],
@@ -70,7 +72,7 @@ void main() {
     // A name must not push anything off the screen.
     expect(group.members.first.name, '${'W' * 24}…');
     expect(group.challenges, [
-      challenge(nights: {'mina': 3}),
+      challenge(nights: {'mina': 3}, stayedWon: true),
     ]);
     final query = server.requests.single.query;
     expect(query['challenges.week'], 'gte.2026-12-21');

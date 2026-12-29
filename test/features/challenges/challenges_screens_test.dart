@@ -32,7 +32,9 @@ final _routes = [
 void main() {
   late FakeChallengesServer server;
   late FakeFriendsServer friends;
+  late DateTime now;
   setUp(() {
+    now = friday;
     server = FakeChallengesServer();
     friends = FakeFriendsServer();
   });
@@ -55,7 +57,7 @@ void main() {
       friends,
       hasBackend: hasBackend,
       email: 'ann@example.com',
-      now: () => friday,
+      now: () => now,
       routes: _routes,
       analytics: analytics,
       overrides: [challengesWith(server)],
@@ -101,6 +103,7 @@ void main() {
     final container = await open(tester, challengesLocation);
     expect(find.text(ChallengesStrings.none), findsOneWidget);
     expect(find.text(ChallengesStrings.privacy), findsOneWidget);
+    expect(container.read(groupFreeUserProvider), 'me');
     await tap(tester, ChallengesStrings.start);
     await tap(tester, ChallengesStrings.startConfirm);
     expect(find.text(FriendsStrings.nameEmpty), findsOneWidget);
@@ -109,7 +112,7 @@ void main() {
     expect(find.text('Bats'), findsOneWidget);
     expect(find.text(ChallengesStrings.members(1)), findsOneWidget);
     // From now on, the nights are told without this screen.
-    expect(container.read(hasGroupsProvider), isTrue);
+    expect(container.read(groupFreeUserProvider), isEmpty);
 
     await tap(tester, 'Bats');
     expect(find.text(ChallengesStrings.alone), findsOneWidget);
@@ -216,6 +219,60 @@ void main() {
     expect(await container.coins(), ChallengeBalance.reward);
     expect(find.text(ChallengesStrings.isCollected), findsOneWidget);
     expect(analytics.sent, contains(const AnalyticsEvent.questFinished()));
+  });
+
+  testWidgets('says in the list that a reward waits', (tester) async {
+    server.groups.add(
+      owls([
+        challenge(),
+        // Mina has left with her nights.
+        challenge(week: lastWeek, nights: {'me': 3}, stayedWon: true),
+      ]),
+    );
+    await open(tester, challengesLocation);
+    expect(find.text(ChallengesStrings.lastRewardWaits), findsOneWidget);
+    await expectImage('reward');
+    await tap(tester, 'Sleepy Owls');
+    expect(find.text('8 of 8 nights'), findsOneWidget);
+    await tap(tester, ChallengesStrings.collect(ChallengeBalance.reward));
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text(ChallengesStrings.start), findsOneWidget);
+    expect(find.text(ChallengesStrings.lastRewardWaits), findsNothing);
+  });
+
+  testWidgets('does not call a week lost while nights can arrive', (
+    tester,
+  ) async {
+    now = DateTime.utc(2026, 12, 28, 7);
+    server.groups.add(
+      owls([
+        challenge(),
+        challenge(week: lastWeek, nights: {'mina': 7}),
+      ]),
+    );
+    await open(tester, groupLocation('owls'));
+    expect(find.text(ChallengesStrings.stillOpen), findsOneWidget);
+    expect(find.text(ChallengesStrings.lost), findsNothing);
+  });
+
+  testWidgets('says when there are no more rewards for a week', (tester) async {
+    final won = challenge(nights: {'mina': 5, 'me': 3});
+    server.groups.add(owls([won]));
+    final container = await open(tester, groupLocation('owls'));
+    final sync = container.read(challengeSyncProvider)!;
+    for (final id in ['a', 'b', 'c']) {
+      final other = ChallengeGroup(
+        id: id,
+        name: id,
+        members: owls().members,
+        challenges: [won],
+      );
+      expect(await sync.collect(other, won, 'me'), isTrue);
+    }
+    await settle(tester);
+    expect(find.text(ChallengesStrings.enoughCollected), findsOneWidget);
+    expect(find.textContaining('Collect '), findsNothing);
   });
 
   testWidgets('gives no reward to someone without a night', (tester) async {

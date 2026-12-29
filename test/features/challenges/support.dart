@@ -19,11 +19,13 @@ Challenge challenge({
   ChallengeKind kind = ChallengeKind.goodNights,
   int target = 8,
   Map<String, int> nights = const {},
+  bool stayedWon = false,
 }) => Challenge(
   week: week ?? thisWeek,
   kind: kind,
   target: target,
   nights: nights,
+  stayedWon: stayedWon,
 );
 
 ChallengeGroup owls([List<Challenge> challenges = const []]) => ChallengeGroup(

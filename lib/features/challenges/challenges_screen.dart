@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/domain/challenge/challenge.dart';
+import 'package:night_inn/features/challenges/challenge_sync.dart';
 import 'package:night_inn/features/challenges/challenge_view.dart';
 import 'package:night_inn/features/challenges/challenges_providers.dart';
 import 'package:night_inn/features/challenges/challenges_routes.dart';
@@ -114,7 +116,17 @@ class _Group extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final week = ref.watch(challengeSyncProvider)?.week;
+    final me = ref.watch(friendsUserProvider)?.id;
     final challenge = week == null ? null : group.challengeOf(week);
+    bool isWaiting(Challenge challenge) =>
+        me != null &&
+        challenge.rewards(me) &&
+        ref
+                .watch(
+                  rewardStateProvider((group: group.id, week: challenge.week)),
+                )
+                .value ==
+            RewardState.waiting;
     return PixelPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,6 +141,16 @@ class _Group extends ConsumerWidget {
             const SizedBox(height: PixelMetrics.gapSmall),
             ChallengeView(challenge),
           ],
+          for (final challenge in group.challenges)
+            if (isWaiting(challenge)) ...[
+              const SizedBox(height: PixelMetrics.gapSmall),
+              PixelText(
+                challenge.week == week
+                    ? ChallengesStrings.rewardWaits
+                    : ChallengesStrings.lastRewardWaits,
+                color: NightPalette.good,
+              ),
+            ],
         ],
       ),
     );

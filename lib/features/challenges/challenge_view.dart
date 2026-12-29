@@ -16,7 +16,7 @@ class ChallengeView extends StatelessWidget {
       PixelText(ChallengesStrings.goal(challenge.kind, challenge.target)),
       const SizedBox(height: PixelMetrics.gapSmall),
       PixelProgressBar(
-        value: challenge.total / challenge.target,
+        value: challenge.isWon ? 1 : challenge.total / challenge.target,
         semanticLabel: ChallengesStrings.progress(challenge),
         color: challenge.isWon ? NightPalette.good : NightPalette.lamp,
       ),

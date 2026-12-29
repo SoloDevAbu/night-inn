@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:night_inn/domain/challenge/challenge.dart';
 import 'package:night_inn/features/challenges/challenges_server.dart';
 import 'package:night_inn/features/friends/friends.dart';
@@ -23,7 +25,8 @@ abstract final class ChallengesStrings {
   static const join = 'Join';
   static const privacy =
       'Everyone in a group sees your name and how many nights of the week '
-      'count, but not when you sleep.';
+      'count, but no times. The number goes up when your phone sends a night, '
+      'usually in the morning.';
   static String result(GroupResult result) => switch (result) {
     GroupResult.created => 'Your group is open. Hand out its code!',
     GroupResult.joined => 'You are in. Sleep well, all of you!',
@@ -52,14 +55,20 @@ abstract final class ChallengesStrings {
     ChallengeKind.calmNights =>
       '$target calm nights together, without opening a blocked app',
   };
-  static String progress(Challenge challenge) =>
-      '${challenge.total} of ${challenge.target} nights';
+  static String progress(Challenge challenge) {
+    final Challenge(:total, :target, :isWon) = challenge;
+    // After a win, somebody may have left with their nights.
+    return '${isWon ? max(total, target) : total} of $target nights';
+  }
+
   static String nights(int nights) => switch (nights) {
     0 => 'No night yet',
     1 => '1 night',
     _ => '$nights nights',
   };
   static const you = 'You';
+  static const stillOpen =
+      'The last nights can still arrive, for a day or two after Sunday.';
   static const lost =
       'Not quite. The inn was cozy all the same, and every week is a new try.';
   static const won = 'You did it!';
@@ -69,6 +78,11 @@ abstract final class ChallengesStrings {
   static String collected(int coins) =>
       '${FriendsStrings.coins(coins)} for you. Well slept!';
   static const isCollected = 'You have your reward.';
+  static const enoughCollected =
+      'You have collected 3 rewards for this week, and that is the most.';
+  static const rewardWaits = 'You did it! Your reward is waiting.';
+  static const lastRewardWaits =
+      'You did it last week! Your reward is waiting.';
 
   static const membersTitle = 'In this group';
   static const codeTitle = 'The code of this group';

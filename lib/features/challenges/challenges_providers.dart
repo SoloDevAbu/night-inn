@@ -4,6 +4,7 @@ import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/data/remote/fake_backend.dart';
 import 'package:night_inn/data/remote/remote_providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
+import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/features/challenges/challenge_sync.dart';
 import 'package:night_inn/features/challenges/challenges_server.dart';
 import 'package:night_inn/features/challenges/fake_challenges_server.dart';
@@ -28,15 +29,17 @@ final challengeSyncProvider = Provider<ChallengeSync?>((ref) {
     server: server,
     nights: ref.watch(nightRepositoryProvider),
     wallet: ref.watch(walletRepositoryProvider),
+    settings: ref.watch(settingsStoreProvider),
     clock: ref.watch(clockProvider),
     zone: ref.watch(timeZoneProvider),
   );
 });
 
-/// Whether the user was in a group when the app last looked. Those who are in
-/// none need no connection every morning.
-final NotifierProvider<SettingNotifier<bool>, bool> hasGroupsProvider =
-    settingProvider('challenges.has_groups', false);
+/// The id of the user who was in no group when the app last looked. They need
+/// no connection every morning. Anyone else may be in one, such as somebody who
+/// has moved to this phone.
+final NotifierProvider<SettingNotifier<String>, String> groupFreeUserProvider =
+    settingProvider('challenges.group_free_user', '');
 
 /// The user's groups, once their nights are in them.
 final FutureProvider<Reply<List<ChallengeGroup>>> challengeGroupsProvider =
@@ -44,7 +47,7 @@ final FutureProvider<Reply<List<ChallengeGroup>>> challengeGroupsProvider =
       // A night that is settled now counts at once.
       ref.watch(settledNightsProvider);
       final me = ref.watch(friendsUserProvider)?.id;
-      final hasGroups = ref.watch(hasGroupsProvider.notifier);
+      final groupFreeUser = ref.watch(groupFreeUserProvider.notifier);
       final reply = await askRemembered(
         ref,
         'groups',
@@ -52,9 +55,11 @@ final FutureProvider<Reply<List<ChallengeGroup>>> challengeGroupsProvider =
         // Without a user it is not called.
         (sync) => sync.load(me!),
       );
-      if (reply case Done(:final value)
-          when ref.mounted && value.isNotEmpty != ref.read(hasGroupsProvider)) {
-        await hasGroups.set(value.isNotEmpty);
+      if (reply case Done(:final value) when me != null && ref.mounted) {
+        final isFree = ref.read(groupFreeUserProvider) == me;
+        if (value.isEmpty != isFree) {
+          await groupFreeUser.set(value.isEmpty ? me : '');
+        }
       }
       return reply;
     });
@@ -62,8 +67,8 @@ final FutureProvider<Reply<List<ChallengeGroup>>> challengeGroupsProvider =
 /// Tells the groups about the user's nights, even if nobody opens the screen.
 /// Runs from the start of the app.
 final challengeKeeperProvider = Provider<void>((ref) {
-  if (!ref.watch(hasGroupsProvider)) return;
-  if (ref.watch(friendsAccessProvider) != FriendsAccess.ready) return;
+  final me = ref.watch(friendsUserProvider)?.id;
+  if (me == null || me == ref.watch(groupFreeUserProvider)) return;
   // Loading them does it.
   ref.listen(challengeGroupsProvider, (_, _) {});
 });
@@ -79,15 +84,13 @@ final groupCodeProvider = FutureProvider.autoDispose
       ),
     );
 
-/// Whether the reward with this id is in the user's wallet.
+/// What has become of the reward for a week that a group won.
 // The type of a family has no public name.
 // ignore: specify_nonobvious_property_types
-final isCollectedProvider = FutureProvider.autoDispose.family<bool, String>((
-  ref,
-  rewardId,
-) async {
-  // Every payment changes the wallet.
-  ref.watch(walletProvider);
-  final known = await ref.watch(walletRepositoryProvider).loadKnown([rewardId]);
-  return known.isNotEmpty;
-});
+final rewardStateProvider = FutureProvider.autoDispose
+    .family<RewardState, ({String group, LocalDate week})>((ref, key) async {
+      // Every payment changes the wallet.
+      ref.watch(walletProvider);
+      final sync = ref.watch(challengeSyncProvider)!;
+      return await sync.loadReward(key.group, key.week);
+    });

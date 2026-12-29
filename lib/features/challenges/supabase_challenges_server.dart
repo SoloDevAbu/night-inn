@@ -17,7 +17,8 @@ final class SupabaseChallengesServer extends SupabaseReader
         .select(
           'id, name, '
           'challenge_group_members(user_id, seat, profiles(display_name)), '
-          'challenges(week, kind, target, challenge_progress(user_id, nights))',
+          'challenges(week, kind, target, is_won, '
+          'challenge_progress(user_id, nights))',
         )
         .gte('challenges.week', '$firstWeek')
         .order('name', ascending: true)
@@ -43,6 +44,7 @@ final class SupabaseChallengesServer extends SupabaseReader
               week: LocalDate.parse(challenge['week']! as String),
               kind: kind,
               target: challenge['target']! as int,
+              stayedWon: challenge['is_won']! as bool,
               nights: {
                 for (final progress in _rows(challenge['challenge_progress']))
                   progress['user_id']! as String: progress['nights']! as int,

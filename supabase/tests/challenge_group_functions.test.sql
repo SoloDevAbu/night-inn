@@ -155,6 +155,54 @@ select results_eq(
   'select pg_temp.targets()', array[8], 'Whoever leaves takes their share of the target along'
 );
 
+-- A win
+select is((select is_won from public.challenges), false, 'Without enough nights there is no win');
+insert into public.challenge_progress (group_id, week, user_id, nights)
+select id, pg_temp.monday(), auth.uid(), 2 from public.challenge_groups;
+select pg_temp.sign_in('ben');
+insert into public.challenge_progress (group_id, week, user_id, nights)
+select id, pg_temp.monday(), auth.uid(), 5 from public.challenge_groups;
+select is((select is_won from public.challenges), false, 'Nor one night short of it');
+update public.challenge_progress set nights = 6 where user_id = auth.uid();
+select is((select is_won from public.challenges), true, 'The last night wins');
+select throws_ok(
+  'update public.challenges set is_won = true', '42501',
+  'permission denied for table challenges', 'Nobody can declare a win'
+);
+delete from public.challenge_group_members where user_id = auth.uid();
+select pg_temp.sign_in('ann');
+select results_eq(
+  'select is_won, target::integer from public.challenges', $$ values (true, 4) $$,
+  'A win stays when somebody leaves with their nights'
+);
+select pg_temp.sign_in('ben');
+select is(public.join_challenge_group(pg_temp.code_of('ann')), 'joined', 'Ben comes back');
+select pg_temp.sign_out();
+delete from public.challenge_progress;
+update public.challenges set is_won = false, target = 8;
+insert into public.challenge_progress (group_id, week, user_id, nights)
+select id, pg_temp.monday(), pg_temp.id('ann'), 4 from public.challenge_groups;
+delete from public.challenge_group_members where user_id = pg_temp.id('ben');
+select is(
+  (select is_won from public.challenges), true, 'A target that falls to the nights is a win too'
+);
+-- In a week that is closed, the target stays.
+delete from public.challenges;
+insert into public.challenges (group_id, week, kind, target, is_won)
+select id, pg_temp.monday() - 14, 'good_nights', 8, true from public.challenge_groups;
+insert into public.challenge_group_members (group_id, user_id, seat)
+select id, pg_temp.id('ben'), 2 from public.challenge_groups;
+delete from public.challenge_group_members where user_id = pg_temp.id('ben');
+select results_eq(
+  'select is_won, target::integer from public.challenges', $$ values (true, 8) $$,
+  'Leaving later takes nothing away from a win'
+);
+delete from public.challenges;
+insert into public.challenge_group_members (group_id, user_id, seat)
+select id, pg_temp.id('ben'), 2 from public.challenge_groups;
+insert into public.challenges
+select id, pg_temp.monday(), 'good_nights', 8 from public.challenge_groups;
+
 -- Newcomers and the last week
 select pg_temp.sign_out();
 insert into public.challenges
