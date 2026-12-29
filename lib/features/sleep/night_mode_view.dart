@@ -5,6 +5,7 @@ import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
+import 'package:night_inn/features/attacks/attacks.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/sleep/inn_scene.dart';
 import 'package:night_inn/features/sleep/night_keeper.dart';
@@ -86,6 +87,10 @@ class NightModeView extends ConsumerWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: PixelMetrics.gap),
+        MonsterNotice(
+          isMorning: isOver,
+          margin: const EdgeInsets.only(bottom: PixelMetrics.gap),
+        ),
         if (!isOver) ...[
           PixelPanel(
             child: Column(

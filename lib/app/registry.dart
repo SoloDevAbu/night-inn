@@ -16,9 +16,11 @@ import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
+import 'package:night_inn/features/attacks/attacks.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/decor_packs/decor_packs.dart';
 import 'package:night_inn/features/economy/economy.dart';
+import 'package:night_inn/features/friends/friends.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
 import 'package:night_inn/features/home/home.dart';
@@ -48,6 +50,7 @@ final List<RouteBase> featureRoutes = [
   accountRoute,
   buildRoute(shopParts),
   progressRoute,
+  friendsRoute,
   paywallRoute(plusPerks),
   packsRoute,
 ];
@@ -60,6 +63,7 @@ final List<HomeAction> homeActions = [
   progressHomeAction,
   blockingHomeAction,
   guestsHomeAction,
+  friendsHomeAction,
   soundsHomeAction,
   settingsHomeAction,
 ];
@@ -87,6 +91,8 @@ final List<SettingsItem> settingsItems = [
 final List<MorningPart> morningParts = [
   // One on each line.
   arrivalsMorningPart,
+  attacksMorningPart,
+  friendsMorningPart,
 ];
 
 /// What features add to the top of the decoration shop, in order.
@@ -116,6 +122,7 @@ final List<ProviderListenable<Object?>> startupProviders = [
   nightBlockingProvider,
   nightKeeperProvider,
   nightSettlerProvider,
+  monsterSenderProvider,
   accountKeeperProvider,
   storeKeeperProvider,
   coinPurseProvider,
