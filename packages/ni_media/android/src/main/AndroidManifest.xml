@@ -1,1 +1,15 @@
-<manifest />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Nobody can read from it, apart from the app that the user picks in the share sheet. That
+             one gets the file it was given and no other. -->
+        <provider
+            android:name="com.solodevabu.ni_media.ExportProvider"
+            android:authorities="${applicationId}.ni_media.exports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ni_media_exports" />
+        </provider>
+    </application>
+</manifest>
