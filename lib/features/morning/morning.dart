@@ -3,7 +3,12 @@ library;
 
 export 'package:night_inn/features/morning/innkeeper_portrait.dart';
 export 'package:night_inn/features/morning/morning_story.dart'
-    show MorningStory, aiStoriesProvider, morningStoryProvider;
+    show
+        MorningStory,
+        aiStoriesAnsweredProvider,
+        aiStoriesProvider,
+        allowAiStories,
+        morningStoryProvider;
 export 'package:night_inn/features/morning/sleep_talk.dart';
 export 'package:night_inn/features/morning/sleep_talk_panel.dart';
 export 'package:night_inn/features/morning/speech_bubble.dart';

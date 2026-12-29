@@ -26,22 +26,29 @@ final class MorningStory extends Value {
 }
 
 /// Whether the sleep stats of a night may be sent away for a story by an AI.
+/// Off until the user agrees. Change it with [allowAiStories].
 final NotifierProvider<SettingNotifier<bool>, bool> aiStoriesProvider =
-    settingProvider('morning.ai_stories', true);
+    settingProvider('morning.ai_stories', false);
+
+/// Whether the user has said yes or no to that.
+final NotifierProvider<SettingNotifier<bool>, bool> aiStoriesAnsweredProvider =
+    settingProvider('morning.ai_stories_answered', false);
+
+/// Saves what the user wants, so that they are not asked again.
+Future<void> allowAiStories(WidgetRef ref, {required bool allowed}) async {
+  final answered = ref.read(aiStoriesAnsweredProvider.notifier);
+  await ref.read(aiStoriesProvider.notifier).set(allowed);
+  await answered.set(true);
+}
 
 /// The stories of the last nights, oldest first, each as JSON. Only on this
 /// phone.
 final NotifierProvider<SettingNotifier<List<String>>, List<String>>
 _toldProvider = settingProvider('morning.told_stories', const []);
 
-/// Where the content file is read from. Tests replace it.
-final storyAssetsProvider = Provider<AssetBundle>((_) => rootBundle);
-
 final storyBookProvider = FutureProvider<StoryBook>(
-  (ref) async => StoryBook.parse(
-    await ref
-        .watch(storyAssetsProvider)
-        .loadString('assets/content/stories/stories.json'),
+  (_) async => StoryBook.parse(
+    await rootBundle.loadString('assets/content/stories/stories.json'),
   ),
   retry: _never,
 );
@@ -118,6 +125,8 @@ Future<String?> _askServer(Ref ref, SleepStats stats) async {
         .read(storyServerProvider.future)
         // Opening the connection can hang, and nobody should wait for that.
         .timeout(const Duration(seconds: 5), onTimeout: () => null);
+    // The user may have switched it off in the meantime.
+    if (!ref.read(aiStoriesProvider)) return null;
     return await server?.write(stats);
   } on Object catch (error, stack) {
     // The story can come from the book just as well.

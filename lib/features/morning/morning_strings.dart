@@ -7,16 +7,28 @@ abstract final class MorningStrings {
       'Written by an AI from your sleep numbers. You can turn this off in '
       'Settings.';
 
+  static const _whatIsSent =
+      'the numbers of each night, such as hours slept and how often you opened '
+      'a blocked app, go to our server under your account. From there they go '
+      'to Claude, an AI made by Anthropic, without your account or name. '
+      'Never recordings, what you say or app names.';
+
+  static const askTitle = 'May an AI write these stories?';
+  static const ask =
+      'I can tell you stories from my book, or have a new one written about '
+      'each night. For that, $_whatIsSent';
+  static const askYes = 'Yes, from the next night';
+  static const askNo = 'No, keep the book';
+
   static const aiStories = 'Morning stories by AI';
   static const aiStoriesDetail =
-      'Sends the numbers of the night, such as hours slept and how often you '
-      'opened a blocked app, but not your name. Never recordings, what you say '
-      'or app names. When off, the innkeeper tells stories from the book.';
+      'When on, $_whatIsSent When off, the innkeeper tells stories from the '
+      'book.';
   static const noServer =
       'Not in this version of the app. The innkeeper tells stories from the '
       'book.';
 
-  static const talkTitle = 'Overheard last night';
+  static const talkTitle = 'Overheard that night';
   static const talkAbout =
       'You talked in your sleep, and someone was listening. The words are a '
       'guess, the recording is real. Both stay on this phone.';

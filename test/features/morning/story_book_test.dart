@@ -66,6 +66,19 @@ void main() {
     expect(StoryCue.late.fits(statsOf(.good, minutesLate: 16)), isTrue);
   });
 
+  test('never calls a night quiet when a monster came', () {
+    final quiet = RegExp(
+      'peaceful|quiet|calm|all was well|not needed|nobody rang|everyone was '
+      'resting|nothing went',
+      caseSensitive: false,
+    );
+    for (final grade in [NightGrade.wonderful, NightGrade.good]) {
+      for (final text in toldOf(grade, slips: 1, streak: 3)) {
+        expect(text, isNot(matches(quiet)));
+      }
+    }
+  });
+
   test('tells the same night the same story', () {
     final stats = statsOf(NightGrade.good);
     expect(book.tell(stats, seed: 5), book.tell(stats, seed: 5));

@@ -21,7 +21,12 @@ void main() {
   late FakeStoryServer server;
   late ProviderContainer container;
 
-  Future<void> start({Map<String, Object> preferences = const {}}) async {
+  Future<void> start({
+    Map<String, Object> preferences = const {
+      'morning.ai_stories': true,
+      'morning.ai_stories_answered': true,
+    },
+  }) async {
     container = await arrivalsContainer(
       now: () => now,
       preferences: preferences,
@@ -94,6 +99,31 @@ void main() {
     },
   );
 
+  test('sends nothing before the user has agreed', () async {
+    await start(preferences: const {});
+    final night = finishedNight();
+    await container.finish(night);
+    expect((await tell(night)).isByAi, isFalse);
+    expect(server.requests, isEmpty);
+  });
+
+  test('sends nothing if it is turned off while connecting', () async {
+    final connection = Completer<FakeStoryServer>();
+    container = await arrivalsContainer(
+      now: () => now,
+      preferences: const {'morning.ai_stories': true},
+      overrides: [storyServerProvider.overrideWith((_) => connection.future)],
+    );
+    final night = finishedNight();
+    await container.finish(night);
+    final story = tell(night);
+    await pumpEventQueue();
+    await container.read(aiStoriesProvider.notifier).set(false);
+    connection.complete(server);
+    expect((await story).isByAi, isFalse);
+    expect(server.requests, isEmpty);
+  });
+
   test('sends nothing if the user turned it off', () async {
     await container.read(aiStoriesProvider.notifier).set(false);
     final night = finishedNight();
@@ -158,6 +188,7 @@ void main() {
     addTearDown(() => FlutterError.onError = report);
     container = await arrivalsContainer(
       now: () => now,
+      preferences: const {'morning.ai_stories': true},
       overrides: [
         storyServerProvider.overrideWith((_) => throw StateError('broken')),
       ],

@@ -21,6 +21,7 @@ import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/morning/morning_story.dart';
 import 'package:night_inn/features/morning/story_book.dart';
+import 'package:night_inn/features/morning/story_server.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
@@ -39,6 +40,9 @@ void main() {
   late ProviderContainer container;
   late TestGuestAssets assets;
   late PixelSpriteSheet staff;
+  final book = StoryBook.parse(
+    File('assets/content/stories/stories.json').readAsStringSync(),
+  );
   final night = finishedNight();
 
   setUpAll(() async {
@@ -93,12 +97,19 @@ void main() {
     Night? of,
     bool isSettled = true,
     bool isWriting = false,
+    FutureOr<StoryServer?> Function()? connect,
+    Future<StoryBook> Function()? loadBook,
+    Map<String, Object> preferences = const {
+      'morning.ai_stories': true,
+      'morning.ai_stories_answered': true,
+    },
     List<Override> overrides = const [],
     Future<void> Function()? prepare,
   }) async {
     final night = of ?? finishedNight();
     container = await arrivalsContainer(
       now: () => now,
+      preferences: preferences,
       routes: [
         GoRoute(
           path: '/',
@@ -116,7 +127,10 @@ void main() {
       overrides: [
         guestAssetsProvider.overrideWithValue(assets),
         staffSheetProvider.overrideWith((_) => staff),
-        storyServerProvider.overrideWith((_) => server),
+        storyServerProvider.overrideWith(
+          (_) => connect == null ? server : connect(),
+        ),
+        storyBookProvider.overrideWith((_) => loadBook?.call() ?? book),
         sleepTalkWriterProvider.overrideWithBuild((_, _) => isWriting),
         recordingRepositoryProvider.overrideWith(
           (ref) => RecordingRepository(ref.watch(databaseProvider), folder),
@@ -165,6 +179,19 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> delete(WidgetTester tester, SoundClip clip) async {
+    // Deleting the file takes real time, and the database test time.
+    final deleting = clips().delete(clip);
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+    expect(await deleting, isTrue);
+    await settle(tester);
+  }
+
   Future<void> matches(String name) => expectLater(
     find.byType(WidgetsApp),
     matchesGoldenFile('goldens/$name.png'),
@@ -194,7 +221,7 @@ void main() {
       await settle(tester);
       expect(find.text(server.story!), findsOneWidget);
       expect(find.textContaining('Written by an AI'), findsOneWidget);
-      expect(find.text('Overheard last night'), findsNothing);
+      expect(find.text('Overheard that night'), findsNothing);
     });
 
     testWidgets('comes from the book without a server', (tester) async {
@@ -218,17 +245,46 @@ void main() {
     testWidgets('has an excuse if the book cannot be read', (tester) async {
       server.story = null;
       await start(
-        overrides: [
-          storyBookProvider.overrideWith(
-            (_) => Future<StoryBook>.error(const FormatException('broken')),
-          ),
-        ],
+        loadBook: () => Future.error(const FormatException('broken')),
       );
       final report = FlutterError.onError;
       FlutterError.onError = (_) {};
       await show(tester);
       FlutterError.onError = report;
       expect(find.textContaining('the cat is sitting on it'), findsOneWidget);
+    });
+  });
+
+  group('asks before anything is sent', () {
+    testWidgets('and takes yes from the next night on', (tester) async {
+      await start(preferences: const {});
+      await show(tester);
+      expect(find.textContaining('Claude, an AI made by'), findsOneWidget);
+      expect(server.requests, isEmpty);
+      await matches('question');
+
+      await tester.tap(find.text('Yes, from the next night'));
+      await settle(tester);
+      expect(find.textContaining('May an AI'), findsNothing);
+      expect(container.read(aiStoriesProvider), isTrue);
+      expect(server.requests, isEmpty);
+    });
+
+    testWidgets('and takes no for an answer', (tester) async {
+      await start(preferences: const {});
+      await show(tester);
+      await tester.tap(find.text('No, keep the book'));
+      await settle(tester);
+      expect(find.textContaining('May an AI'), findsNothing);
+      expect(container.read(aiStoriesProvider), isFalse);
+      expect(container.read(aiStoriesAnsweredProvider), isTrue);
+    });
+
+    testWidgets('but not without a server', (tester) async {
+      await start(preferences: const {}, connect: () => null);
+      await show(tester);
+      expect(find.text('From the innkeeper'), findsOneWidget);
+      expect(find.textContaining('May an AI'), findsNothing);
     });
   });
 
@@ -326,17 +382,8 @@ void main() {
       await settle(tester);
       expect(find.text('"More soup"'), findsOneWidget);
 
-      // Deleting the file takes real time, and the database test time.
-      final deleting = clips().delete(clip);
-      for (var i = 0; i < 10; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump();
-      }
-      expect(await deleting, isTrue);
-      await settle(tester);
-      expect(find.text('Overheard last night'), findsNothing);
+      await delete(tester, clip);
+      expect(find.text('Overheard that night'), findsNothing);
     });
 
     testWidgets('shows three clips first, and leads to all recordings', (
@@ -359,6 +406,31 @@ void main() {
       await tester.tap(find.text('All recordings'));
       await tester.pumpAndSettle();
       expect(find.text('clips'), findsOneWidget);
+    });
+
+    testWidgets('is quiet and up to date after a visit to all recordings', (
+      tester,
+    ) async {
+      late SoundClip clip;
+      await start(
+        prepare: () async {
+          clip = await say(1, words: 'One');
+          await say(2, words: 'Two');
+        },
+      );
+      await show(tester);
+      await tester.tap(find.text('Play, 4 s').first);
+      await tester.pump();
+      expect(recorder().playingId, clip.id);
+      await tester.tap(find.text('All recordings'));
+      await tester.pumpAndSettle();
+      expect(recorder().playingId, isNull);
+
+      await delete(tester, clip);
+      container.read(routerProvider).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('"One"'), findsNothing);
+      expect(find.text('"Two"'), findsOneWidget);
     });
 
     testWidgets('is repeated by the innkeeper if no guest ever came', (
@@ -419,8 +491,19 @@ void main() {
 
   testWidgets('stories by AI are switched off in the settings', (tester) async {
     await start();
-    await show(tester, location: '/settings', size: const Size(360, 400));
+    await show(tester, location: '/settings', size: const Size(360, 560));
     await matches('setting');
+    await tester.tap(find.text('Morning stories by AI'));
+    await settle(tester);
+    expect(container.read(aiStoriesProvider), isFalse);
+  });
+
+  testWidgets('the switch works while the server cannot be opened', (
+    tester,
+  ) async {
+    await start(connect: () => Completer<StoryServer?>().future);
+    await show(tester, location: '/settings');
+    expect(find.textContaining('Not in this version'), findsNothing);
     await tester.tap(find.text('Morning stories by AI'));
     await settle(tester);
     expect(container.read(aiStoriesProvider), isFalse);
@@ -443,6 +526,6 @@ void main() {
     expect(find.textContaining('Not in this version'), findsOneWidget);
     await tester.tap(find.text('Morning stories by AI'));
     await settle(tester);
-    expect(container.read(aiStoriesProvider), isTrue);
+    expect(container.read(aiStoriesAnsweredProvider), isFalse);
   });
 }

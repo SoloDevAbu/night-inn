@@ -62,6 +62,12 @@ class _SleepTalkPanelState extends ConsumerState<SleepTalkPanel> {
     }
   }
 
+  void _openRecordings() {
+    // The button to stop it would be out of sight.
+    if (_playingId != null) unawaited(_recorder.stopClip());
+    unawaited(context.push('/recording'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final record = widget.record;
@@ -119,7 +125,7 @@ class _SleepTalkPanelState extends ConsumerState<SleepTalkPanel> {
           PixelButton(
             label: MorningStrings.recordings,
             kind: PixelButtonKind.secondary,
-            onPressed: () => context.push('/recording'),
+            onPressed: _openRecordings,
           ),
         ],
       ),

@@ -20,6 +20,11 @@ class StoryPanel extends ConsumerWidget {
     // Someone who got up at three may still go back to sleep.
     if (record.result == null) return const SizedBox();
     final story = ref.watch(morningStoryProvider(record.night.id));
+    // Nothing is sent before the user has agreed.
+    final mayAsk =
+        story.hasValue &&
+        !ref.watch(aiStoriesAnsweredProvider) &&
+        ref.watch(storyServerProvider).value != null;
     return PixelPanel(
       title: MorningStrings.storyTitle,
       child: Column(
@@ -40,8 +45,38 @@ class StoryPanel extends ConsumerWidget {
             const SizedBox(height: PixelMetrics.gapSmall),
             const PixelText(MorningStrings.byAi, color: NightPalette.textMuted),
           ],
+          if (mayAsk) ...[
+            const SizedBox(height: PixelMetrics.gap),
+            const _Question(),
+          ],
         ],
       ),
     );
   }
+}
+
+class _Question extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const PixelText(MorningStrings.askTitle, style: PixelTextStyle.label),
+      const SizedBox(height: PixelMetrics.gapSmall),
+      const PixelText(MorningStrings.ask),
+      const SizedBox(height: PixelMetrics.gap),
+      PixelButton(
+        label: MorningStrings.askYes,
+        kind: PixelButtonKind.secondary,
+        onPressed: () => allowAiStories(ref, allowed: true),
+      ),
+      const SizedBox(height: PixelMetrics.gapSmall),
+      PixelButton(
+        label: MorningStrings.askNo,
+        kind: PixelButtonKind.secondary,
+        onPressed: () => allowAiStories(ref, allowed: false),
+      ),
+    ],
+  );
 }

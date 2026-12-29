@@ -80,7 +80,7 @@ final class StoryBook {
   }
 
   /// A story about something that happened comes up this many times as often.
-  static const _cueWeight = 3;
+  static const _newsWeight = 3;
 
   final List<PrewrittenStory> stories;
 
@@ -100,7 +100,12 @@ final class StoryBook {
     return SeededRandom.from([seed])
         .pickWeighted(
           fresh.isEmpty ? fitting : fresh,
-          (story) => story.cue == null ? 1 : _cueWeight,
+          (story) => switch (story.cue) {
+            null || StoryCue.noMonsters => 1,
+            StoryCue.streak ||
+            StoryCue.late ||
+            StoryCue.monsters => _newsWeight,
+          },
         )!
         .text;
   }

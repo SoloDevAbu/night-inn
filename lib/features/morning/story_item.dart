@@ -9,14 +9,20 @@ final aiStoriesItem = SettingsItem(
   section: SettingsSection.privacy,
   builder: (_) => Consumer(
     builder: (_, ref, _) {
-      final hasServer = ref.watch(storyServerProvider).value != null;
+      // Until that is certain, the switch works: it only saves a choice.
+      final hasServer = switch (ref.watch(storyServerProvider)) {
+        AsyncData(value: null) => false,
+        _ => true,
+      };
       return PixelSwitchRow(
         title: MorningStrings.aiStories,
         subtitle: hasServer
             ? MorningStrings.aiStoriesDetail
             : MorningStrings.noServer,
         value: hasServer && ref.watch(aiStoriesProvider),
-        onChanged: hasServer ? ref.read(aiStoriesProvider.notifier).set : null,
+        onChanged: hasServer
+            ? (isOn) => allowAiStories(ref, allowed: isOn)
+            : null,
       );
     },
   ),
