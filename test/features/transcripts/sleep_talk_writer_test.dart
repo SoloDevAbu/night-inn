@@ -249,6 +249,42 @@ void main() {
     expect(await transcripts(), {'a': 'Soup'});
   });
 
+  test('takes the try back before the phone has stopped', () async {
+    speech
+      ..isSlow = true
+      ..isSlowToCancel = true;
+    await add('a', words: 'Soup');
+    await settle();
+    final store = container.read(settingsStoreProvider);
+    expect(store.read('transcripts.tries'), ['a']);
+
+    addTearDown(show);
+    hide();
+    await settle();
+    expect(container.read(sleepTalkWriterProvider), isTrue);
+    expect(store.read('transcripts.tries'), isEmpty);
+
+    speech.finish();
+    await settle();
+    expect(container.read(sleepTalkWriterProvider), isFalse);
+    expect(store.read('transcripts.tries'), isEmpty);
+    expect(await transcripts(), {'a': null});
+  });
+
+  test('works when it started before the app was attached', () async {
+    addTearDown(() => move([AppLifecycleState.resumed]));
+    hide();
+    move([AppLifecycleState.detached]);
+    await start();
+    await add('a', words: 'Soup');
+    await settle();
+    expect(asked(), isEmpty);
+
+    move([AppLifecycleState.resumed]);
+    await settle();
+    expect(await transcripts(), {'a': 'Soup'});
+  });
+
   test('waits for memory without counting a try', () async {
     speech.problem = SpeechProblem.tooLittleMemory;
     await add('a', words: 'Soup');

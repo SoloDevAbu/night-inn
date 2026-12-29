@@ -14,16 +14,22 @@ class FakeSpeechToText implements SpeechToText {
   /// Set to true to keep requests waiting until [finish] or [cancelAll].
   bool isSlow = false;
 
+  /// Set to true to let cancelled requests also wait until [finish], as on a
+  /// phone that is busy with something it cannot interrupt.
+  bool isSlowToCancel = false;
+
   /// The path of every clip that was asked for, in order.
   final List<String> requests = [];
 
   final List<(String, Completer<Transcription>)> _waiting = [];
+  final List<Completer<Transcription>> _cancelled = [];
 
   /// Answers every waiting request.
   void finish() {
     for (final (clipPath, completer) in _takeWaiting()) {
       completer.complete(_answer(clipPath));
     }
+    _endCancelled();
   }
 
   List<(String, Completer<Transcription>)> _takeWaiting() {
@@ -55,8 +61,14 @@ class FakeSpeechToText implements SpeechToText {
 
   @override
   Future<void> cancelAll() async {
-    for (final (_, completer) in _takeWaiting()) {
+    _cancelled.addAll([for (final (_, completer) in _takeWaiting()) completer]);
+    if (!isSlowToCancel) _endCancelled();
+  }
+
+  void _endCancelled() {
+    for (final completer in _cancelled) {
       completer.complete(const TranscriptionFailed(SpeechProblem.cancelled));
     }
+    _cancelled.clear();
   }
 }

@@ -69,25 +69,8 @@ class SleepTalkWriter extends Notifier<bool> {
       }
       unawaited(_run());
     });
-    _isHidden = switch (WidgetsBinding.instance.lifecycleState) {
-      AppLifecycleState.hidden ||
-      AppLifecycleState.paused ||
-      AppLifecycleState.detached => true,
-      AppLifecycleState.resumed || AppLifecycleState.inactive || null => false,
-    };
-    final lifecycle = AppLifecycleListener(
-      // Android may end a hidden app at any time, which would look as if the
-      // clip had done it.
-      onHide: () {
-        _isHidden = true;
-        if (_current != null) unawaited(speech.cancelAll());
-      },
-      onShow: () {
-        _isHidden = false;
-        _lacksMemory = false;
-        unawaited(_run());
-      },
-    );
+    _isHidden = _hides(WidgetsBinding.instance.lifecycleState);
+    final lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
     ref
       ..onDispose(lifecycle.dispose)
       ..onDispose(openNight.cancel)
@@ -96,6 +79,28 @@ class SleepTalkWriter extends Notifier<bool> {
         if (_current != null) unawaited(speech.cancelAll());
       });
     return false;
+  }
+
+  static bool _hides(AppLifecycleState? state) => switch (state) {
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => true,
+    AppLifecycleState.resumed || AppLifecycleState.inactive || null => false,
+  };
+
+  void _onLifecycle(AppLifecycleState lifecycle) {
+    final isHidden = _hides(lifecycle);
+    if (isHidden == _isHidden) return;
+    _isHidden = isHidden;
+    if (!isHidden) {
+      _lacksMemory = false;
+      unawaited(_run());
+    } else if (_current case final current?) {
+      // Android may end a hidden app at any time, which would look as if the
+      // clip had done it. Cancelling can take seconds, so this does not wait.
+      unawaited(_setTries([...ref.read(_triesProvider)]..remove(current)));
+      unawaited(_speech.cancelAll());
+    }
   }
 
   Future<void> _run() async {
