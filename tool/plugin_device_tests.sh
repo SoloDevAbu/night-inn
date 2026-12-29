@@ -2,6 +2,7 @@
 # Runs a Gradle task for every plugin that has tests for a device, which are
 # those with a folder packages/ni_*/android/src/androidTest.
 # Usage: tool/plugin_device_tests.sh <assembleDebugAndroidTest | connectedDebugAndroidTest>
+# Set SKIP to the name of one plugin to leave it out.
 # Needs android/gradlew, which any `flutter build apk` creates.
 set -euo pipefail
 
@@ -10,7 +11,9 @@ tasks=()
 for tests in ../packages/ni_*/android/src/androidTest/; do
   [[ -d "$tests" ]] || continue
   plugin="${tests#../packages/}"
-  tasks+=(":${plugin%%/*}:$1")
+  plugin="${plugin%%/*}"
+  [[ "$plugin" != "${SKIP:-}" ]] || continue
+  tasks+=(":$plugin:$1")
 done
 if [[ ${#tasks[@]} -eq 0 ]]; then
   echo "No plugin has tests for a device."

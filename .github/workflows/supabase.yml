@@ -20,6 +20,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Linux may lend one of Supabase's ports to a download that is still going,
+      # and then the database cannot start. These are the CLI's default ports.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm install --global "supabase@$SUPABASE_CLI_VERSION"
       - run: supabase config validate
       # Applies every migration to an empty database.
@@ -39,6 +42,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Linux may lend one of Supabase's ports to a download that is still going,
+      # and then the database cannot start. These are the CLI's default ports.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm install --global "supabase@$SUPABASE_CLI_VERSION" "deno@$DENO_VERSION"
       # Every folder with a deno.json is a function and must have both tasks.
       - name: Test each function by itself
