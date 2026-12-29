@@ -77,17 +77,20 @@ class _Page extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: PixelMetrics.gapSmall),
-              Wrap(
-                spacing: PixelMetrics.gapSmall,
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  RarityStars(guest.rarity),
-                  PixelText(
-                    GuestsStrings.rarity(guest.rarity),
-                    color: NightPalette.textMuted,
-                  ),
-                ],
+              Semantics(
+                container: true,
+                child: Wrap(
+                  spacing: PixelMetrics.gapSmall,
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    RarityStars(guest.rarity),
+                    PixelText(
+                      GuestsStrings.rarity(guest.rarity),
+                      color: NightPalette.textMuted,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

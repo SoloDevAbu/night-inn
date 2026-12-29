@@ -72,6 +72,51 @@ void main() {
       'A heading with other text in it',
     ),
     (
+      'a heading that is read after its text',
+      Semantics(
+        container: true,
+        child: Column(
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              child: const PixelText('Lobby'),
+            ),
+            const PixelText('Level 1'),
+          ],
+        ),
+      ),
+      'A heading read after its text',
+    ),
+    (
+      'a message that takes in the text below',
+      Semantics(
+        container: true,
+        child: Column(
+          children: [
+            Semantics(liveRegion: true, child: const PixelText('Saved')),
+            const PixelText('Level 1'),
+          ],
+        ),
+      ),
+      'A message with other text in it',
+    ),
+    (
+      'a slider without a name',
+      PixelSlider(value: 0.5, semanticLabel: '', onChanged: (_) {}),
+      'A control without a name',
+    ),
+    (
+      'two sliders with one name',
+      Column(
+        children: [
+          for (final value in [0.2, 0.5])
+            PixelSlider(value: value, semanticLabel: 'Rain', onChanged: (_) {}),
+        ],
+      ),
+      'Two controls with one name',
+    ),
+    (
       'a word that breaks',
       const SizedBox(width: 50, child: PixelText('Mushroom')),
       'A word breaks in the middle',

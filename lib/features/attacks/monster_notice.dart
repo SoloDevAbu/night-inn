@@ -35,26 +35,27 @@ class MonsterNotice extends ConsumerWidget {
         : AttacksStrings.manyLoose(kinds.length);
     return Padding(
       padding: margin,
-      child: Semantics(
-        container: true,
-        liveRegion: true,
-        child: PixelPanel(
-          padding: _isBrief
-              ? const EdgeInsets.all(PixelMetrics.gapSmall)
-              : EdgeInsets.zero,
-          child: _isBrief
-              ? PixelText(
-                  title,
-                  style: PixelTextStyle.label,
-                  textAlign: TextAlign.center,
-                )
-              : PixelRowContent(
-                  leading: MonsterPortrait(latest.monster),
-                  title: title,
-                  subtitle: isMorning
-                      ? AttacksStrings.leavesSoon
-                      : AttacksStrings.goToBed,
-                ),
+      child: MergeSemantics(
+        child: Semantics(
+          liveRegion: true,
+          child: PixelPanel(
+            padding: _isBrief
+                ? const EdgeInsets.all(PixelMetrics.gapSmall)
+                : EdgeInsets.zero,
+            child: _isBrief
+                ? PixelText(
+                    title,
+                    style: PixelTextStyle.label,
+                    textAlign: TextAlign.center,
+                  )
+                : PixelRowContent(
+                    leading: MonsterPortrait(latest.monster),
+                    title: title,
+                    subtitle: isMorning
+                        ? AttacksStrings.leavesSoon
+                        : AttacksStrings.goToBed,
+                  ),
+          ),
         ),
       ),
     );

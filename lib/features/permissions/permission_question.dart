@@ -154,6 +154,7 @@ class _PermissionQuestionState extends ConsumerState<PermissionQuestion> {
             ),
           if (_answer != _Answer.none)
             Semantics(
+              container: true,
               liveRegion: true,
               child: PixelText(
                 isUnavailable

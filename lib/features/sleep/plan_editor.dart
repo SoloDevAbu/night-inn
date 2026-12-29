@@ -84,6 +84,7 @@ class _PlanEditorState extends ConsumerState<PlanEditor> {
         ),
         const SizedBox(height: PixelMetrics.gap),
         Semantics(
+          container: true,
           liveRegion: problem != null,
           child: PixelText(
             problem == null

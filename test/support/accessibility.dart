@@ -52,7 +52,8 @@ Set<String> accessibilityProblems(
   final controls = <String>{};
   var title = 'an unnamed screen';
 
-  void visit(SemanticsNode node, Matrix4 parent, Rect clip) {
+  // [around] is the text of the nodes that [node] is in. It is read first.
+  void visit(SemanticsNode node, Matrix4 parent, Rect clip, String around) {
     final data = node.getSemanticsData();
     final flags = data.flagsCollection;
     if (flags.isHidden || node.isInvisible) return;
@@ -69,7 +70,13 @@ Set<String> accessibilityProblems(
       final canTap =
           data.hasAction(SemanticsAction.tap) ||
           data.hasAction(SemanticsAction.longPress);
-      if (says.isEmpty && canTap) {
+      final canAdjust =
+          flags.isSlider ||
+          data.hasAction(SemanticsAction.increase) ||
+          data.hasAction(SemanticsAction.decrease);
+      final isControl = canTap || canAdjust;
+      // Its value alone does not tell what a slider changes.
+      if (canAdjust ? name.isEmpty : says.isEmpty && canTap) {
         problems.add('A control without a name on $title');
       }
       if (says.isEmpty && flags.isImage) {
@@ -78,7 +85,16 @@ Set<String> accessibilityProblems(
       if (flags.isHeader && name.contains('\n')) {
         problems.add('A heading with other text in it on $title: $name');
       }
-      if (canTap) {
+      if (flags.isHeader && around.isNotEmpty) {
+        problems.add('A heading read after its text on $title: $name, $around');
+      }
+      // A widget that joins its texts on purpose uses MergeSemantics.
+      if (flags.isLiveRegion &&
+          name.contains('\n') &&
+          !node.mergeAllDescendantsIntoThisNode) {
+        problems.add('A message with other text in it on $title: $name');
+      }
+      if (isControl) {
         // Partly scrolled out of sight, it only looks small.
         final isCut =
             rect.left <= clip.left ||
@@ -86,7 +102,10 @@ Set<String> accessibilityProblems(
             rect.right >= clip.right ||
             rect.bottom >= clip.bottom;
         final size = rect.size / ratio;
-        if (!isCut && size.shortestSide < smallest) {
+        // The number of a time picker only adjusts for a screen reader. Fingers
+        // use the arrows next to it.
+        final isTouched = canTap || flags.isSlider;
+        if (isTouched && !isCut && size.shortestSide < smallest) {
           problems.add('A small target on $title: $name, $size');
         }
         if (flags.isEnabled != Tristate.isFalse &&
@@ -98,13 +117,17 @@ Set<String> accessibilityProblems(
     }
     if (node.mergeAllDescendantsIntoThisNode) return;
     final inside = flags.hasImplicitScrolling ? rect.intersect(clip) : clip;
+    // The name of a screen is meant to be read first.
+    final textAround = flags.namesRoute || data.label.trim().isEmpty
+        ? around
+        : data.label.trim();
     node.visitChildren((child) {
-      visit(child, transform, inside);
+      visit(child, transform, inside, textAround);
       return true;
     });
   }
 
-  visit(root, Matrix4.identity(), screen);
+  visit(root, Matrix4.identity(), screen, '');
   return problems;
 }
 

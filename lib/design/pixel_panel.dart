@@ -83,7 +83,9 @@ class PixelPanel extends StatelessWidget {
                     child: PixelText(title, style: PixelTextStyle.title),
                   ),
                   const SizedBox(height: PixelMetrics.gapSmall),
-                  child,
+                  // Or its text joins the node around the heading, and is read
+                  // before it.
+                  Semantics(container: true, child: child),
                 ],
               ),
       ),

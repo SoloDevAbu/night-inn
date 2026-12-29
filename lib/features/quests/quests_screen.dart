@@ -151,25 +151,39 @@ class _List extends StatelessWidget {
             for (final quest in waiting) _card(quest),
           ],
           const _Heading(QuestsStrings.today),
-          PixelText(
-            today.isEmpty
-                ? QuestsStrings.newInn
-                : today.every((quest) => quest.isClaimed)
-                ? QuestsStrings.allDone
-                : QuestsStrings.until(formatTime(context, night.localBedtime)),
-            color: NightPalette.textMuted,
+          Semantics(
+            container: true,
+            child: PixelText(
+              today.isEmpty
+                  ? QuestsStrings.newInn
+                  : today.every((quest) => quest.isClaimed)
+                  ? QuestsStrings.allDone
+                  : QuestsStrings.until(
+                      formatTime(context, night.localBedtime),
+                    ),
+              color: NightPalette.textMuted,
+            ),
           ),
           const SizedBox(height: PixelMetrics.gapSmall),
           for (final quest in today) _card(quest),
         ] else ...[
-          const PixelPanel(child: PixelText(QuestsStrings.resting)),
+          Semantics(
+            container: true,
+            child: const PixelPanel(child: PixelText(QuestsStrings.resting)),
+          ),
           const SizedBox(height: PixelMetrics.gap),
         ],
         if (tonight.isNotEmpty) ...[
           const _Heading(QuestsStrings.tonight),
           for (final quest in tonight) _card(quest),
         ],
-        const PixelText(QuestsStrings.keeps, color: NightPalette.textMuted),
+        Semantics(
+          container: true,
+          child: const PixelText(
+            QuestsStrings.keeps,
+            color: NightPalette.textMuted,
+          ),
+        ),
       ],
     );
   }

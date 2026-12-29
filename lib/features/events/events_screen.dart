@@ -43,6 +43,7 @@ class EventsScreen extends ConsumerWidget {
           ],
           AsyncError(isLoading: false) => [
             Semantics(
+              container: true,
               liveRegion: true,
               child: const PixelText(EventsStrings.failed),
             ),
