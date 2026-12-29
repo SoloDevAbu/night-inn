@@ -1,4 +1,5 @@
 import 'package:night_inn/domain/economy/wallet.dart';
+import 'package:night_inn/domain/event/seasonal_event.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 
@@ -150,6 +151,10 @@ abstract final class EconomyStrings {
 
   // Shop.
   static String fitsIn(AreaId area) => 'For ${_the(area)}';
+  static String festival(SeasonalEvent event) =>
+      '${event.name}, until ${event.lastDay.day} '
+      '${_months[event.lastDay.month - 1]}';
+  static const festivalItems = 'Festival decorations';
   static const otherRooms = 'For other rooms';
   static String owned(int count) => 'You have $count';
   static String areas(Iterable<AreaId> areas) {

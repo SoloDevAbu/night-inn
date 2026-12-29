@@ -11,10 +11,12 @@ import 'package:night_inn/features/economy/decoration_catalog.dart';
 import 'package:night_inn/features/economy/economy_loader.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
+import 'package:night_inn/features/events/events.dart';
 
-/// Sells decorations, with those for the room called [area] first. Closes with
+/// Sells decorations, with those of the festival that is on and those for the
+/// room called [area] first. Closes with
 /// the `OwnedDecoration` that was bought.
-class ShopScreen extends StatelessWidget {
+class ShopScreen extends ConsumerWidget {
   const new({
     required this.site,
     required this.area,
@@ -29,15 +31,18 @@ class ShopScreen extends StatelessWidget {
   final List<WidgetBuilder> parts;
 
   @override
-  Widget build(BuildContext context) => PixelScreen(
+  Widget build(BuildContext context, WidgetRef ref) => PixelScreen(
     title: EconomyStrings.shop,
     child: EconomyLoader(
       site: site,
       builder: (context, data) {
-        final items = [
-          for (final item in data.catalog.forCoins)
+        List<DecorationItem> known(Iterable<DecorationItem> items) => [
+          for (final item in items)
             if (_known(data.inn, item).isNotEmpty) item,
         ];
+        final items = known(data.catalog.forCoins);
+        // Without the calendar the rest of the shop still works.
+        final festival = ref.watch(currentFestivalProvider).value;
         bool isForRoom(DecorationItem item) =>
             item.decoration.areas.contains(area);
         final others = items.where((item) => !isForRoom(item)).toList();
@@ -47,6 +52,11 @@ class ShopScreen extends StatelessWidget {
             child: CoinBalance(data.wallet),
           ),
           for (final part in parts) part(context),
+          if (festival != null) ...[
+            _Heading(EconomyStrings.festival(festival.event)),
+            for (final item in known(data.catalog.inEvent(festival.id)))
+              _Item(item, data),
+          ],
           _Heading(EconomyStrings.fitsIn(area)),
           for (final item in items.where(isForRoom)) _Item(item, data),
           if (others.isNotEmpty) const _Heading(EconomyStrings.otherRooms),

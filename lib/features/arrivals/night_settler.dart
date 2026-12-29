@@ -8,6 +8,7 @@ import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/guests/guests.dart';
 
 /// How paying out finished nights went.
@@ -76,11 +77,18 @@ class NightSettler extends Notifier<Settling> {
     await ref.read(nightBlockingProvider.notifier).sync();
     if (!ref.mounted) return;
     final GuestCatalog catalog;
+    final EventCalendar calendar;
     try {
       catalog = await ref.read(guestCatalogProvider.future);
+      if (!ref.mounted) return;
+      calendar = await ref.read(eventCalendarProvider.future);
     } on Object {
       // Or the next try would only get the same error again.
-      if (ref.mounted) ref.invalidate(guestCatalogProvider);
+      if (ref.mounted) {
+        ref
+          ..invalidate(guestCatalogProvider)
+          ..invalidate(eventCalendarProvider);
+      }
       rethrow;
     }
 
@@ -94,8 +102,9 @@ class NightSettler extends Notifier<Settling> {
             night.id,
             now: ref.read(clockProvider)(),
             catalog: catalog.guests,
-            // No guest in the catalog belongs to an event.
-            activeEventIds: const {},
+            // By the evening that the night belongs to, however late it is
+            // settled.
+            activeEventIds: calendar.idsOn(night.plan.date),
           );
       switch (outcome) {
         case NightSettled(:final morning):

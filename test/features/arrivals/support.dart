@@ -13,11 +13,13 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/guests/guests.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../domain/support.dart';
 import '../../support/app_harness.dart';
+import '../events/support.dart';
 import '../guests/support.dart';
 
 /// Wake time of the usual night, [days] after 1 June 2026.
@@ -33,6 +35,7 @@ Future<ProviderContainer> arrivalsContainer({
   FakeTelemetryService<AnalyticsEvent>? analytics,
   Map<String, Object> preferences = const {},
   GuestCatalog Function()? catalog,
+  EventCalendar Function()? calendar,
   List<Override> overrides = const [],
 }) async {
   final container = await createTestContainer(
@@ -44,6 +47,9 @@ Future<ProviderContainer> arrivalsContainer({
     overrides: [
       timeZoneProvider.overrideWithValue(utcZone),
       guestCatalogProvider.overrideWith((_) => catalog?.call() ?? testCatalog),
+      eventCalendarProvider.overrideWith(
+        (_) => calendar?.call() ?? testCalendar,
+      ),
       if (analytics != null)
         analyticsServiceProvider.overrideWithValue(analytics),
       ...overrides,

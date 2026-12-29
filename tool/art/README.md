@@ -65,11 +65,12 @@ centered and face right, so mirror them to walk left.
 `_sleep` is for lying in bed, with closed eyes. It is lifted to the top of its
 frame, so that even a small guest shows above the blanket.
 
-To add a guest, write it into a list in `src/guests/` under its id.
+To add a guest, write it into a list in `src/guests/` under its id. The guests
+of the festivals are in `seasonal.dart` there.
 
 ## `furniture.json`
 
 Decorations, named so that each can be used as a `Decoration` id. Their sizes
 are whole tiles. The pieces in `floorPieces` in `src/furniture.dart` stand with
 their last row on the floor, and those in `wallPieces` hang on the wall. `src/packs.dart` has the pieces of
-the decoration packs.
+the decoration packs. `src/seasonal.dart` has those of the festivals.

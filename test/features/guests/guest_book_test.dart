@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/time/local_date.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 
 import '../../support/app_harness.dart';
+import '../events/support.dart';
 import 'support.dart';
 
 void main() {
@@ -51,7 +53,11 @@ void main() {
     final bundle = assets ?? (await tester.runAsync(testGuestAssets))!;
     final container = await createTestContainer(
       routes: routes,
-      overrides: [guestAssetsProvider.overrideWithValue(bundle), ...overrides],
+      overrides: [
+        guestAssetsProvider.overrideWithValue(bundle),
+        eventCalendarProvider.overrideWith((_) => testCalendar),
+        ...overrides,
+      ],
     );
     await container
         .read(innRepositoryProvider)
@@ -82,7 +88,7 @@ void main() {
   testWidgets('a new book has only outlines', (tester) async {
     await open(tester);
 
-    expect(find.text('0 of 64 guests met'), findsOneWidget);
+    expect(find.text('0 of 82 guests met'), findsOneWidget);
     expect(find.textContaining('your first guest'), findsOneWidget);
     expect(find.text('Barnaby Sheet'), findsNothing);
     expect(find.bySemanticsLabel('Guest not met yet, Common'), findsAtLeast(3));
@@ -91,7 +97,7 @@ void main() {
   testWidgets('shows who has been met', (tester) async {
     await open(tester, met: ['barnaby_sheet', 'count_snoozula', 'elspeth']);
 
-    expect(find.text('3 of 64 guests met'), findsOneWidget);
+    expect(find.text('3 of 82 guests met'), findsOneWidget);
     expect(find.text('2/24'), findsOneWidget);
     expect(find.text('Barnaby Sheet'), findsOneWidget);
     expect(find.text('Mothilda'), findsNothing);
@@ -110,7 +116,7 @@ void main() {
 
   testWidgets('a guest from a newer version is not counted', (tester) async {
     await open(tester, met: ['wick', 'guest_from_the_future']);
-    expect(find.text('1 of 64 guests met'), findsOneWidget);
+    expect(find.text('1 of 82 guests met'), findsOneWidget);
   });
 
   testWidgets('a guest who arrives shows up at once', (tester) async {
@@ -122,7 +128,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Mothilda'), findsOneWidget);
-    expect(find.text('1 of 64 guests met'), findsOneWidget);
+    expect(find.text('1 of 82 guests met'), findsOneWidget);
   });
 
   testWidgets('a tile opens the page with the story', (tester) async {
@@ -171,6 +177,18 @@ void main() {
     expect(find.textContaining('The longer your streak'), findsOneWidget);
   });
 
+  testWidgets('says when a festival guest comes', (tester) async {
+    await open(tester, location: '/guests/rosalind_thorn');
+    expect(
+      find.text(
+        'Only comes for Secret Admirers, 8 Feb to 16 Feb. Sleep on time '
+        'then and they may turn up.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Rosalind'), findsNothing);
+  });
+
   testWidgets('still gives advice when the inn cannot be read', (tester) async {
     await open(
       tester,
@@ -210,7 +228,7 @@ void main() {
     assets.files.addAll(good.files);
     await tester.tap(find.text('Try again'));
     await waitForPages(tester);
-    expect(find.text('0 of 64 guests met'), findsOneWidget);
+    expect(find.text('0 of 82 guests met'), findsOneWidget);
   });
 
   testWidgets('forgets the pictures when the book is closed', (tester) async {

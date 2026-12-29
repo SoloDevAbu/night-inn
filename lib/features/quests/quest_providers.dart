@@ -130,10 +130,8 @@ class QuestKeeper extends Notifier<QuestStatus> {
       final book = await ref.read(questBookProvider.future);
       if (!ref.mounted) return;
       final decorations = await ref.read(decorationCatalogProvider.future);
-      final prices = [
-        for (final item in decorations.items)
-          if (item.decoration.packId == null) item.price,
-      ]..sort();
+      final prices = [for (final item in decorations.forCoins) item.price]
+        ..sort();
       final day = await master.update(book, cheapestDecoration: prices.first);
       if (ref.mounted) state = (day: day, isReady: true, hasFailed: false);
     } on Object catch (error, stack) {

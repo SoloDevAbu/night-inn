@@ -2,10 +2,11 @@ import 'art.dart';
 import 'colors.dart';
 import 'packs.dart';
 import 'rooms/parts.dart';
+import 'seasonal.dart';
 import 'sheet.dart';
 
-/// Decorations that the user can buy and place, also those in packs. Sizes are
-/// whole tiles of 16.
+/// Decorations that the user can buy and place, also those in packs and
+/// those of seasonal events. Sizes are whole tiles of 16.
 /// The first group stands on the floor with its last row, the second hangs on
 /// the wall. Every name can be used as a `Decoration` id.
 List<Sprite> furnitureSprites() => [
@@ -416,6 +417,7 @@ final Map<String, Piece> floorPieces = {
       ..rect(7, 17, 1, 5, Ink.night[5]);
   }, frames: 2),
   ...packFloorPieces,
+  ...seasonalFloorPieces,
 };
 
 final Map<String, Piece> wallPieces = {
@@ -556,6 +558,7 @@ final Map<String, Piece> wallPieces = {
       ..dots([(23, 12 + frame), (26, 12 + frame)], Ink.gold[4]);
   }, frames: 2),
   ...packWallPieces,
+  ...seasonalWallPieces,
 };
 
 void _bowTie(Art a, int x, int y) => a

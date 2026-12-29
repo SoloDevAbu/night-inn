@@ -38,7 +38,15 @@ final class GuestCatalog {
     throw const FormatException('Needs a list of "guests"');
   }
 
-  static const _keys = {'id', 'name', 'rarity', 'area', 'look', 'story'};
+  static const _keys = {
+    'id',
+    'name',
+    'rarity',
+    'area',
+    'event',
+    'look',
+    'story',
+  };
 
   static GuestProfile _parseGuest(Object? entry) {
     // A misspelled "area" would let a guest of the secret basement into every
@@ -56,7 +64,10 @@ final class GuestCatalog {
       final rarity = Rarity.values.asNameMap()[rarityName];
       final areaName = entry['area'];
       final area = AreaId.values.asNameMap()[areaName];
-      if (rarity != null && (areaName == null || area != null)) {
+      final event = entry['event'];
+      if (rarity != null &&
+          (areaName == null || area != null) &&
+          event is String?) {
         return GuestProfile(
           guest: Guest(
             id: id,
@@ -64,6 +75,7 @@ final class GuestCatalog {
             story: story,
             rarity: rarity,
             area: area,
+            eventId: event,
           ),
           look: look,
         );

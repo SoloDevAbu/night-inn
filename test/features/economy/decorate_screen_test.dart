@@ -11,12 +11,15 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
+import 'package:night_inn/features/economy/shop_screen.dart';
+import 'package:night_inn/features/events/events.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../game/inn/support.dart';
 import '../../support/app_harness.dart';
+import '../events/support.dart';
 import 'support.dart';
 
 void main() {
@@ -37,8 +40,14 @@ void main() {
     Inn Function(Inn inn)? inn,
     List<OwnedDecoration> owned = const [],
     String location = '/build/decorate/lobby',
+    EventCalendar? calendar,
   }) async {
-    final container = await startEconomy(sprites, coins: coins, inn: inn);
+    final container = await startEconomy(
+      sprites,
+      coins: coins,
+      inn: inn,
+      calendar: calendar,
+    );
     for (final piece in owned) {
       await container.read(decorationRepositoryProvider).save(piece);
     }
@@ -292,6 +301,42 @@ void main() {
     expect(saved(container).single.decorationId, 'potted_fern');
     await tap(tester, 'Put it here');
     expect(saved(container).single.placement, isNotNull);
+  });
+
+  testWidgets('the shop first shows what the festival brings', (tester) async {
+    // It is 28 December.
+    final container = await open(
+      tester,
+      coins: 100,
+      location: '/build/decorate/lobby/shop',
+      calendar: testCalendar,
+    );
+    expect(find.text('Long Night Fair, until 6 Jan'), findsOneWidget);
+    expect(find.text('Snow Guest'), findsOneWidget);
+    expect(find.text('Heart Pouffe', skipOffstage: false), findsNothing);
+    await tap(tester, 'Snow Guest');
+    await tap(tester, 'Buy for 45 coins');
+    expect(saved(container).single.decorationId, 'snow_guest');
+  });
+
+  testWidgets('pieces out of season stay usable but are not sold', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      owned: [const OwnedDecoration(id: 'heart', decorationId: 'heart_pouffe')],
+      calendar: testCalendar,
+    );
+    expect(find.text('Heart Pouffe'), findsOneWidget);
+    await tap(tester, 'Heart Pouffe');
+    await tap(tester, 'Put it here');
+    await tap(tester, 'Decoration shop');
+    expect(find.text('Snow Guest'), findsOneWidget);
+    final shop = find.byType(ShopScreen);
+    expect(
+      find.descendant(of: shop, matching: find.text('Heart Pouffe')),
+      findsNothing,
+    );
   });
 
   testWidgets('the shop says what is missing', (tester) async {

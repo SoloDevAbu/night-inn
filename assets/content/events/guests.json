@@ -1,0 +1,148 @@
+{
+  "guests": [
+    {
+      "id": "rosalind_thorn",
+      "name": "Rosalind Thorn",
+      "rarity": "uncommon",
+      "event": "secret_admirers",
+      "look": "A red rose with a pink face and two leaves for arms",
+      "story": "Rosalind gets a hundred love letters a year. She answers all of them, and presses the nicest ones flat."
+    },
+    {
+      "id": "petal_pip",
+      "name": "Petal Pip",
+      "rarity": "uncommon",
+      "event": "blossom_moon",
+      "look": "A round green sprout with a pink blossom on its head",
+      "story": "Pip came out two weeks early and has been too excited to sleep since. One look at a pillow changed that."
+    },
+    {
+      "id": "blink_bixby",
+      "name": "Blink Bixby",
+      "rarity": "uncommon",
+      "event": "firefly_nights",
+      "look": "A firefly in a red waistcoat, with a tail that glows",
+      "story": "Bixby is afraid of the dark, which is why he brings his own light. He turns it off when he feels at home."
+    },
+    {
+      "id": "wishbert",
+      "name": "Wishbert",
+      "rarity": "uncommon",
+      "event": "falling_stars",
+      "look": "A small golden star in red shoes with a plaster on one tip",
+      "story": "Wishbert fell because he was leaning out to look at the inn. He says the view from inside is much better."
+    },
+    {
+      "id": "candy_cornelia",
+      "name": "Candy Cornelia",
+      "rarity": "uncommon",
+      "event": "pumpkin_parade",
+      "look": "A ghost in the colors of candy corn, with a bucket of sweets",
+      "story": "Cornelia knocks on every door and says thank you before it opens. Her bucket has never been empty or full."
+    },
+    {
+      "id": "flurry",
+      "name": "Flurry",
+      "rarity": "uncommon",
+      "event": "long_night_fair",
+      "look": "An icy blue ghost in a red bobble hat and scarf",
+      "story": "Flurry leaves a cold spot in every bed. Guests with warm feet ask for that room by name."
+    },
+    {
+      "id": "arlo_arrow",
+      "name": "Arlo Arrow",
+      "rarity": "rare",
+      "event": "secret_admirers",
+      "look": "A purple bat with a bow and an arrow that ends in a heart",
+      "story": "Arlo is training to be a cupid. So far he has made a coat stand fall in love with a mop, and they are happy."
+    },
+    {
+      "id": "late_hatch",
+      "name": "Late Hatch",
+      "rarity": "rare",
+      "event": "blossom_moon",
+      "look": "A yellow chick still wearing half of its blue egg",
+      "story": "Hatch asked for five more minutes in the egg and got eleven years. It was the best sleep of his life."
+    },
+    {
+      "id": "sidney_shade",
+      "name": "Sidney Shade",
+      "rarity": "rare",
+      "event": "firefly_nights",
+      "look": "A pink ghost in a straw hat, holding a green ice lolly",
+      "story": "Ghosts cannot get sunburned, everyone told Sidney. He sleeps on the ceiling now, where it is cooler."
+    },
+    {
+      "id": "stella_scope",
+      "name": "Stella Scope",
+      "rarity": "rare",
+      "event": "falling_stars",
+      "look": "A lady in a starry blue coat with a telescope for a head",
+      "story": "Stella has counted every star but one. It moves whenever she looks, and she suspects that it is shy."
+    },
+    {
+      "id": "mr_strawbridge",
+      "name": "Mr. Strawbridge",
+      "rarity": "rare",
+      "event": "pumpkin_parade",
+      "look": "A smiling scarecrow with a patched green shirt and open arms",
+      "story": "The crows gave Mr. Strawbridge a week off. He still stands with his arms out, in case anyone needs a hug."
+    },
+    {
+      "id": "tinsel_tom",
+      "name": "Tinsel Tom",
+      "rarity": "rare",
+      "event": "long_night_fair",
+      "look": "A dark cat with golden eyes, wound up in tinsel and baubles",
+      "story": "Tom did not knock over the tree. The tree fell on its own, all over him, three evenings in a row."
+    },
+    {
+      "id": "the_unsigned_letter",
+      "name": "The Unsigned Letter",
+      "rarity": "epic",
+      "event": "secret_admirers",
+      "look": "A winged letter with a heart for a seal and two sleepy eyes",
+      "story": "It has been looking for its reader for ninety years. It rests here, and every morning it feels a bit more brave."
+    },
+    {
+      "id": "grandma_bough",
+      "name": "Grandma Bough",
+      "rarity": "epic",
+      "event": "blossom_moon",
+      "look": "A cherry tree in full bloom with small round glasses",
+      "story": "Birds, bees and two generations of squirrels grew up in her hair. She only sits down once a year, and it is here."
+    },
+    {
+      "id": "the_longest_day",
+      "name": "The Longest Day",
+      "rarity": "epic",
+      "event": "firefly_nights",
+      "look": "A little sun in sunglasses and a flowery blue shirt",
+      "story": "He works from four in the morning until ten at night, once a year. Then he checks in and sleeps until winter."
+    },
+    {
+      "id": "halley_detour",
+      "name": "Halley Detour",
+      "rarity": "epic",
+      "event": "falling_stars",
+      "look": "A blue comet with a glowing tail, reading a map",
+      "story": "Halley was due on the other side of the sun in 1986. She will not ask for directions, but she did ask for a room."
+    },
+    {
+      "id": "drum_major_hollow",
+      "name": "Drum Major Hollow",
+      "rarity": "epic",
+      "event": "pumpkin_parade",
+      "look": "A pumpkin-headed drum major in red with a golden baton",
+      "story": "He leads the parade of everyone who cannot sleep. It ends at the inn, and by then the whole band is yawning."
+    },
+    {
+      "id": "the_old_year",
+      "name": "The Old Year",
+      "rarity": "epic",
+      "event": "long_night_fair",
+      "look": "An old man with a long white beard, a party hat and a suitcase",
+      "story": "He brings twelve suitcases and leaves them all here. You may keep the good days, he says. He will sleep off the rest."
+    }
+  ]
+}
