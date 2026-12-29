@@ -7,6 +7,10 @@ package com.solodevabu.ni_blocking
  */
 internal data class Opened(val appId: String, val atMs: Long, val otherAtMs: Long? = null)
 
+/** [next], which was opened after this one, with what is known about the other apps before it. */
+internal fun Opened?.followedBy(next: Opened) =
+    next.copy(otherAtMs = if (this?.appId == next.appId) otherAtMs else this?.atMs)
+
 internal enum class WatchAction {
     NOTHING,
 

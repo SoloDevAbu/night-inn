@@ -20,6 +20,22 @@ class ForegroundWatcherTest {
         return watch(recent, inCall)
     }
 
+    /** What the usage log gives for apps opened one after another, at 1, 2, 3 and so on. */
+    private fun latest(vararg apps: String) =
+        apps.foldIndexed(null as Opened?) { index, latest, app ->
+            latest.followedBy(Opened(app, index + 1L))
+        }
+
+    @Test
+    fun `the log tells when another app was opened before the latest one`() {
+        assertNull(latest())
+        assertEquals(Opened(REELS, 1, otherAtMs = null), latest(REELS))
+        assertEquals(Opened(REELS, 2, otherAtMs = null), latest(REELS, REELS))
+        assertEquals(Opened(REELS, 3, otherAtMs = 2), latest(REELS, HOME, REELS))
+        assertEquals(Opened(REELS, 4, otherAtMs = 2), latest(REELS, HOME, REELS, REELS))
+        assertEquals(Opened(HOME, 4, otherAtMs = 3), latest(REELS, HOME, REELS, HOME))
+    }
+
     private fun watch(opened: Opened?, inCall: Boolean = false) =
         watcher.watch(opened, now, inCall, { it in BLOCKED }, { it == HOME })
 
