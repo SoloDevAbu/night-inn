@@ -10,6 +10,8 @@ import 'package:night_inn/data/app_folders.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/domain/balance/balance.dart';
+import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
@@ -29,7 +31,7 @@ void main() {
     final today = DateTime.now();
     final bedtime = DateTime(today.year, today.month, today.day + 1, 23);
     final wakeTime = DateTime(today.year, today.month, today.day + 2, 7);
-    var now = bedtime.add(const Duration(minutes: 10));
+    var now = bedtime.add(const Duration(hours: 1));
     final folder = await Directory.systemTemp.createTemp('monster');
     addTearDown(() => folder.delete(recursive: true));
     final container = createAppContainer([
@@ -71,10 +73,14 @@ void main() {
         at: bedtime.toUtc(),
       ),
     );
-    await nights.change(
-      'night',
-      (night) => night.withEvent(BlockedAppOpened(bedtime.toUtc())),
-    );
+    // Often enough that the staff repair nothing for free after the night.
+    for (var i = 0; i < Balance.slipsForRough; i++) {
+      final at = bedtime.add(Duration(minutes: 5 * i)).toUtc();
+      await nights.change(
+        'night',
+        (night) => night.withEvent(BlockedAppOpened(at)),
+      );
+    }
     await waitFor(find.byType(PixelPanel));
     container.read(routerProvider).go('/night');
     await waitFor(
@@ -83,18 +89,30 @@ void main() {
         matching: find.byType(PixelSprite),
       ),
     );
-    final attack = (await nights.loadAttacks('night')).single;
-    expect((await inns.load())!.areas[attack.area]!.damage, attack.damage);
+    var attacks = await nights.loadAttacks('night');
+    for (var i = 0; i < 50 && attacks.length < Balance.slipsForRough; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      attacks = await nights.loadAttacks('night');
+    }
+    expect(attacks, hasLength(Balance.slipsForRough));
+    int damageOf(Inn inn) =>
+        inn.areas.values.fold(0, (total, area) => total + area.damage);
+    final damage = damageOf((await inns.load())!);
+    expect(damage, attacks.fold(0, (total, attack) => total + attack.damage));
+    expect(damage, isPositive);
 
     now = wakeTime;
     await nights.change('night', (night) => night.close(now.toUtc()));
     container.read(routerProvider).go('/morning/night');
-    await waitFor(find.byType(MonsterReport));
+    await waitFor(find.text('Good morning'));
+    await waitFor(find.byType(ListView));
+    // Parts further down do not exist until they are scrolled to.
     final repair = find.text('Go and repair');
     for (var i = 0; i < 50 && repair.evaluate().isEmpty; i++) {
       await tester.drag(find.byType(ListView).last, const Offset(0, -100));
       await tester.pump(const Duration(milliseconds: 100));
     }
+    expect(repair, findsOneWidget);
     await tester.ensureVisible(repair);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(repair);
