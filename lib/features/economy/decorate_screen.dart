@@ -3,23 +3,25 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/inn/placement_rules.dart';
+import 'package:night_inn/features/economy/build_site.dart';
 import 'package:night_inn/features/economy/decoration_catalog.dart';
 import 'package:night_inn/features/economy/economy_loader.dart';
-import 'package:night_inn/features/economy/economy_routes.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
+import 'package:night_inn/features/economy/inn_builder.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/game/inn/inn_layout.dart';
 
 /// Shows one room and lets the user move decorations around in it.
 class DecorateScreen extends StatelessWidget {
-  const new({required this.area, super.key});
+  const new({required this.site, required this.area, super.key});
+
+  final BuildSite site;
 
   /// The room to start in.
   final AreaId area;
@@ -28,6 +30,7 @@ class DecorateScreen extends StatelessWidget {
   Widget build(BuildContext context) => PixelScreen(
     title: EconomyStrings.decorateTitle,
     child: EconomyLoader(
+      site: site,
       builder: (_, data) => _Decorator(start: area, data: data),
     ),
   );
@@ -57,21 +60,33 @@ class _DecoratorState extends ConsumerState<_Decorator> {
       : AreaId.lobby;
   _Move? _move;
 
-  /// What was put down last. It stays there while the database answers.
-  OwnedDecoration? _latest;
+  /// What was put down, by id. Each piece stays there until the inn has it,
+  /// which can take a while if the inn is on a server.
+  final _onTheWay = <String, OwnedDecoration>{};
 
   /// Which tile of the moving piece the finger holds. Null when it holds none.
   (int, int)? _grip;
 
   EconomyData get _data => widget.data;
 
+  @override
+  void didUpdateWidget(_Decorator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // They are saved. From now on, someone else may move them.
+    _data.owned.forEach(_arrived);
+  }
+
+  /// [piece] is no longer on its way. The user may have moved it again since.
+  void _arrived(OwnedDecoration piece) {
+    if (_onTheWay[piece.id] == piece) _onTheWay.remove(piece.id);
+  }
+
   List<OwnedDecoration> get _owned {
-    final latest = _latest;
+    final known = {for (final piece in _data.owned) piece.id};
     return [
-      for (final piece in _data.owned)
-        if (piece.id == latest?.id) latest! else piece,
-      if (latest != null && !_data.owned.any((piece) => piece.id == latest.id))
-        latest,
+      for (final piece in _data.owned) _onTheWay[piece.id] ?? piece,
+      for (final piece in _onTheWay.values)
+        if (!known.contains(piece.id)) piece,
     ];
   }
 
@@ -145,26 +160,48 @@ class _DecoratorState extends ConsumerState<_Decorator> {
     );
   });
 
-  Future<void> _save(OwnedDecoration piece) async {
+  Future<void> _save(_Move move, OwnedDecoration piece) async {
     setState(() {
-      _latest = piece;
+      // Put down where it stands already, nothing will change.
+      if (_onTheWay.containsKey(piece.id) || !_data.owned.contains(piece)) {
+        _onTheWay[piece.id] = piece;
+      }
       _move = null;
     });
+    final catalog = _data.catalog;
     final telemetry = ref.read(telemetryProvider);
     try {
-      await ref.read(decorationRepositoryProvider).save(piece);
-      if (piece.placement != null) {
+      final result = await _data.site.place(
+        ref,
+        piece,
+        from: move.piece,
+        fits: (owned) => switch (piece.placement) {
+          null => true,
+          final placement => PlacementRules.fits(
+            move.item.footprint,
+            placement,
+            catalog.placed(owned, except: piece.id),
+          ),
+        },
+      );
+      if (result != BuildResult.done) {
+        if (!mounted) return;
+        setState(() => _arrived(piece));
+        explainBuildResult(context, result);
+      } else if (piece.placement != null) {
         telemetry.track(const AnalyticsEvent.decorationPlaced());
       }
     } on Object {
       // Shows where it really is. The app reports the error.
-      if (mounted) setState(() => _latest = null);
+      if (mounted) setState(() => _arrived(piece));
       rethrow;
     }
   }
 
   Future<void> _shop() async {
-    final bought = await context.push<OwnedDecoration>(shopLocation(_area));
+    final bought = await context.push<OwnedDecoration>(
+      _data.site.shopLocation(_area),
+    );
     if (bought != null && mounted) _pick(bought);
   }
 
@@ -314,8 +351,9 @@ class _DecoratorState extends ConsumerState<_Decorator> {
               move: move,
               fits: _fits(move),
               onNudge: _nudge,
-              onPut: () => unawaited(_save(move.piece.placeAt(move.placement))),
-              onStore: () => unawaited(_save(move.piece.store())),
+              onPut: () =>
+                  unawaited(_save(move, move.piece.placeAt(move.placement))),
+              onStore: () => unawaited(_save(move, move.piece.store())),
               onCancel: () => setState(() => _move = null),
             ),
         ],

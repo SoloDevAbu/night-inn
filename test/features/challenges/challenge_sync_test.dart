@@ -131,21 +131,33 @@ void main() {
 
   test('does not repeat what the server has refused', () async {
     final refusing = _Refusing();
-    server = refusing..groups.add(owls([challenge()]));
+    server = refusing
+      ..groups.add(owls([challenge(week: lastWeek), challenge()]));
     container = await friendsContainer(
       FakeFriendsServer(),
-      now: () => friday,
+      // A Tuesday, so that last week is still open.
+      now: () => DateTime.utc(2026, 12, 29, 12),
       overrides: [challengesWith(server)],
     );
-    await container.sleep([28]);
+    await container.sleep([21]);
     refusing.answer = const Failed(BackendProblem.unreachable);
-    expect((await load()).single.challenges.single.nights, isEmpty);
+    expect((await load()).single.challengeOf(lastWeek)!.nights, isEmpty);
     await load();
     expect(refusing.asked, 2);
     refusing.answer = const Failed(BackendProblem.refused, '42501');
-    expect((await load()).single.challenges.single.nights, isEmpty);
+    expect((await load()).single.challengeOf(lastWeek)!.nights, isEmpty);
     await load();
     expect(refusing.asked, 3);
+
+    // Whoever leaves and comes back in the same week has a part in it again.
+    refusing
+      ..groups.clear()
+      ..groups.add(owls([challenge()]))
+      ..asked = 0;
+    await container.sleep([28]);
+    await load();
+    await load();
+    expect(refusing.asked, 2);
   });
 
   test('pays a reward once, and only for a win', () async {
