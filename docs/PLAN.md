@@ -62,7 +62,7 @@ at night and monsters wreck it. Android first, offline first.
 | 3A Monster attacks | | |
 | 3B-1 Sleep talk to text | next | |
 | 3B-2 Speech bubbles and morning story | | |
-| 3C-1 Friends, visits, gifts, pranks | | |
+| 3C-1 Friends, visits, gifts, pranks | in progress | |
 | 3C-2 Shared inn and group challenges | | |
 | 3D-1 Home screen widget | | |
 | 3D-2 Morning reveal export | | |

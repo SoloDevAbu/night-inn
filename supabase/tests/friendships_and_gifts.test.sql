@@ -121,8 +121,8 @@ select throws_ok(
 select results_eq(
   $$ update public.gifts set opened_at = '2020-01-01' where id = pg_temp.id('gift')
      returning opened_at $$,
-  'select now()',
-  'The recipient opens it, at the time of the server'
+  $$ select date_trunc('day', now(), 'UTC') $$,
+  'The recipient opens it, and the sender only learns the day, by the server''s clock'
 );
 select is_empty(
   $$ update public.gifts set opened_at = now() where id = pg_temp.id('gift') returning 1 $$,

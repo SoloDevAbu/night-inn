@@ -88,7 +88,8 @@ Each user gets at most 3 AI stories per day.
 | --- | --- |
 | `profiles` | Created on sign-up. The app changes the name |
 | `inns`, `saves` | The app. The phone's copy wins |
-| `gifts` | The app sends and opens them. One of each kind per friend and day |
+| `gifts` | The app sends and opens them, see [Friends](#friends) |
+| `friend_blocks` | `block_person()` adds them, the app can only take them back |
 | `friendships`, `shared_inn_members`, `challenge_group_members` | Functions add people, the app can only leave |
 | `shared_inns`, `shared_inn_areas`, `shared_inn_decorations`, `challenge_groups`, `challenges` | Functions only |
 | `challenge_progress` | The app, for the user's own nights while the week is open |
@@ -98,6 +99,38 @@ Each user gets at most 3 AI stories per day.
 `count_function_use()` limits how often an Edge Function runs per day, for each
 user and for all users together. Always set both: anyone can get a new user for
 free. When it returns false, fall back to something that costs nothing.
+
+## Friends
+
+`friend_code()` gives the user a code of eight characters. Whoever types it in
+with `add_friend()` within a week becomes a friend. That function returns one of
+these: `added`, `already_friends`, `own_code`, `unknown_code`, `blocked`, `full`
+(30 friends), `friend_full` or `too_many_tries` (20 a day). A user who was
+blocked gets `unknown_code`, so that nobody is told.
+
+The view `friend_list` holds the friends, and in `sent_kinds` what each cannot
+get from the user right now. A gift is a present (the id of a decoration), a
+guest, a prank (a monster) or help with a repair (an area). There can be one of
+each kind per friend and day, and only once the last one was opened. The server
+does not know who owns what, so the app that opens a gift decides what it is
+worth.
+
+`block_person()` ends the friendship, takes away unopened gifts and can report
+the person. Reports are for the owner of the app, who finds them in the Supabase
+dashboard, in the table `friend_reports` of the schema `private`. To take away a
+bad name, run this in the SQL editor:
+
+```sql
+update public.profiles set display_name = 'Innkeeper' where id = '<reported_id>';
+update public.inns set name = 'Night Inn' where owner_id = '<reported_id>';
+```
+
+The app can set the inn's name again. For someone who keeps doing that, delete
+the user under Authentication.
+
+Friends must not learn when somebody sleeps. That is why `inns.updated_at` cannot
+be read, and `gifts.opened_at` only holds the day. Keep it that way when you add
+something that friends can see.
 
 ## Signing in
 
