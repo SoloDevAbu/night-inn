@@ -105,7 +105,8 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 ## Tests and pull requests
 
 - Rules get unit tests, screens get widget tests, and native or whole-app flows
-  get emulator tests in `integration_test/`.
+  get emulator tests in `integration_test/`. CI builds one app for all of them
+  and runs each file in a fresh install, with `tool/app_device_tests.sh`.
 - What only Kotlin can test, such as a service that needs special permissions,
   goes in the plugin's `android/src/androidTest/`. CI runs that folder on the
   emulator. `ni_blocking` shows the setup in `build.gradle.kts` and how a test

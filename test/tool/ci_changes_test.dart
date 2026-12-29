@@ -48,8 +48,9 @@ void main() {
   String outputs({
     required bool app,
     required bool full,
+    bool speech = false,
     bool supabase = false,
-  }) => 'app=$app\nfull=$full\nsupabase=$supabase\n';
+  }) => 'app=$app\nfull=$full\nspeech=$speech\nsupabase=$supabase\n';
 
   String changes([String event = 'pull_request']) {
     commit();
@@ -73,6 +74,22 @@ void main() {
 
   test('an unknown path gets every app check', () {
     write('something/new.txt');
+    expect(changes(), outputs(app: true, full: true, speech: true));
+  });
+
+  for (final path in [
+    'packages/ni_speech/android/b.cpp',
+    'assets/models/whisper/model.bin',
+    'pubspec.lock',
+  ]) {
+    test('$path can change what the speech model hears', () {
+      write(path);
+      expect(changes(), outputs(app: true, full: true, speech: true));
+    });
+  }
+
+  test('a test of the app on the emulator', () {
+    write('integration_test/b_test.dart');
     expect(changes(), outputs(app: true, full: true));
   });
 
@@ -94,7 +111,10 @@ void main() {
   for (final path in ['.github/workflows/ci.yml', 'tool/ci_changes.sh']) {
     test('$path decides which checks run, so all of them do', () {
       write(path);
-      expect(changes(), outputs(app: true, full: true, supabase: true));
+      expect(
+        changes(),
+        outputs(app: true, full: true, speech: true, supabase: true),
+      );
     });
   }
 
@@ -111,19 +131,22 @@ void main() {
 
   test('native code moved into lib', () {
     git(['mv', 'android/app/a.kt', 'lib/a.kt']);
-    expect(changes(), outputs(app: true, full: true));
+    expect(changes(), outputs(app: true, full: true, speech: true));
   });
 
   test('deleted native code', () {
     git(['rm', '--quiet', 'android/app/a.kt']);
-    expect(changes(), outputs(app: true, full: true));
+    expect(changes(), outputs(app: true, full: true, speech: true));
   });
 
   // A run on main also covers earlier commits whose own runs were skipped.
   for (final event in ['push', 'workflow_dispatch']) {
     test('$event checks everything, even after a docs change', () {
       write('docs/b.md');
-      expect(changes(event), outputs(app: true, full: true, supabase: true));
+      expect(
+        changes(event),
+        outputs(app: true, full: true, speech: true, supabase: true),
+      );
     });
   }
 }

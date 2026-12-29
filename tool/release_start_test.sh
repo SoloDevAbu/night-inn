@@ -3,6 +3,7 @@
 # if it crashes, draws nothing or doesn't stay open.
 # Usage: tool/release_start_test.sh <apk>
 set -euo pipefail
+source "$(dirname "$0")/device_log.sh"
 
 apk="$1"
 app=com.solodevabu.nightinn
@@ -18,21 +19,14 @@ fail() {
   exit 1
 }
 
-# Android lists crashes here for every process of the app, Kotlin and native.
 check_crashes() {
-  if adb logcat -b crash -d | grep -F "$app" > /dev/null; then
+  if has_crashed "$app"; then
     fail "the app crashed"
   fi
 }
 
 adb install -r "$apk"
-# Clearing the log sometimes fails for a moment. It has to work, because an old
-# line in the log could let a broken app pass.
-for attempt in 1 2 3 4 5; do
-  adb logcat -b all -c && break
-  ((attempt < 5)) || fail "the log could not be cleared"
-  sleep 1
-done
+clear_log || fail "the log could not be cleared"
 adb shell am start -n "$app/.MainActivity"
 
 # Flutter reports this once its first frame is on the screen. Without it, the
