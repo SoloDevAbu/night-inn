@@ -128,6 +128,26 @@ void main() {
         expect(night.slips, 1);
       });
 
+      test('the opening that led to an emergency unlock costs nothing', () {
+        Night unlockedAfter(Duration time) => open()
+            .withEvent(BlockedAppOpened(after(1)))
+            .withEvent(BlockedAppOpened(after(10)))
+            .withEvent(EmergencyUnlocked(after(10).add(time)))
+            .withEvent(BlockedAppOpened(after(20)));
+        expect(unlockedAfter(Duration.zero).slips, 1);
+        expect(unlockedAfter(Night.unlockGrace).slips, 1);
+        expect(
+          unlockedAfter(Night.unlockGrace + const Duration(seconds: 1)).slips,
+          2,
+        );
+
+        final first = open()
+            .withEvent(BlockedAppOpened(after(1)))
+            .withEvent(EmergencyUnlocked(after(1)));
+        expect(first.slips, 0);
+        expect(open().withEvent(EmergencyUnlocked(after(1))).slips, 0);
+      });
+
       test('new events never lower the count, even if the clock jumps', () {
         var night = open();
         var last = 0;

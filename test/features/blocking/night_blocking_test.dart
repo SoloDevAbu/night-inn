@@ -407,6 +407,8 @@ void main() {
           .deleteEvents(['night-1']);
       await breakNights();
       phone.openApp(reels);
+      // Too late for the opening to be what led to the unlock.
+      now = now.add(const Duration(minutes: 5));
       await phone.emergencyUnlock();
       expect(await delete(), isFalse);
       expect(await phone.events('night-1'), hasLength(2));
