@@ -371,6 +371,26 @@ begin
 end;
 $$;
 
+-- Locks the shared inn of this person and returns its id, or null without one.
+-- While this waits for the lock, the person can move out, also because a
+-- friendship ends. Whoever moves out holds the same lock, so a second look tells.
+create function private.lock_shared_inn(person uuid) returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  locked uuid;
+  now_in uuid;
+begin
+  loop
+    select inn_id into now_in from public.shared_inn_members where user_id = person;
+    exit when now_in is not distinct from locked;
+    perform from public.shared_inns where id = now_in for update;
+    locked := now_in;
+  end loop;
+  return locked;
+end;
+$$;
+
 -- Asks a friend to become the partner, in place of whoever was asked before.
 -- Returns `invited`, `not_friends`, `no_inn`, `full` or `too_many_tries`.
 create function public.invite_partner(friend uuid) returns text
@@ -392,11 +412,10 @@ begin
   if not found then
     return 'not_friends';
   end if;
-  my_inn := private.shared_inn_id();
+  my_inn := private.lock_shared_inn(me);
   if my_inn is null then
     return 'no_inn';
   end if;
-  perform from public.shared_inns where id = my_inn for update;
   if (select count(*) from public.shared_inn_members where inn_id = my_inn) > 1 then
     return 'full';
   end if;
@@ -455,13 +474,20 @@ begin
   if not found then
     return 'gone';
   end if;
-  my_inn := private.shared_inn_id();
-  select inn_id into new_inn from public.shared_inn_members where user_id = inviter;
+  -- As in `lock_shared_inn()`, but both at once and always in the same order.
+  loop
+    my_inn := private.shared_inn_id();
+    select inn_id into new_inn from public.shared_inn_members where user_id = inviter;
+    perform from public.shared_inns where id in (my_inn, new_inn) order by id for update;
+    exit when my_inn is not distinct from private.shared_inn_id()
+      and new_inn is not distinct from (
+        select inn_id from public.shared_inn_members where user_id = inviter
+      );
+  end loop;
   if my_inn = new_inn then
     -- The first answer got lost.
     return 'joined';
   end if;
-  perform from public.shared_inns where id in (my_inn, new_inn) order by id for update;
   delete from public.shared_inn_invitations
   where inn_id = new_inn and inviter_id = inviter and invited_id = me;
   if not found then
@@ -493,11 +519,9 @@ create function private.leave_partner(person uuid) returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  old_inn uuid;
+  old_inn constant uuid := private.lock_shared_inn(person);
   new_inn uuid;
 begin
-  select inn_id into old_inn from public.shared_inn_members where user_id = person;
-  perform from public.shared_inns where id = old_inn for update;
   if not exists (
     select from public.shared_inn_members where inn_id = old_inn and user_id <> person
   ) then
@@ -537,13 +561,16 @@ returns text
 language plpgsql security definer set search_path = ''
 as $$
 declare
+  my_inn uuid;
   inn public.shared_inns;
 begin
   if (price between 0 and 100000) is not true then
     raise check_violation using message = 'Not a price';
   end if;
-  select * into inn from public.shared_inns
-  where id = private.shared_inn_id() for update;
+  -- On its own, because one statement does not see an inn that came after it
+  -- started.
+  my_inn := private.lock_shared_inn(auth.uid());
+  select * into inn from public.shared_inns where id = my_inn;
   if inn.id is null then
     return 'gone';
   elsif inn.version is distinct from seen_version then
@@ -576,7 +603,6 @@ declare
   problem text;
   old public.shared_inn_areas;
 begin
-  -- Before looking for the inn, or the user could move out in between.
   perform private.lock_people(me, me);
   problem := private.pay_from_shared_inn(seen_version, price);
   if problem is not null then
@@ -617,7 +643,6 @@ declare
   my_inn uuid;
   problem text;
 begin
-  -- Before looking for the inn, or the user could move out in between.
   perform private.lock_people(me, me);
   problem := private.pay_from_shared_inn(seen_version, price);
   if problem is not null then
@@ -671,7 +696,7 @@ begin
   ) then
     return true;
   end if;
-  my_inn := private.shared_inn_id();
+  my_inn := private.lock_shared_inn(me);
   if my_inn is null then
     return false;
   end if;
@@ -710,11 +735,11 @@ begin
     raise check_violation using message = 'Not a night';
   end if;
   perform private.lock_people(me, me);
-  select inn_id, (joined_at at time zone 'utc')::date into my_inn, moved_in
+  my_inn := private.lock_shared_inn(me);
+  select (joined_at at time zone 'utc')::date into moved_in
   from public.shared_inn_members where user_id = me;
-  perform from public.shared_inns where id = my_inn for update;
   -- The date is that of the evening, which can be a day behind UTC.
-  if not found or night_of < moved_in - 1 then
+  if my_inn is null or night_of < moved_in - 1 then
     return false;
   end if;
   insert into private.shared_inn_nights (user_id, night) values (me, night_of)
