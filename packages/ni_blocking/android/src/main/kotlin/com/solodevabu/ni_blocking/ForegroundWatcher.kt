@@ -1,7 +1,11 @@
 package com.solodevabu.ni_blocking
 
-/** An app that came to the front. */
-internal data class Opened(val appId: String, val atMs: Long)
+/**
+ * An app that came to the front.
+ *
+ * @property otherAtMs When another app was last opened before it, or null if that isn't known.
+ */
+internal data class Opened(val appId: String, val atMs: Long, val otherAtMs: Long? = null)
 
 internal enum class WatchAction {
     NOTHING,
@@ -63,9 +67,12 @@ internal class ForegroundWatcher {
         }
         if (showing) {
             blockedApp = top.appId
-            return if (top != before) WatchAction.LEAVE_APP else WatchAction.NOTHING
+            val cameBack = top.appId != before?.appId || top.atMs != before.atMs
+            return if (cameBack) WatchAction.LEAVE_APP else WatchAction.NOTHING
         }
-        if (top.appId != before?.appId) {
+        // The user may have left the app and opened it again since the last call.
+        val otherAt = top.otherAtMs
+        if (top.appId != before?.appId || (otherAt != null && otherAt > before.atMs)) {
             hiddenAtMs = null
             blockedApp = top.appId
             return WatchAction.BLOCK

@@ -11,8 +11,12 @@ internal class UsageLog(context: Context) {
     /** The app that came to the front last, or null if none did since [fromMs]. */
     fun latest(fromMs: Long, toMs: Long): Opened? {
         var latest: Opened? = null
-        forEachOpened(fromMs, toMs) { latest = it }
-        return latest
+        var otherAtMs: Long? = null
+        forEachOpened(fromMs, toMs) { opened ->
+            latest?.let { if (it.appId != opened.appId) otherAtMs = it.atMs }
+            latest = opened
+        }
+        return latest?.copy(otherAtMs = otherAtMs)
     }
 
     fun anyOpened(appIds: Set<String>, fromMs: Long, toMs: Long): Boolean {
