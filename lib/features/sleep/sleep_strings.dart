@@ -97,6 +97,7 @@ abstract final class SleepStrings {
   static String late(String duration) => '$duration late';
   static const wentToBed = 'Went to bed';
   static const slips = 'Slips';
+  static const inApps = 'In unlocked apps';
   static const score = 'Score';
   static String scoreOf(int total) => '$total of 100';
   static const punctuality = 'On time';

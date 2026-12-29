@@ -727,6 +727,51 @@ data class EventMessage (
     return "EventMessage(id=$id, nightId=$nightId, atMs=$atMs, kind=$kind, appId=$appId)"
   }
 }
+
+/**
+ * A time during which one of some apps was in front.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class UseMessage (
+  val fromMs: Long,
+  val toMs: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): UseMessage {
+      val fromMs = pigeonVar_list[0] as Long
+      val toMs = pigeonVar_list[1] as Long
+      return UseMessage(fromMs, toMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      fromMs,
+      toMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as UseMessage
+    return MessagesPigeonUtils.deepEquals(this.fromMs, other.fromMs) && MessagesPigeonUtils.deepEquals(this.toMs, other.toMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.fromMs)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.toMs)
+    return result
+  }
+  override fun toString(): String {
+    return "UseMessage(fromMs=$fromMs, toMs=$toMs)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -770,6 +815,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           EventMessage.fromList(it)
         }
       }
+      137.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          UseMessage.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -807,6 +857,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(136)
         writeValue(stream, value.toList())
       }
+      is UseMessage -> {
+        stream.write(137)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -827,6 +881,7 @@ interface BlockingHostApi {
   suspend fun activePlan(): PlanMessage?
   suspend fun events(nightId: String): List<EventMessage>
   suspend fun deleteEvents(nightId: String)
+  suspend fun timeInApps(appIds: List<String>, fromMs: Long, toMs: Long): List<UseMessage>
   fun newEvents(): Flow<EventMessage>
 
   companion object {
@@ -1049,6 +1104,27 @@ interface BlockingHostApi {
               val wrapped: List<Any?> = try {
                 api.deleteEvents(nightIdArg)
                 listOf(null)
+              } catch (exception: Throwable) {
+                MessagesPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ni_blocking.BlockingHostApi.timeInApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val appIdsArg = args[0] as List<String>
+            val fromMsArg = args[1] as Long
+            val toMsArg = args[2] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.timeInApps(appIdsArg, fromMsArg, toMsArg))
               } catch (exception: Throwable) {
                 MessagesPigeonUtils.wrapError(exception)
               }

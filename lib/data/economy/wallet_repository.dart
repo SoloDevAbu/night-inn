@@ -72,10 +72,12 @@ final class WalletRepository {
     return {for (final row in rows) row.id};
   }
 
-  /// The latest lines of the coin history, newest first.
+  /// The latest lines of the coin history, newest first. Without those of no
+  /// coins, which are only there so that nothing is paid twice.
   Future<List<CoinEntry>> loadHistory({int limit = 50}) async {
     final rows =
         await (_db.select(_db.coinEntries)
+              ..where((row) => row.amount.equals(0).not())
               ..orderBy([
                 (row) => OrderingTerm.desc(row.at),
                 (row) => OrderingTerm.desc(row.rowId),

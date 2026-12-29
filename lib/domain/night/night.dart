@@ -23,6 +23,22 @@ final class EmergencyUnlocked extends NightEvent {
   new(super.at);
 }
 
+/// The user had one of their chosen apps open after an emergency unlock. Saved
+/// once the night is over, see [Night.withAppUse].
+///
+/// The unlock is free, and so is this: no monster comes and no slip is counted.
+/// It only is no sleep.
+final class AppsUsed extends NightEvent {
+  new(super.at, DateTime until) : until = requireUtc(until, 'until') {
+    if (!until.isAfter(at)) throw ArgumentError('Ends before it begins');
+  }
+
+  final DateTime until;
+
+  @override
+  List<Object?> get props => [at, until];
+}
+
 /// A time during which the inn was open.
 final class OpenStretch extends Value {
   new(DateTime from, [DateTime? to])
@@ -74,6 +90,9 @@ final class Night extends Value {
   /// on the block screen, so the user has to open an app to reach it. Wait this
   /// long after an opening before monsters come for it.
   static const unlockGrace = Duration(seconds: 30);
+
+  /// See [withAppUse].
+  static const glance = Duration(minutes: 1);
 
   /// The night may be settled this long before the planned wake time.
   static const earlyWake = Duration(minutes: 90);
@@ -140,6 +159,37 @@ final class Night extends Value {
     );
   }
 
+  /// Takes note of when the user had their chosen apps open, in place of what
+  /// was noted before. Only what came after an emergency unlock counts, because
+  /// until then the apps are closed.
+  ///
+  /// Nobody is awake for less than [glance], so that is left out.
+  Night withAppUse(Iterable<({DateTime from, DateTime to})> uses) {
+    final unlock = events.whereType<EmergencyUnlocked>().firstOrNull;
+    final merged = <({DateTime from, DateTime to})>[];
+    if (unlock != null) {
+      final sorted = [...uses]..sort((a, b) => a.from.compareTo(b.from));
+      for (final (:from, :to) in sorted) {
+        final start = _latest(from, unlock.at);
+        if (!to.isAfter(start)) continue;
+        final last = merged.lastOrNull;
+        // Such as going from one app to the next.
+        if (last != null && start.difference(last.to) < glance) {
+          merged.last = (from: last.from, to: _latest(last.to, to));
+        } else {
+          merged.add((from: start, to: to));
+        }
+      }
+    }
+    return _copy(
+      events: [
+        ...events.where((event) => event is! AppsUsed),
+        for (final (:from, :to) in merged)
+          if (to.difference(from) >= glance) AppsUsed(from, to),
+      ],
+    );
+  }
+
   /// Whether the night was opened while the phone's clock was ahead and [now]
   /// is right again. It could stay open for years, so discard it.
   ///
@@ -177,26 +227,47 @@ final class Night extends Value {
             count++;
             last = at;
           }
+        case AppsUsed():
       }
     }
     return count;
   }
 
   /// How long the user slept. Zero while the inn is still open.
+  Duration get timeAsleep => asleep.fold(
+    Duration.zero,
+    (total, stretch) => total + stretch.to!.difference(stretch.from),
+  );
+
+  /// How long the user had chosen apps open after an emergency unlock.
+  Duration get timeInApps => events.whereType<AppsUsed>().fold(
+    Duration.zero,
+    (total, use) => total + use.until.difference(use.at),
+  );
+
+  /// When the user slept: while the inn was open, apart from [AppsUsed]. Empty
+  /// while the inn is still open.
   ///
   /// Counts from [earlyBed] to [lateWake] at most, so a clock that jumps ahead
   /// before the inn closes cannot add years of sleep.
-  Duration get timeAsleep {
-    if (isOpen) return Duration.zero;
+  List<OpenStretch> get asleep {
+    if (isOpen) return const [];
     final earliest = plan.bedtime.subtract(earlyBed);
     final latest = plan.wakeTime.add(lateWake);
-    return stretches.fold(Duration.zero, (total, stretch) {
-      final asleep = _earliest(
-        stretch.to!,
-        latest,
-      ).difference(_latest(stretch.from, earliest));
-      return asleep.isNegative ? total : total + asleep;
-    });
+    final awake = events.whereType<AppsUsed>().toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    final asleep = <OpenStretch>[];
+    for (final stretch in stretches) {
+      var from = _latest(stretch.from, earliest);
+      final to = _earliest(stretch.to!, latest);
+      for (final use in awake) {
+        if (!use.until.isAfter(from) || !use.at.isBefore(to)) continue;
+        if (use.at.isAfter(from)) asleep.add(OpenStretch(from, use.at));
+        from = use.until;
+      }
+      if (to.isAfter(from)) asleep.add(OpenStretch(from, to));
+    }
+    return asleep;
   }
 
   /// How long after bedtime the inn was closed before the user last settled

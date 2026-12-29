@@ -29,7 +29,7 @@ abstract final class BlockingStrings {
   static const unlockTitle = 'Unlock your apps?';
   static const unlockMessage =
       'They open right away and stay open for the rest of the night. No '
-      'monster comes because of it.';
+      'monster comes because of it, but time in them is no sleep.';
   static const unlockConfirm = 'Unlock now';
   static const unlockCancel = 'Keep them closed';
   static const unlockFailed =
@@ -54,7 +54,9 @@ abstract final class BlockingStrings {
   static String permissionReason(BlockingPermission permission) =>
       switch (permission) {
         BlockingPermission.usageAccess =>
-          'To notice when a blocked app opens. This never leaves your phone.',
+          'To notice when a blocked app opens, and to leave the time in your '
+              'chosen apps after an emergency unlock out of your sleep. This '
+              'never leaves your phone.',
         BlockingPermission.overlay => 'To put the block screen in front of it.',
         BlockingPermission.notifications =>
           'To keep the emergency unlock within reach all night.',
@@ -87,7 +89,9 @@ abstract final class BlockingStrings {
   static const clear = 'Delete the log';
   static const clearTitle = 'Delete the night log?';
   static const clearMessage =
-      'The names and times are gone for good. Your inn stays as it is.';
+      'The names of the apps are gone for good. Your nights still remember '
+      'when a blocked app opened and when you used unlocked ones, but not '
+      'which. Your inn stays as it is.';
   static const clearConfirm = 'Delete';
   static const clearFailed = 'Not everything could be deleted. Try again.';
 

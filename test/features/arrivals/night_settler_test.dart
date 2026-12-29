@@ -10,6 +10,7 @@ import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/remote/saved_game.dart';
 import 'package:night_inn/data/remote/saved_game_repository.dart';
+import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/guest/guest.dart';
@@ -179,6 +180,18 @@ void main() {
 
     await catchUp(container.startSettler());
     expect((await container.result(night))!.score.slips, 1);
+  });
+
+  test('forgets which apps were blocked in a settled night', () async {
+    const key = 'blocking.nights';
+    final night = finishedNight();
+    now = night.closedAt!;
+    final container = await arrivalsContainer(now: () => now, nights: [night]);
+    final settings = container.read(settingsStoreProvider);
+    await settings.write(key, ['${night.id} com.example.reels']);
+    await catchUp(container.startSettler());
+    expect(await container.result(night), isNotNull);
+    expect(settings.read(key), isEmpty);
   });
 
   test('settles all nights that wait, oldest first', () async {

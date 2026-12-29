@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_blocking/ni_blocking.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_date.dart';
@@ -106,6 +107,139 @@ void main() {
 
     expect(await settled(container), NightBlocking.off);
     expect(await container.phone.activePlan(), isNull);
+  });
+
+  group('the night after an emergency unlock', () {
+    DateTime at(int hours, [int minutes = 0]) =>
+        bedtime.add(Duration(hours: hours, minutes: minutes));
+
+    test('leaves out the time in chosen apps, but only that', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      now = at(1);
+      await container.read(nightBlockingProvider.notifier).emergencyUnlock();
+      container.phone
+        ..useApp(reels, from: at(1), to: at(4))
+        ..useApp(chirps, from: at(4), to: at(5))
+        // After the night, which is none of the inn's business.
+        ..useApp(reels, from: at(8), to: at(20));
+      now = at(7);
+      await settled(container);
+      expect((await container.savedNight()).timeInApps, Duration.zero);
+
+      now = at(8);
+      await container.closeInn();
+      await settled(container);
+      await settled(container);
+      final night = await container.savedNight();
+      expect(night.events, [EmergencyUnlocked(at(1)), AppsUsed(at(1), at(4))]);
+      expect(night.timeAsleep, const Duration(hours: 5));
+      expect(night.slips, 0);
+    });
+
+    test('goes on when the user goes back to sleep', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      now = at(1);
+      await container.read(nightBlockingProvider.notifier).emergencyUnlock();
+      container.phone.useApp(reels, from: at(1), to: at(2));
+      now = at(3);
+      await container.closeInn();
+      await settled(container);
+      await container.openInn(id: 'ignored');
+      await settled(container);
+      expect(container.read(nightBlockingProvider), NightBlocking.unlocked);
+      container.phone.useApp(reels, from: at(4), to: at(5));
+      now = at(8);
+      await container.closeInn();
+      await settled(container);
+      expect(
+        (await container.savedNight()).timeInApps,
+        const Duration(hours: 2),
+      );
+    });
+
+    test('looks at the apps of that night, whatever is chosen now', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      now = at(1);
+      await container.read(nightBlockingProvider.notifier).emergencyUnlock();
+      // One was blocked and is not chosen any more, the other never was.
+      await container.read(chosenAppsProvider.notifier).set([chirps]);
+      container.phone
+        ..useApp(reels, from: at(1), to: at(4))
+        ..useApp(chirps, from: at(4), to: at(6));
+      now = at(8);
+      await container.closeInn();
+      // The app may have been stopped meanwhile.
+      container.invalidate(nightBlockingProvider);
+      await settled(container);
+      expect((await container.savedNight()).events, [
+        EmergencyUnlocked(at(1)),
+        AppsUsed(at(1), at(4)),
+      ]);
+    });
+
+    test('forgets which apps were blocked once it is settled', () async {
+      final container = await start();
+      Object? kept() =>
+          container.read(settingsStoreProvider).read('blocking.nights');
+      await container.openInn();
+      await settled(container);
+      expect(kept(), ['night-1 $reels']);
+      now = at(8);
+      await container.closeInn();
+      await settled(container);
+      expect(kept(), ['night-1 $reels']);
+      await container.read(nightBlockingProvider.notifier).forgetApps('other');
+      expect(kept(), ['night-1 $reels']);
+      await container
+          .read(nightBlockingProvider.notifier)
+          .forgetApps('night-1');
+      expect(kept(), isEmpty);
+    });
+
+    test('forgets the apps of a discarded night', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      await container.read(nightRepositoryProvider).discard('night-1');
+      await settled(container);
+      expect(
+        container.read(settingsStoreProvider).read('blocking.nights'),
+        isEmpty,
+      );
+    });
+
+    test('is not looked at without an unlock', () async {
+      final container = await start();
+      await container.openInn();
+      await settled(container);
+      container.phone.useApp(reels, from: at(1), to: at(4));
+      now = at(8);
+      await container.closeInn();
+      await settled(container);
+      expect((await container.savedNight()).events, isEmpty);
+    });
+
+    test('counts in full if the phone cannot tell', () async {
+      final errors = collectErrors();
+      final phone = BrokenAppBlocker(now: () => now)..broken.add('timeInApps');
+      final container = await createFailingContainer(phone: phone);
+      await container.openInn();
+      await settled(container);
+      await container.read(nightBlockingProvider.notifier).emergencyUnlock();
+      now = at(8);
+      await container.closeInn();
+      expect(await settled(container), NightBlocking.off);
+      final night = await container.savedNight();
+      expect(night.events, [EmergencyUnlocked(bedtime)]);
+      expect(night.timeAsleep, const Duration(hours: 8));
+      expect(errors, isNotEmpty);
+    });
   });
 
   group('emergency unlock', () {

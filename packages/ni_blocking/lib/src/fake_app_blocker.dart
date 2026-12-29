@@ -34,6 +34,7 @@ class FakeAppBlocker implements AppBlocker {
 
   BlockingPlan? _plan;
   final List<BlockingEvent> _events = [];
+  final List<({String appId, DateTime from, DateTime to})> _uses = [];
   final _controller = StreamController<BlockingEvent>.broadcast(sync: true);
   int _nextId = 1;
 
@@ -44,6 +45,10 @@ class FakeAppBlocker implements AppBlocker {
     _record(BlockingEventKind.attempt, appId: appId);
     return true;
   }
+
+  /// The user has an app open that is not blocked at the time.
+  void useApp(String appId, {required DateTime from, required DateTime to}) =>
+      _uses.add((appId: appId, from: from, to: to));
 
   /// The phone could not watch for a while.
   void interrupt() {
@@ -148,6 +153,22 @@ class FakeAppBlocker implements AppBlocker {
   @override
   Future<void> deleteEvents(String nightId) async =>
       _events.removeWhere((event) => event.nightId == nightId);
+
+  @override
+  Future<List<AppUse>> timeInApps(
+    Set<String> appIds, {
+    required DateTime from,
+    required DateTime to,
+  }) async => [
+    for (final use in _uses)
+      if (appIds.contains(use.appId) &&
+          use.to.isAfter(from) &&
+          use.from.isBefore(to))
+        (
+          from: use.from.isBefore(from) ? from : use.from,
+          to: use.to.isAfter(to) ? to : use.to,
+        ),
+  ];
 
   @override
   Stream<BlockingEvent> newEvents() => _controller.stream;

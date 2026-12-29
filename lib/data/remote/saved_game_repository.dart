@@ -8,6 +8,7 @@ import 'package:night_inn/data/night/night_repository.dart';
 import 'package:night_inn/data/remote/saved_game.dart';
 import 'package:night_inn/data/schedule/schedule_repository.dart';
 import 'package:night_inn/data/streak/streak_repository.dart';
+import 'package:night_inn/domain/challenge/challenge.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/streak/streak.dart';
@@ -91,7 +92,15 @@ final class SavedGameRepository {
 
     // The ids of old entries say what was paid for, such as an area. Kept, they
     // would refuse to sell it again in an inn that does not have it.
+    // Except for the rewards of group challenges, which the user has had in
+    // whichever inn. Otherwise every backup would pay them again.
+    final rewards = await _wallet.loadKnownWith(Challenge.rewardIds);
     await _db.delete(_db.coinEntries).go();
+    for (final reward in rewards) {
+      await _wallet.pay(
+        CoinEntry(id: reward, amount: 0, reason: CoinReason.quest, at: at),
+      );
+    }
     await _wallet.pay(
       CoinEntry(
         id: 'restored-$id',

@@ -108,6 +108,83 @@ void main() {
       expect(open().canSettle(plan.wakeTime), isFalse);
     });
 
+    group('after an emergency unlock', () {
+      ({DateTime from, DateTime to}) use(int from, int to) =>
+          (from: after(from), to: after(to));
+      Night unlocked(List<({DateTime from, DateTime to})> uses) => open()
+          .withEvent(EmergencyUnlocked(after(10)))
+          .close(plan.wakeTime)
+          .withAppUse(uses);
+
+      test('time in the apps is no sleep, and nothing else', () {
+        final night = unlocked([use(20, 80), use(200, 230)]);
+        expect(night.timeInApps, const Duration(minutes: 90));
+        expect(night.timeAsleep, const Duration(hours: 6, minutes: 30));
+        expect(night.asleep, [
+          OpenStretch(after(0), after(20)),
+          OpenStretch(after(80), after(200)),
+          OpenStretch(after(230), plan.wakeTime),
+        ]);
+        expect(night.slips, 0);
+        expect(night.lateness, Duration.zero);
+        final score = NightScore.of(night);
+        expect(score.punctuality, 35);
+        expect(score.calm, 20);
+      });
+
+      test('scrolling all night is no good night', () {
+        final score = NightScore.of(unlocked([use(10, 470)]));
+        expect(score.sleep, 0);
+        expect(score.grade, NightGrade.rough);
+      });
+
+      test('the unlock alone and a short look cost nothing', () {
+        expect(NightScore.of(unlocked([])).total, 100);
+        expect(NightScore.of(unlocked([use(20, 40)])).total, 100);
+      });
+
+      test('going from app to app is one use, and a glance is none', () {
+        final night = unlocked([
+          (from: after(30), to: after(31)),
+          (from: after(31).add(const Duration(seconds: 30)), to: after(35)),
+          (from: after(100), to: after(100).add(const Duration(seconds: 59))),
+        ]);
+        expect(night.events.whereType<AppsUsed>(), [
+          AppsUsed(after(30), after(35)),
+        ]);
+      });
+
+      test('counts only what came after the unlock', () {
+        expect(unlocked([use(0, 30)]).timeInApps, const Duration(minutes: 20));
+        expect(unlocked([use(0, 10)]).timeInApps, Duration.zero);
+        final never = open().close(plan.wakeTime);
+        expect(never.withAppUse([use(20, 80)]), never);
+      });
+
+      test('measuring again takes the place of the first time', () {
+        final night = unlocked([use(20, 80)]);
+        expect(night.withAppUse([use(20, 80)]), night);
+        expect(
+          night.withAppUse([use(20, 50)]).timeInApps,
+          const Duration(minutes: 30),
+        );
+      });
+
+      test('time that was no sleep anyway is not taken away twice', () {
+        final night = open()
+            .withEvent(EmergencyUnlocked(after(10)))
+            .close(after(60))
+            .reopen(after(120))
+            .close(plan.wakeTime)
+            .withAppUse([use(50, 130), use(900, 1000)]);
+        expect(night.timeAsleep, const Duration(minutes: 50 + 350));
+      });
+
+      test('refuses a use that ends before it begins', () {
+        expect(() => AppsUsed(after(5), after(5)), throwsArgumentError);
+      });
+    });
+
     group('slips', () {
       test('counts a burst of openings once', () {
         var night = open();
@@ -214,7 +291,7 @@ void main() {
     test('each slip takes calm away, down to zero', () {
       expect(
         [for (var i = 0; i < 5; i++) score(slips: i).calm],
-        [20, 13, 6, 0, 0],
+        [20, 12, 4, 0, 0],
       );
     });
 
@@ -238,6 +315,8 @@ void main() {
     });
 
     test('scrolling all night is never a good night', () {
+      expect(score(slips: 1).grade, NightGrade.wonderful);
+      expect(score(slips: 2).grade, NightGrade.good);
       expect(score(slips: 3).grade, NightGrade.good);
       expect(score(slips: 4).grade, NightGrade.rough);
       expect(score(slips: 7).grade, NightGrade.rough);

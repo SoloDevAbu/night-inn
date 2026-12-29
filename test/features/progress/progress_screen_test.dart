@@ -30,7 +30,7 @@ final List<Night> manyNights = [
         51 => slept(day, 180, late: 150, slips: 8),
         52 => slept(day, 445, late: 20),
         53 => slept(day, 525),
-        _ when day % 7 > 1 + day ~/ 10 => slept(day, 330, late: 80, slips: 2),
+        _ when day % 7 > 1 + day ~/ 10 => slept(day, 330, late: 80, slips: 1),
         _ => slept(day, 430 + day % 5 * 12),
       },
 ];

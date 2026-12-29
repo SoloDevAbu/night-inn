@@ -105,7 +105,7 @@ void main() {
         ).single;
         if (guest == two.last) fresh++;
       }
-      expect(fresh, closeTo(3000, 150));
+      expect(fresh, closeTo(4000 * 2 / 3, 150));
     });
 
     test('about every third arrival belongs to the event that is on', () {
@@ -162,6 +162,26 @@ void main() {
           unorderedEquals(guests),
         );
       }
+    });
+
+    test('an event whose guests are all met makes way for the others', () {
+      final seasonal = [
+        for (final guest in catalog)
+          if (guest.eventId != null) guest,
+      ];
+      int came(GuestBook book) => [
+        for (var i = 0; i < 1000; i++)
+          ...arrivals(
+            book: book,
+            events: {'harvest'},
+          ).where((guest) => guest.eventId != null),
+      ].length;
+      final met = seasonal.fold(
+        GuestBook(),
+        (book, guest) => book.welcome(guest.id, LocalDate(2026, 6, 1)),
+      );
+      expect(came(GuestBook()), greaterThan(600));
+      expect(came(met), lessThan(200));
     });
 
     test('copes with too few guests', () {
@@ -224,7 +244,7 @@ void main() {
           arrivals: [],
           inn: newInn().levelUp(AreaId.lobby),
         ),
-        5,
+        15,
       );
     });
 

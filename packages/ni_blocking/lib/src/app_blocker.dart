@@ -99,6 +99,9 @@ class BlockingEvent {
   int get hashCode => Object.hash(id, nightId, at, kind, appId);
 }
 
+/// A time during which the user had an app open. Does not say which one.
+typedef AppUse = ({DateTime from, DateTime to});
+
 /// Keeps chosen apps closed until morning.
 ///
 /// The phone does the blocking, not Flutter, so it goes on when the app is
@@ -145,6 +148,17 @@ abstract interface class AppBlocker {
   Future<List<BlockingEvent>> events(String nightId);
 
   Future<void> deleteEvents(String nightId);
+
+  /// When any of [appIds] was in front of the user between [from] and [to],
+  /// oldest first. Apart from them, it tells nothing about the phone.
+  ///
+  /// The phone forgets this after a few days. Empty if it does not know, or if
+  /// the permission is missing.
+  Future<List<AppUse>> timeInApps(
+    Set<String> appIds, {
+    required DateTime from,
+    required DateTime to,
+  });
 
   /// Events from now on. Read [events] for the ones that were missed.
   Stream<BlockingEvent> newEvents();

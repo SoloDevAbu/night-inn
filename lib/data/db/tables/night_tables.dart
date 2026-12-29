@@ -40,7 +40,14 @@ class OpenStretches extends Table {
 }
 
 /// Stored by name, so do not rename.
-enum NightEventKind { blockedAppOpened, emergencyUnlocked }
+enum NightEventKind {
+  blockedAppOpened,
+  emergencyUnlocked,
+
+  /// An `AppsUsed` takes two rows: this one, and [appsClosed] right after it.
+  appsOpened,
+  appsClosed,
+}
 
 /// Never add the name of an app here. See `NightEvent`.
 @DataClassName('NightEventRow')

@@ -71,6 +71,27 @@ void main() {
       expect(await nights.loadUnsettled(), isEmpty);
     });
 
+    test('the last arrivals are those of the last night with any', () async {
+      Future<List<String>> last() => nights.watchLastArrivals().first;
+      expect(await last(), isEmpty);
+      final bad = finishedNight(plan: plannedNight(2), slips: 20);
+      for (final night in [
+        finishedNight(),
+        finishedNight(plan: plannedNight(1)),
+      ]) {
+        await nights.open(night);
+        final outcome = await settle(night) as NightSettled;
+        expect(await last(), [
+          for (final guest in outcome.morning.arrivals) guest.id,
+        ]);
+      }
+      final before = await last();
+      expect(before, hasLength(2));
+      await nights.open(bad);
+      await settle(bad);
+      expect(await last(), before);
+    });
+
     test('pays once when it is called many times at once', () async {
       final night = finishedNight();
       await nights.open(night);

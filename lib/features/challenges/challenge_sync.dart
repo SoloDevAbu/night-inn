@@ -138,12 +138,16 @@ final class ChallengeSync {
     for (final NightRecord(:night, :result) in records)
       if (result != null &&
           Challenge.weekOf(night.plan.date) == challenge.week &&
-          challenge.kind.counts(result.score, result.grade))
+          challenge.kind.counts(
+            result.score,
+            result.grade,
+            inApps: night.timeInApps,
+          ))
         // A date can come twice after a flight west.
         night.plan.date,
   }.length;
 
-  static String _rewardsOf(LocalDate week) => 'challenge-$week-';
+  static String _rewardsOf(LocalDate week) => '${Challenge.rewardIds}$week-';
 
   static String _rewardId(String groupId, LocalDate week) =>
       '${_rewardsOf(week)}$groupId';

@@ -3,20 +3,12 @@ import 'package:night_inn/domain/night/night.dart';
 
 /// [night] as Health Connect keeps it, or null if there was no sleep in it.
 ///
-/// Counts the same sleep as [Night.timeAsleep]. The times when the inn was
-/// closed in between become breaks.
+/// Counts the same sleep as [Night.timeAsleep]. The times in between, such as
+/// when the inn was closed, become breaks.
 HealthSleepSession? sessionOf(Night night) {
-  if (night.isOpen) return null;
-  final earliest = night.plan.bedtime.subtract(Night.earlyBed);
-  final latest = night.plan.wakeTime.add(Night.lateWake);
   final asleep = [
-    for (final stretch in night.stretches)
-      if ((
-            start: stretch.from.isBefore(earliest) ? earliest : stretch.from,
-            end: stretch.to!.isAfter(latest) ? latest : stretch.to!,
-          )
-          case final sleep when _isLongEnough(sleep.start, sleep.end))
-        sleep,
+    for (final OpenStretch(:from, :to) in night.asleep)
+      if (_isLongEnough(from, to!)) (start: from, end: to),
   ];
   if (asleep.isEmpty) return null;
   return HealthSleepSession(

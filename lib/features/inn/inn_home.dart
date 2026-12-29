@@ -79,6 +79,7 @@ class _InnHomeState extends ConsumerState<InnHome> {
       inn: inn,
       today: ref.watch(todayProvider),
       hasArt: art.knows,
+      arrivals: ref.watch(lastArrivalsProvider).value ?? const [],
     );
     // Without it the inn just looks as it always does.
     final festival = ref.watch(currentFestivalProvider).value;

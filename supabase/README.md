@@ -184,6 +184,12 @@ nights to `challenge_progress`, and pays the reward itself. Once the nights reac
 the target, `challenges.is_won` stays true. Otherwise somebody who leaves would
 take the win of the others along.
 
+Each phone decides by itself which of its nights count, and sends only how many.
+So the server cannot tell whether the number is true. The phone also keeps the limit of three
+rewards a week. A new phone does not know which rewards the old one has
+collected, so there the rewards of this week and the last one can be collected
+again.
+
 ## The shared inn
 
 A user can run one inn together with one friend. `open_shared_inn()` opens it,

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:night_inn/domain/balance/challenge_balance.dart';
 import 'package:night_inn/domain/challenge/challenge.dart';
 import 'package:night_inn/features/challenges/challenges_server.dart';
 import 'package:night_inn/features/friends/friends.dart';
@@ -53,7 +54,8 @@ abstract final class ChallengesStrings {
     ChallengeKind.onTimeNights =>
       'Open the inn on time, $target nights together',
     ChallengeKind.calmNights =>
-      '$target calm nights together, without opening a blocked app',
+      '$target calm nights together: no blocked app opened, and less than '
+          '${ChallengeBalance.restlessTime.inMinutes} minutes in unlocked ones',
   };
   static String progress(Challenge challenge) {
     final Challenge(:total, :target, :isWon) = challenge;

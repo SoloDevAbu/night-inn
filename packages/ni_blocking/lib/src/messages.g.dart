@@ -650,6 +650,49 @@ class EventMessage {
   }
 }
 
+/// A time during which one of some apps was in front.
+class UseMessage {
+  UseMessage({required this.fromMs, required this.toMs});
+
+  int fromMs;
+
+  int toMs;
+
+  List<Object?> _toList() {
+    return <Object?>[fromMs, toMs];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static UseMessage decode(Object result) {
+    result as List<Object?>;
+    return UseMessage(fromMs: result[0]! as int, toMs: result[1]! as int);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! UseMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fromMs, other.fromMs) && _deepEquals(toMs, other.toMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'UseMessage(fromMs: $fromMs, toMs: $toMs)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -681,6 +724,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is EventMessage) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
+    } else if (value is UseMessage) {
+      buffer.putUint8(137);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -708,6 +754,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PlanMessage.decode(readValue(buffer)!);
       case 136:
         return EventMessage.decode(readValue(buffer)!);
+      case 137:
+        return UseMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -954,6 +1002,30 @@ class BlockingHostApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  Future<List<UseMessage>> timeInApps(
+    List<String> appIds,
+    int fromMs,
+    int toMs,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.ni_blocking.BlockingHostApi.timeInApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[appIds, fromMs, toMs],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<UseMessage>();
   }
 
   Stream<EventMessage> newEvents() {

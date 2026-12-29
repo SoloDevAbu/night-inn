@@ -64,6 +64,16 @@ void main() {
       }
     });
 
+    test('time in unlocked apps is a break', () {
+      final unlocked = Night.open(id: 'night-1', plan: plan, at: at(0))
+          .withEvent(EmergencyUnlocked(at(1)))
+          .close(at(8))
+          .withAppUse([(from: at(2), to: at(3))]);
+      final session = sessionOf(unlocked)!;
+      expect(session.awake, [(start: at(2), end: at(3))]);
+      expect(session.asleep, unlocked.timeAsleep);
+    });
+
     test('a night without sleep or that is not over has no session', () {
       expect(sessionOf(night([OpenStretch(at(0))])), isNull);
       expect(sessionOf(night([OpenStretch(at(0), at(0))])), isNull);

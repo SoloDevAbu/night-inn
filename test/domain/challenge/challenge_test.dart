@@ -9,11 +9,13 @@ void main() {
       int punctuality = 0,
       int slips = 5,
       NightGrade grade = NightGrade.rough,
+      Duration inApps = Duration.zero,
     }) => {
       for (final kind in ChallengeKind.values)
         if (kind.counts(
           NightScore(punctuality: punctuality, sleep: 0, calm: 0, slips: slips),
           grade,
+          inApps: inApps,
         ))
           kind,
     };
@@ -24,6 +26,20 @@ void main() {
     expect(counted(punctuality: 35), {ChallengeKind.onTimeNights});
     expect(counted(slips: 0), {ChallengeKind.calmNights});
     expect(counted(slips: 1), isEmpty);
+    // Something urgent after an emergency unlock is fine, scrolling is not.
+    expect(counted(slips: 0, inApps: const Duration(minutes: 29)), {
+      ChallengeKind.calmNights,
+    });
+    expect(counted(slips: 0, inApps: const Duration(minutes: 30)), isEmpty);
+    // The others look at the score, which has less sleep in it already.
+    expect(
+      counted(
+        punctuality: 35,
+        grade: NightGrade.good,
+        inApps: const Duration(hours: 1),
+      ),
+      {ChallengeKind.goodNights, ChallengeKind.onTimeNights},
+    );
   });
 
   test('knows the names of the server', () {
