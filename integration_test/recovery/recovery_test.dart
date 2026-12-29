@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:night_inn/app/night_inn_app.dart';
@@ -7,6 +8,7 @@ import 'package:night_inn/app/recovery/settings_file.dart';
 import 'package:night_inn/data/app_folders.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/inn/inn_repository.dart';
+import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/settings_store.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/main.dart' as app;
@@ -30,26 +32,14 @@ void main() {
     await tester.tap(finder);
   }
 
-  Future<T> withInns<T>(
-    AppFolders folders,
-    Future<T> Function(InnRepository inns) work,
-  ) async {
-    final db = AppDatabase.open(folders.database);
-    try {
-      return await work(InnRepository(db));
-    } finally {
-      await db.close();
-    }
-  }
-
   testWidgets('broken settings and a broken inn can be repaired', (
     tester,
   ) async {
     final folders = await AppFolders.find();
-    await withInns(
-      folders,
-      (inns) => inns.create(Inn.fresh(id: 'inn', name: 'Bat Towers', seed: 7)),
-    );
+    final db = AppDatabase.open(folders.database);
+    await InnRepository(db)
+        .create(Inn.fresh(id: 'inn', name: 'Bat Towers', seed: 7));
+    await db.close();
     await GameFiles(folders).copy();
     folders.database.writeAsStringSync('not a database ' * 1000);
     // Before anything reads the settings, because Android keeps them in memory.
@@ -66,10 +56,12 @@ void main() {
     await tap(tester, find.text(RecoveryStrings.bringBackConfirm));
     await waitFor(tester, find.byType(NightInnApp));
 
-    final name = await withInns(folders, (inns) async {
-      return (await inns.load())!.name;
-    });
-    expect(name, 'Bat Towers');
+    // Asks the app itself, to see the database that it really uses.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NightInnApp)),
+    );
+    final inn = await container.read(innRepositoryProvider).load();
+    expect(inn!.name, 'Bat Towers');
     // The new settings are where this file says they are, and can be saved.
     await (await SettingsStore.open()).write('test', true);
     expect((await SettingsStore.open()).read('test'), true);

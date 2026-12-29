@@ -47,6 +47,23 @@ void main() {
     expect(File('${copyOf(phone).path}.new').existsSync(), isFalse);
   });
 
+  test('the app waits when something else is using the database', () async {
+    final phone = TestPhone();
+    await phone.live();
+    await phone.withDatabase((db) async {
+      // Opens it, so that only the write meets the other one.
+      await InnRepository(db).load();
+      final other = sqlite3.open(phone.folders.database.path);
+      addTearDown(other.close);
+      other.execute('BEGIN IMMEDIATE');
+      final write = OutboxRepository(db)
+          .add(topic: 'inn', key: 'me', payload: {}, at: evening);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      other.execute('COMMIT');
+      await write;
+    });
+  });
+
   test('a damaged inn never replaces a good copy', () async {
     final phone = TestPhone();
     await phone.live();

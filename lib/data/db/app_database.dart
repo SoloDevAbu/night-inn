@@ -18,6 +18,7 @@ import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/quest/quest.dart';
 import 'package:night_inn/domain/recording/sound_clip.dart';
 import 'package:night_inn/domain/time/local_date.dart';
+import 'package:sqlite3/sqlite3.dart' show Database;
 
 part 'app_database.g.dart';
 
@@ -57,8 +58,22 @@ class AppDatabase extends _$AppDatabase {
 
   /// Opens the database in [file] on a background isolate, so that slow storage
   /// never blocks a frame. Creates it when it does not exist.
-  factory open(File file) =>
-      AppDatabase(NativeDatabase.createInBackground(file));
+  factory open(File file) => AppDatabase(
+    NativeDatabase.createInBackground(file, setup: waitForOthers),
+  );
+
+  /// Makes [db] wait up to two seconds while another connection is writing. The
+  /// copy for repairs is made through a second one, and SQLite would fail at
+  /// once if the two met.
+  ///
+  /// `PRAGMA busy_timeout` does not do: the SQLite that comes with the app cuts
+  /// its pauses short, and gives up after 33 milliseconds instead of 2000.
+  static void waitForOthers(Database db) {
+    db.busyHandler = (count) {
+      sleep(const Duration(milliseconds: 10));
+      return count < 200;
+    };
+  }
 
   @override
   int get schemaVersion => 1;

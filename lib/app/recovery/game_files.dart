@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:night_inn/data/app_folders.dart';
+import 'package:night_inn/data/db/app_database.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The database file is damaged, so nothing in it can be trusted.
@@ -70,6 +71,7 @@ final class GameFiles {
     final (from, to, next) = (_main.path, _copy.path, _next.path);
     return Isolate.run(() async {
       final main = sqlite3.open(from, mode: OpenMode.readWrite);
+      AppDatabase.waitForOthers(main);
       // In memory, so that no transcript is ever written to a second file.
       final copy = sqlite3.openInMemory();
       try {
