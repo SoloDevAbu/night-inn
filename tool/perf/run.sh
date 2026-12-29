@@ -59,8 +59,16 @@ wait_for() {
   done
 }
 
-launch() {
+# Leaves the app first, as people do. After three starts that end otherwise, the
+# app takes them for crashes and shows its recovery screen.
+close_app() {
+  adb shell input keyevent KEYCODE_HOME
+  sleep 1
   adb shell am force-stop "$app"
+}
+
+launch() {
+  close_app
   adb shell setprop debug.night_inn.perf "$1"
   clear_log || fail "the log could not be cleared"
   adb shell am start -W -n "$app/.MainActivity" > /dev/null
@@ -133,7 +141,7 @@ until_inn() {
 cold_starts() {
   local i
   for ((i = 0; i < starts; i++)); do
-    adb shell am force-stop "$app"
+    close_app
     clear_log
     adb shell am start -W -n "$app/.MainActivity" > /dev/null
     local deadline=$((SECONDS + 60)) line=

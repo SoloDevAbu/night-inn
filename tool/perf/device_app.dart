@@ -16,10 +16,9 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ni_media/ni_media.dart';
 import 'package:ni_speech/ni_speech.dart';
-import 'package:night_inn/app/night_inn_app.dart';
+import 'package:night_inn/app/recovery/app_starter.dart';
+import 'package:night_inn/app/recovery/started_app.dart';
 import 'package:night_inn/app/registry.dart';
-import 'package:night_inn/app/start.dart';
-import 'package:night_inn/data/app_folders.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
@@ -74,23 +73,20 @@ Future<void> _wait(int milliseconds) =>
 final DateTime _evening = DateTime(2026, 12, 29, 22);
 
 Future<ProviderContainer> _open({bool isEvening = false}) async {
-  final (folders, settings) = await (
-    AppFolders.find(),
-    SettingsStore.open(),
-  ).wait;
   final running = Stopwatch()..start();
-  final container = createAppContainer([
-    appFoldersProvider.overrideWithValue(folders),
-    settingsStoreProvider.overrideWithValue(settings),
-    if (isEvening)
-      clockProvider.overrideWithValue(
-        () => _evening.add(running.elapsed).toUtc(),
-      ),
-  ]);
-  runApp(
-    UncontrolledProviderScope(container: container, child: const NightInnApp()),
+  // As in startNightInn.
+  final starter = AppStarter(
+    overrides: [
+      if (isEvening)
+        clockProvider.overrideWithValue(
+          () => _evening.add(running.elapsed).toUtc(),
+        ),
+    ],
   );
-  return container;
+  final first = await starter.start();
+  if (first is! Running) throw StateError('The app did not start');
+  runApp(StartedApp(starter: starter, first: first));
+  return first.container;
 }
 
 Future<void> _until(bool Function() isTrue, String what) async {
