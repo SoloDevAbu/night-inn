@@ -7,7 +7,7 @@ import java.util.Random
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The detector runs about 60,000 times in a night, so its price is most of the battery budget. */
+/** The detector runs about 60,000 times in a night, so its price adds up. */
 class DetectorCostTest {
     @Test
     fun usesLittleProcessorTime() {

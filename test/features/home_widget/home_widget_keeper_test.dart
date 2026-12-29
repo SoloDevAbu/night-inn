@@ -225,6 +225,43 @@ void main() {
     await tester.pump(quiet);
   });
 
+  testWidgets('waits no longer once the app is hidden', (tester) async {
+    const long = Duration(minutes: 1);
+    final container = await start(tester, pace: (start: long, picture: long));
+    await settle(tester);
+    expect(painted, isEmpty);
+
+    // Ends the wait that is under way, and those between the pictures.
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await settle(tester);
+    expect(phone.updates, 1);
+
+    // Such as a night that ends while the app is hidden.
+    await container
+        .read(innRepositoryProvider)
+        .change((inn) => inn.rename('The Sleepy Bat'));
+    await settle(tester);
+    expect(phone.updates, 2);
+    expect(phone.content!.title, 'The Sleepy Bat');
+
+    // Back on the screen it waits again.
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await container
+        .read(innRepositoryProvider)
+        .change((inn) => inn.rename('The Loud Bat'));
+    await settle(tester);
+    expect(phone.updates, 2);
+    for (var i = 0; i <= DayPhase.values.length; i++) {
+      await tester.pump(long);
+      await settle(tester);
+    }
+    expect(phone.updates, 3);
+  });
+
   testWidgets('keeps the inn for a widget that comes later', (tester) async {
     final container = await start(tester, isPlaced: false);
     await settle(tester);

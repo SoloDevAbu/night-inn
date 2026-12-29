@@ -117,7 +117,19 @@ peak_memory() {
   echo "MEMORY {\"scene\": \"$1\", \"mostAnonAndSwapMb\": $most}"
 }
 
+# The time from Android's order to open the app until the inn was drawn. The app
+# prints when that was, by the same clock as the log.
+until_inn() {
+  local tapped drawn
+  tapped="$(adb logcat -d -v epoch -s ActivityTaskManager:I |
+    grep -F "START u0" | grep -F "$app/" | head -1 | awk '{ printf "%.0f", $1 * 1000 }')"
+  drawn="$(results | sed -n 's/.*"innDrawnAt":\([0-9]*\).*/\1/p')"
+  [[ -n "$tapped" && -n "$drawn" ]] || fail "the start could not be timed"
+  echo "START until the inn, measuring build: $((drawn - tapped)) ms"
+}
+
 # Starts the release app again and again, after the system has forgotten it.
+# "Fully drawn" is Flutter's first picture, which is the title. The inn is later.
 cold_starts() {
   local i
   for ((i = 0; i < starts; i++)); do
@@ -129,7 +141,7 @@ cold_starts() {
       ((SECONDS < deadline)) || fail "nothing was drawn"
       sleep 0.5
     done
-    echo "START $1: $line"
+    echo "START until the title, $1: $line"
     # Let it finish, or the next start is slower for no reason of its own.
     sleep 2
   done
@@ -148,10 +160,11 @@ for part in "${parts[@]}"; do
 
   case "$part" in
     start)
-      for ((i = 0; i < 5; i++)); do
+      for ((i = 0; i < starts; i++)); do
         launch start
         wait_for "done start"
         results
+        until_inn
       done
       # Has the same signature, so it takes over the inn.
       adb install -r "$release" > /dev/null
@@ -188,7 +201,11 @@ for part in "${parts[@]}"; do
       adb shell input keyevent KEYCODE_SLEEP
       sleep 5
       measure_cpu "night, screen off" "$night_seconds"
-      adb shell dumpsys activity services "$app" | grep -E 'ServiceRecord|isForeground' || true
+      services="$(adb shell dumpsys activity services "$app")"
+      for service in NightRecordingService BlockingService; do
+        grep -F "ServiceRecord" <<< "$services" | grep -F "$service" ||
+          fail "$service does not run, so the night was not measured"
+      done
       adb shell input keyevent KEYCODE_WAKEUP
       ;;
     *) fail "no part is called $part" ;;

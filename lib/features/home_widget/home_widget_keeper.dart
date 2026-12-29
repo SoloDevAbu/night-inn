@@ -26,7 +26,8 @@ final innPainterProvider =
 
 /// How long the keeper waits before it draws, and between two pictures. Without
 /// that, drawing would hold up the start of the app and whatever moves.
-/// [Duration.zero] waits for nothing.
+/// [Duration.zero] waits for nothing. Neither does a hidden app: nothing moves
+/// then, and Android may end it at any moment.
 typedef WidgetPace = ({Duration start, Duration picture});
 
 final widgetPaceProvider = Provider<WidgetPace>(
@@ -57,6 +58,11 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
   /// The pictures that the widget has. Most changes need none or few new ones.
   Map<_Look, InnWidgetPicture> _pictures = const {};
 
+  bool _isHidden = false;
+
+  /// Ends the wait that is under way.
+  VoidCallback? _endRest;
+
   @override
   WidgetUpdate? build() {
     void follow(ProviderListenable<Object?> provider) =>
@@ -72,8 +78,19 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
     follow(lastSettledNightProvider);
     follow(lastArrivalsProvider);
     // The clock or the time zone may be another one by now.
-    final lifecycle = AppLifecycleListener(onShow: refresh);
-    ref.onDispose(lifecycle.dispose);
+    final lifecycle = AppLifecycleListener(
+      onShow: () {
+        _isHidden = false;
+        unawaited(refresh());
+      },
+      onHide: () {
+        _isHidden = true;
+        _endRest?.call();
+      },
+    );
+    ref
+      ..onDispose(lifecycle.dispose)
+      ..onDispose(() => _endRest?.call());
     return null;
   }
 
@@ -99,7 +116,15 @@ class HomeWidgetKeeper extends Notifier<WidgetUpdate?> {
   });
 
   Future<void> _rest(Duration time) async {
-    if (time > Duration.zero) await Future<void>.delayed(time);
+    if (_isHidden || time <= Duration.zero) return;
+    final done = Completer<void>();
+    final timer = Timer(time, done.complete);
+    _endRest = () {
+      if (!done.isCompleted) done.complete();
+    };
+    await done.future;
+    timer.cancel();
+    _endRest = null;
   }
 
   Future<void> _send() async {

@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flame/game.dart' show GameWidget;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +27,7 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/night/night_score.dart';
 import 'package:night_inn/domain/time/sleep_schedule.dart';
 import 'package:night_inn/domain/time/wall_time.dart';
+import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/home_widget/home_widget.dart';
@@ -36,6 +38,7 @@ import 'package:night_inn/features/share/reveal.dart';
 import 'package:night_inn/features/share/reveal_maker.dart';
 import 'package:night_inn/features/share/reveal_providers.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
+import 'package:night_inn/game/inn/inn_game.dart';
 import 'package:night_inn/game/inn/inn_view.dart';
 
 /// The real app, which does by itself what tool/perf/run.sh asks for and prints
@@ -146,7 +149,20 @@ Future<void> _seed() async {
   await _wait(5000);
 }
 
-/// How long the app takes from its first line of Dart.
+/// Whether the inn itself is on the screen, and not only the place for it.
+bool _isInnDrawn() {
+  if (!_isShown(find.byType(InnView))) return false;
+  final widget =
+      find.byType(GameWidget<InnGame>).evaluate().firstOrNull?.widget
+          as GameWidget<InnGame>?;
+  final world = widget?.game?.world;
+  return world != null &&
+      world.isMounted &&
+      world.children.any((layer) => layer.isMounted);
+}
+
+/// How long the app takes from its first line of Dart. run.sh works out the
+/// time since the tap from `innDrawnAt`, which is a time of day.
 Future<void> _start(Stopwatch watch) async {
   final container = await _open();
   final shown = <String, int>{};
@@ -164,12 +180,16 @@ Future<void> _start(Stopwatch watch) async {
       if (now.value != null) shown[name] ??= watch.elapsedMilliseconds;
     });
   }
-  final done = Completer<void>();
+  // The number of the first frame with the inn in it.
+  final done = Completer<int>();
   void look(Duration _) {
     shown['firstFrameMs'] ??= watch.elapsedMilliseconds;
     if (_isShown(find.byType(InnView))) {
-      shown['innMs'] = watch.elapsedMilliseconds;
-      done.complete();
+      shown['innMs'] ??= watch.elapsedMilliseconds;
+    }
+    if (_isInnDrawn()) {
+      shown['innDrawnMs'] = watch.elapsedMilliseconds;
+      done.complete(PlatformDispatcher.instance.frameData.frameNumber);
       return;
     }
     // The title moves, so there will be other frames.
@@ -180,7 +200,7 @@ Future<void> _start(Stopwatch watch) async {
   SchedulerBinding.instance
     ..addPostFrameCallback(look)
     ..addTimingsCallback(timings.addAll);
-  await done.future.timeout(const Duration(seconds: 60));
+  final frame = await done.future.timeout(const Duration(seconds: 60));
   final before = watch.elapsedMilliseconds;
   while (container.read(homeWidgetKeeperProvider) == null &&
       watch.elapsedMilliseconds - before < 30000) {
@@ -188,9 +208,12 @@ Future<void> _start(Stopwatch watch) async {
   }
   shown['widgetSentMs'] = watch.elapsedMilliseconds;
   await _wait(2000);
+  final drawn = timings.firstWhere((it) => it.frameNumber == frame);
   _report({
     'scene': 'start',
     ...shown,
+    'innDrawnAt':
+        drawn.timestampInMicroseconds(FramePhase.rasterFinishWallTime) ~/ 1000,
     'slowestBuildMs': _ms(timings.map((it) => it.buildDuration)).last,
   });
 }
@@ -366,9 +389,11 @@ Future<void> _pauseFor(String name) async {
 Future<void> _night() async {
   final settings = await SettingsStore.open();
   await settings.write('recording.enabled', true);
-  await settings.write('blocking.apps', ['com.android.chrome']);
   final container = await _open();
   await _until(() => _isShown(find.byType(HomeScreen)), 'home');
+  // Without an app that is installed, nothing is blocked.
+  final apps = await container.read(appBlockerProvider).blockableApps();
+  await container.read(chosenAppsProvider.notifier).set([apps.first.id]);
   final now = DateTime.now();
   await container
       .read(scheduleRepositoryProvider)
@@ -382,9 +407,16 @@ Future<void> _night() async {
       );
   await container.read(nightKeeperProvider).open();
   container.read(routerProvider).go('/night');
+  await _until(
+    () =>
+        container.read(nightRecordingProvider) == RecordingStatus.recording &&
+        container.read(nightBlockingProvider) == NightBlocking.on,
+    'recording and blocking',
+  );
   await _wait(5000);
   _report({
     'scene': 'night',
     'recording': container.read(nightRecordingProvider).name,
+    'blocking': container.read(nightBlockingProvider).name,
   });
 }
