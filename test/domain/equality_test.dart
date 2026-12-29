@@ -73,12 +73,14 @@ void main() {
     int price = 1,
     Set<AreaId> areas = const {lobby},
     String? packId,
+    String? eventId,
   }) => Decoration(
     id: id,
     name: name,
     price: price,
     areas: areas,
     packId: packId,
+    eventId: eventId,
   );
 
   Night night({
@@ -128,6 +130,7 @@ void main() {
       decoration(price: 2),
       decoration(areas: {AreaId.tower}),
       decoration(packId: 'p'),
+      decoration(eventId: 'e'),
     ],
     'OwnedDecoration': () => [
       const OwnedDecoration(id: 'a', decorationId: 'a'),

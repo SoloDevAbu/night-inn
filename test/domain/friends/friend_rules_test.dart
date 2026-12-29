@@ -45,13 +45,21 @@ void main() {
     );
   });
 
-  test('a present fits into an open area and is not from a paid pack', () {
-    Decoration piece(Set<AreaId> areas, {String? packId}) =>
-        Decoration(id: 'd', name: 'D', price: 1, areas: areas, packId: packId);
+  test('a present fits into an open area and is from no pack or event', () {
+    Decoration piece(Set<AreaId> areas, {String? packId, String? eventId}) =>
+        Decoration(
+          id: 'd',
+          name: 'D',
+          price: 1,
+          areas: areas,
+          packId: packId,
+          eventId: eventId,
+        );
     bool can(Decoration piece) => FriendRules.canGive(piece, openAreas: start);
     expect(can(piece({AreaId.lobby, AreaId.tower})), isTrue);
     expect(can(piece({AreaId.tower})), isFalse);
     expect(can(piece({AreaId.lobby}, packId: 'pack')), isFalse);
+    expect(can(piece({AreaId.lobby}, eventId: 'harvest')), isFalse);
   });
 
   test('a visitor only sees a basement if they have found their own', () {
