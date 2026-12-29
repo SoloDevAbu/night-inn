@@ -44,6 +44,18 @@ abstract final class Device {
     'sleep 1; done; exit 1',
   );
 
+  /// Fails unless the button that says [text] goes away soon, in every app and
+  /// window. A screen that cannot be read does not count as gone.
+  static Future<void> expectGone(String text) {
+    const file = '/data/local/tmp/screen.xml';
+    return shell(
+      'for i in 1 2 3 4 5 6 7 8 9 10; do '
+      'rm -f $file; uiautomator dump $file > /dev/null; '
+      "[ -s $file ] && ! grep -qF 'text=\"$text\"' $file && exit 0; "
+      'sleep 1; done; exit 1',
+    );
+  }
+
   static Future<void> _ask(String verb, String what) async {
     final number = ++_requests;
     // The script reads the log.

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ni_alarm/ni_alarm.dart';
 import 'package:ni_health/ni_health.dart';
+import 'package:ni_night/ni_night.dart' show RecordingEnd, RecordingReport;
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/domain/time/local_date.dart';
@@ -45,8 +46,9 @@ void main() {
       () => container.read(nightRecordingProvider) == RecordingStatus.ready,
     );
 
-    // The alarm rings on the minute. This one leaves time to go elsewhere.
-    final soon = DateTime.now().add(const Duration(seconds: 90));
+    // The alarm rings on the minute, so in one to two minutes. That leaves time
+    // to go elsewhere, also on a slow phone.
+    final soon = DateTime.now().add(const Duration(minutes: 2));
     final wakeTime = DateTime(
       soon.year,
       soon.month,
@@ -89,10 +91,23 @@ void main() {
       () =>
           container.read(alarmStatusProvider).value?.phase ==
           AlarmPhase.ringing,
-      patience: const Duration(minutes: 2),
+      patience: const Duration(minutes: 3),
       draws: false,
     );
     expect(DateTime.now().isBefore(wakeTime), isFalse);
+    // Nobody opened the app since, so it listened on its own until the end.
+    final recorder = container.read(nightRecorderProvider);
+    RecordingReport? report;
+    for (var i = 0; i < 50 && report?.end == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      report = await recorder.report('night');
+    }
+    expect(report!.end, RecordingEnd.finished);
+    expect(
+      report.endedAt!.difference(wakeTime).abs(),
+      lessThan(const Duration(seconds: 5)),
+    );
+    expect(report.missed, lessThan(const Duration(seconds: 5)));
     await Device.open(Device.app);
     await journey.untilInFront();
     await journey.tap(find.text("I'm up"));
@@ -101,7 +116,7 @@ void main() {
     await journey.scrollTo(find.byType(MorningArrivals));
     await journey.scrollTo(find.textContaining('first visit'));
     expect(await nights.loadOpen(), isNull);
-    expect(await container.read(nightRecorderProvider).activeNight(), isNull);
+    expect(await recorder.activeNight(), isNull);
     expect(
       (await container.read(walletRepositoryProvider).load()).coins,
       isPositive,
@@ -121,7 +136,13 @@ void main() {
     }
     expect(saved, hasLength(1));
     expect(saved.single.fromNightInn, isTrue);
-    expect(saved.single.start.isBefore(saved.single.end), isTrue);
+    final night = (await nights.load('night'))!.night;
+    expect(saved.single.start, bedtime.toUtc());
+    expect(saved.single.end.isBefore(wakeTime), isFalse);
+    expect(
+      saved.single.end.difference(night.closedAt!).abs(),
+      lessThan(const Duration(seconds: 1)),
+    );
 
     await journey.scrollTo(find.text('Share this morning'));
     await journey.tap(find.text('Share this morning'));

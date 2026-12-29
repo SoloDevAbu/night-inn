@@ -76,6 +76,7 @@ void main() {
     'lib/data/remote/supabase_backend.dart',
     'lib/features/friends/supabase_friends_server.dart',
     'test/journeys/on_server.dart',
+    'test/support/app_harness.dart',
   ]) {
     test('$path has to fit the backend', () {
       write(path);

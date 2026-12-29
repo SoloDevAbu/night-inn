@@ -62,6 +62,7 @@ void main() {
 
     await Device.open(app.id);
     await Device.tap('Back to bed');
+    await Device.expectGone('Back to bed');
     await Device.open(Device.app);
     await journey.untilInFront();
     await journey.see(

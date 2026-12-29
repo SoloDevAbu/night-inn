@@ -44,6 +44,7 @@ while IFS= read -r -d '' file; do
     assets/models/whisper/*) app=true full=true speech=true ;;
     # test/journeys/on_server.dart plays these against the real backend.
     lib/data/remote/* | lib/data/sync/* | test/journeys/on_server.dart | \
+      test/support/app_harness.dart | \
       lib/features/account/* | lib/features/challenges/* | lib/features/friends/* | \
       lib/features/morning/* | lib/features/shared_inn/*) app=true supabase=true ;;
     lib/* | test/* | assets/*) app=true ;;
