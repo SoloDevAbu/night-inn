@@ -82,7 +82,8 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 - Respect the system's reduced-motion setting, and pause animation and timers
   when the app is hidden.
 - Touch targets are at least 48 dp. Body text has a contrast of at least 4.5:1.
-  Every image that carries meaning has a semantic label.
+  Every image that carries meaning has a semantic label. `ACCESSIBILITY.md` has
+  the other rules, and the tests check them on every screen.
 
 ## Privacy and security
 
@@ -110,7 +111,14 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 
 - Rules get unit tests, screens get widget tests, and native or whole-app flows
   get emulator tests in `integration_test/`. CI builds one app for all of them
-  and runs each file in a fresh install, with `tool/app_device_tests.sh`.
+  and runs each file in a fresh install, with `tool/app_device_tests.sh`, split
+  over two emulators.
+- Whole journeys of a player are in `integration_test/journeys/` on the emulator
+  and in `test/journeys/` without one. `Device` in `device.dart` does what only
+  adb can: allow a permission, open another app, or tap in one.
+- `test/journeys/on_server.dart` runs two apps against a real local Supabase.
+  Normal test runs leave it out; CI runs it when the server or the app's side of
+  it changes. Its first lines say how to run it.
 - What only Kotlin can test, such as a service that needs special permissions,
   goes in the plugin's `android/src/androidTest/`. CI runs that folder on the
   emulator. `ni_blocking` shows the setup in `build.gradle.kts` and how a test

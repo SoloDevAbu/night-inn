@@ -75,6 +75,9 @@ class SkyLayer extends Component with HasGameReference<InnGame> {
 
   /// The colors change in steps from above the roof down to the horizon. Rows
   /// that alternate soften each step, the pixel way.
+  ///
+  /// Each band ends where the next one starts, and all of them at the ground.
+  /// Painting the whole view again for each was most of the work of a frame.
   void _drawBands(Canvas canvas, Rect view, int top) {
     const steps = 8;
     const softRows = 3;
@@ -88,22 +91,25 @@ class SkyLayer extends Component with HasGameReference<InnGame> {
           : Color.lerp(middle, low, t - 1)!;
     }
 
-    void fill(double top, double bottom, Color color) {
-      if (bottom <= view.top || top >= view.bottom) return;
+    final bottom = math.min(view.bottom, InnLayout.groundY.toDouble());
+    void fill(double from, double to, Color color) {
+      final top = math.max(from, view.top);
+      final end = math.min(to, bottom);
+      if (top >= end) return;
       canvas.drawRect(
-        Rect.fromLTRB(view.left, top, view.right, bottom),
+        Rect.fromLTRB(view.left, top, view.right, end),
         _fill..color = color,
       );
     }
 
-    fill(view.top, view.bottom, high);
+    fill(view.top, start.toDouble(), high);
     for (var step = 1; step <= steps; step++) {
       final y = start + (step - 1) * height;
       final color = colorOf(step);
       for (var row = softRows; row > 0; row--) {
         fill(y - row * 3.0, y - row * 3.0 + softRows + 1 - row, color);
       }
-      fill(y.toDouble(), view.bottom, color);
+      fill(y.toDouble(), step == steps ? bottom : y + height.toDouble(), color);
     }
   }
 

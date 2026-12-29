@@ -25,31 +25,28 @@ class InnSprites {
 
   /// Whoever loads the sprites calls [dispose] when no scene uses them anymore.
   static Future<InnSprites> load({AssetBundle? bundle}) async {
-    final loaded = <PixelSpriteSheet>[];
-    Future<PixelSpriteSheet> sheet(String name) async {
-      final sheet = await PixelSpriteSheet.load(
-        'assets/sprites/$name.json',
-        bundle: bundle,
-      );
-      loaded.add(sheet);
-      return sheet;
-    }
-
-    try {
-      return InnSprites(
-        rooms: await sheet('rooms'),
-        exterior: await sheet('exterior'),
-        guests: await sheet('guests'),
-        staff: await sheet('staff'),
-        furniture: await sheet('furniture'),
-        festivals: await sheet('festivals'),
-      );
-    } on Object {
-      for (final sheet in loaded) {
-        sheet.dispose();
-      }
-      rethrow;
-    }
+    // All at once, because the user sees the title until they are there.
+    final sheets = [
+      for (final name in [
+        'rooms',
+        'exterior',
+        'guests',
+        'staff',
+        'furniture',
+        'festivals',
+      ])
+        PixelSpriteSheet.load('assets/sprites/$name.json', bundle: bundle),
+    ];
+    final [rooms, exterior, guests, staff, furniture, festivals] =
+        await Future.wait(sheets, cleanUp: (sheet) => sheet.dispose());
+    return InnSprites(
+      rooms: rooms,
+      exterior: exterior,
+      guests: guests,
+      staff: staff,
+      furniture: furniture,
+      festivals: festivals,
+    );
   }
 
   void dispose() {

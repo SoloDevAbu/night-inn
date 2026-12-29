@@ -23,11 +23,14 @@ import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/settings/setting_provider.dart';
 import 'package:night_inn/features/home/home.dart';
+import 'package:night_inn/features/home_widget/home_widget_keeper.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/game/effects/door_reveal.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'accessibility.dart';
 
 /// The state of the whole app, with an empty database in memory and a fake for
 /// every plugin. Reach a fake through its provider:
@@ -42,7 +45,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 /// Pass [routes] to show only the screens under test. Take images that way, or
 /// they change whenever another feature adds something to the app.
 ///
-/// Pass the [database] of an earlier container to restart the app.
+/// Pass the [database] of an earlier container to restart the app. Ids count up
+/// from `id-1`, unless [newId] makes others.
 Future<ProviderContainer> createTestContainer({
   DateTime Function()? now,
   Map<String, Object> preferences = const {},
@@ -50,6 +54,9 @@ Future<ProviderContainer> createTestContainer({
   List<RouteBase>? routes,
   List<ProviderListenable<Object?>>? startup,
   AppDatabase? database,
+  // Waiting would leave a timer behind.
+  WidgetPace widgetPace = (start: Duration.zero, picture: Duration.zero),
+  String Function()? newId,
 }) async {
   final clock = now ?? () => DateTime.utc(2026, 12, 28, 16);
   SharedPreferencesAsyncPlatform.instance =
@@ -82,7 +89,7 @@ Future<ProviderContainer> createTestContainer({
       settingsStoreProvider.overrideWithValue(settings),
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue(clock),
-      newIdProvider.overrideWithValue(() => 'id-${++ids}'),
+      newIdProvider.overrideWithValue(newId ?? () => 'id-${++ids}'),
       newSeedProvider.overrideWithValue(() => 7),
       ambientPlayerProvider.overrideWithValue(FakeAmbientPlayer(now: clock)),
       appBlockerProvider.overrideWithValue(FakeAppBlocker(now: clock)),
@@ -93,6 +100,7 @@ Future<ProviderContainer> createTestContainer({
       revealExporterProvider.overrideWithValue(FakeRevealExporter()),
       sleepHealthProvider.overrideWithValue(FakeSleepHealth()),
       speechToTextProvider.overrideWithValue(FakeSpeechToText()),
+      widgetPaceProvider.overrideWithValue(widgetPace),
       ...overrides,
     ],
     createRouter: routes == null
@@ -119,6 +127,7 @@ Future<void> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
+  watchAccessibility(tester);
   container.read(routerProvider).go(location);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const NightInnApp()),

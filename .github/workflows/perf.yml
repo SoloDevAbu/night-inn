@@ -1,0 +1,91 @@
+name: Performance
+
+# Measures the app on an emulator. Started by hand, because the numbers of a
+# shared computer vary too much to pass or fail a pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - mode: profile
+            target: tool/perf/device_app.dart
+          - mode: release
+            target: lib/main.dart
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          android: "true"
+      - run: flutter build apk --${{ matrix.mode }} --target-platform android-x64 --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-${{ matrix.mode }}
+          path: build/app/outputs/flutter-apk/app-${{ matrix.mode }}.apk
+          compression-level: 0
+          retention-days: 3
+
+  measure:
+    name: Measure (${{ matrix.part }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [start, frames, memory, night]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: perf-*
+          merge-multiple: true
+          path: apks
+      # Each build ran on a computer with a key of its own, and Android lets one
+      # app take over from the other only if the signatures match.
+      - name: Sign both with the same key
+        run: |
+          keytool -genkeypair -keystore perf.jks -storepass android -alias perf \
+            -keyalg RSA -dname CN=perf
+          for apk in apks/*.apk; do
+            "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" \
+              sign --ks perf.jks --ks-pass pass:android "$apk"
+          done
+      - uses: ./.github/actions/emulator
+        with:
+          script: tool/perf/run.sh apks/app-profile.apk apks/app-release.apk ${{ matrix.part }}
+
+  detector:
+    name: Measure (snoring detector)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          android: "true"
+      - run: flutter build apk --debug --config-only
+      - run: cd android && ./gradlew --console=plain :ni_night:assembleDebugAndroidTest
+      - uses: ./.github/actions/emulator
+        with:
+          script: |
+            cd android && ./gradlew --console=plain :ni_night:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.solodevabu.ni_night.DetectorCostTest
+            adb logcat -d -v raw -s PERF:I

@@ -34,9 +34,13 @@ class PriceButton extends StatelessWidget {
     required this.wallet,
     required this.onPressed,
     super.key,
+    this.place,
   });
 
   final String label;
+
+  /// Read out before the label, where several buttons say the same.
+  final String? place;
   final int price;
   final Wallet wallet;
   final VoidCallback? onPressed;
@@ -50,6 +54,10 @@ class PriceButton extends StatelessWidget {
       children: [
         PixelButton(
           label: label,
+          semanticLabel: switch (place) {
+            null => null,
+            final place => DesignStrings.partOf(place, label),
+          },
           icon: PixelGlyph.coin,
           onPressed: missing > 0 ? null : onPressed,
         ),

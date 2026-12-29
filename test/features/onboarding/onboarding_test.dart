@@ -30,6 +30,7 @@ import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/title/title_screen.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
+import '../../support/accessibility.dart';
 import '../../support/app_harness.dart';
 import '../permissions/support.dart';
 
@@ -92,6 +93,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
+    watchAccessibility(tester);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

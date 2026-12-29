@@ -83,6 +83,7 @@ class RingingScreen extends ConsumerWidget {
                                 textAlign: TextAlign.center,
                               ),
                               Semantics(
+                                container: true,
                                 liveRegion: true,
                                 child: PixelText(
                                   detail,

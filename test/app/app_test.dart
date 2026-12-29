@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/registry.dart';
+import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/title/title_screen.dart';
@@ -100,7 +101,14 @@ void main() {
           path: '/',
           builder: (_, _) => HomeScreen(
             scene: const SizedBox.expand(key: Key('scene')),
-            actions: List.filled(12, settingsHomeAction),
+            actions: [
+              for (var i = 1; i <= 12; i++)
+                HomeAction(
+                  label: 'Screen $i',
+                  icon: PixelGlyph.gear,
+                  location: '/',
+                ),
+            ],
           ),
         ),
       ],

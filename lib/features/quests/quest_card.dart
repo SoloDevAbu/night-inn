@@ -63,6 +63,7 @@ class QuestCard extends ConsumerWidget {
             null => QuestsStrings.sleepAsPlanned,
           }
         : QuestsStrings.goal(kind, target);
+    // Each text is a node of its own, so that they are read from top to bottom.
     return PixelPanel(
       title: title,
       child: Column(
@@ -100,13 +101,22 @@ class QuestCard extends ConsumerWidget {
             ),
           ],
           if (isForNight && !quest.isComplete)
-            const PixelText(
-              QuestsStrings.countsWhenGood,
-              color: NightPalette.textMuted,
+            Semantics(
+              container: true,
+              child: const PixelText(
+                QuestsStrings.countsWhenGood,
+                color: NightPalette.textMuted,
+              ),
             ),
           const SizedBox(height: PixelMetrics.gapSmall),
           if (quest.isClaimed)
-            const PixelText(QuestsStrings.isCollected, color: NightPalette.good)
+            Semantics(
+              container: true,
+              child: const PixelText(
+                QuestsStrings.isCollected,
+                color: NightPalette.good,
+              ),
+            )
           else if (quest.isComplete && isDaytime)
             PixelButton(
               label: QuestsStrings.collect(reward),
@@ -114,7 +124,10 @@ class QuestCard extends ConsumerWidget {
               onPressed: () => unawaited(_collect(context, ref)),
             )
           else ...[
-            PixelText(QuestsStrings.reward(reward)),
+            Semantics(
+              container: true,
+              child: PixelText(QuestsStrings.reward(reward)),
+            ),
             if (!quest.isComplete && isDaytime) ...[
               const SizedBox(height: PixelMetrics.gapSmall),
               PixelButton(

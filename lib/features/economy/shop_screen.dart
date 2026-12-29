@@ -91,6 +91,7 @@ class _Heading extends StatelessWidget {
       PixelMetrics.gapSmall,
     ),
     child: Semantics(
+      container: true,
       header: true,
       child: PixelText(text, style: PixelTextStyle.label),
     ),
@@ -163,7 +164,7 @@ class _Item extends ConsumerWidget {
       title: item.name,
       subtitle: count == 0 ? null : EconomyStrings.owned(count),
       leading: ItemPicture(art: data.art, id: item.id),
-      trailing: PixelText(
+      value: PixelText(
         EconomyStrings.coins(item.price),
         color: item.price > data.wallet.coins
             ? NightPalette.textMuted
