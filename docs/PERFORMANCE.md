@@ -120,10 +120,10 @@ computer with the command in the README of `tool/perf/`:
 | --- | --- |
 | 64-bit ARM (nearly all phones) | 78.7 MB |
 | 32-bit ARM | 76.3 MB |
-| x86-64 | 79.1 MB |
+| x86-64 | 79.2 MB |
 
 The largest parts are the speech model (56.7 MB), Flutter (5.4 MB), the snoring
-model (3.2 MB), the app's own Dart code (2.8 MB) and the rain and
+model (3.2 MB), the app's own Dart code (2.9 MB) and the rain and
 fireplace sounds (1.1 MB).
 
 Ways to make it smaller, none of them done:
