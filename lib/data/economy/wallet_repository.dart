@@ -47,6 +47,14 @@ final class WalletRepository {
     return PaymentResult.saved;
   });
 
+  /// Which of these [CoinEntry.id]s are in the coin history already.
+  Future<Set<String>> loadKnown(Iterable<String> ids) async {
+    final rows = await (_db.select(
+      _db.coinEntries,
+    )..where((row) => row.id.isIn(ids))).get();
+    return {for (final row in rows) row.id};
+  }
+
   /// The latest lines of the coin history, newest first.
   Future<List<CoinEntry>> loadHistory({int limit = 50}) async {
     final rows =

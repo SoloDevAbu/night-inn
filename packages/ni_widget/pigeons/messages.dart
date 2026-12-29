@@ -18,23 +18,44 @@ enum WidgetUpdate {
   unsupported,
 }
 
+/// What the widget shows for a while.
 class InnWidgetContent {
   const new({
     required this.title,
     required this.message,
-    required this.imageLabel,
-    this.imagePath,
+    required this.label,
+    this.picture,
   });
 
   final String title;
   final String message;
 
-  /// Describes the picture to a screen reader.
-  final String imageLabel;
+  /// What a screen reader says for the whole widget.
+  final String label;
 
-  /// A PNG in the app's private storage. The widget keeps a copy, so the file
-  /// may change or go once the update is done.
-  final String? imagePath;
+  /// The name of a picture that is sent along. Without one, the widget shows
+  /// the inn that comes with the app.
+  final String? picture;
+}
+
+/// Pixel art, with one pixel for each art pixel. The widget enlarges it without
+/// blur and cuts off what does not fit.
+class InnWidgetPicture {
+  const new({
+    required this.png,
+    required this.focusLeft,
+    required this.focusTop,
+    required this.focusWidth,
+    required this.focusHeight,
+  });
+
+  final Uint8List png;
+
+  // The part to show even on a small widget, in pixels of the picture.
+  final int focusLeft;
+  final int focusTop;
+  final int focusWidth;
+  final int focusHeight;
 }
 
 class EntryMessage {
@@ -47,7 +68,10 @@ class EntryMessage {
 @HostApi()
 abstract class WidgetHostApi {
   @async
-  WidgetUpdate update(List<EntryMessage> entries);
+  WidgetUpdate update(
+    List<EntryMessage> entries,
+    Map<String, InnWidgetPicture> pictures,
+  );
 
   @async
   bool canRequestPin();

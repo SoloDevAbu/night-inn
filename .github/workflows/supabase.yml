@@ -46,11 +46,15 @@ jobs:
           for config in supabase/functions/*/deno.json; do
             (cd "$(dirname "$config")" && deno task test)
           done
-      # The tests stand in for the AI on this address, so no real key is needed.
+      # The tests stand in for the AI and RevenueCat on these addresses, so no
+      # real keys are needed.
       - name: Start Supabase
         run: |
           printf '%s\n' ANTHROPIC_API_KEY=fake \
-            ANTHROPIC_BASE_URL=http://host.docker.internal:8787 > supabase/functions/.env
+            ANTHROPIC_BASE_URL=http://host.docker.internal:8787 \
+            REVENUECAT_SECRET_KEY=fake \
+            REVENUECAT_WEBHOOK_SECRET=whsec_test \
+            REVENUECAT_API_URL=http://host.docker.internal:8788 > supabase/functions/.env
           supabase start --exclude studio,imgproxy,logflare,vector,realtime,storage-api,supavisor,postgres-meta,mailpit > /dev/null
       - name: Test each function on the local stack
         run: |
