@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:night_inn/design/design.dart';
-import 'package:night_inn/features/health/health_privacy_screen.dart';
+import 'package:night_inn/features/health/health_strings.dart';
+import 'package:night_inn/features/privacy/privacy.dart';
 
 /// What PrivacyActivity.kt in ni_health passes to `main`.
 const healthPrivacyArgument = 'health-privacy';
@@ -13,6 +14,6 @@ void startHealthPrivacy() => runApp(
     title: 'Night Inn',
     color: NightPalette.skyTop,
     debugShowCheckedModeBanner: false,
-    builder: (_, _) => const HealthPrivacyScreen(),
+    builder: (_, _) => const PrivacyScreen(first: HealthStrings.policySection),
   ),
 );

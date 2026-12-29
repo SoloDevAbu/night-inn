@@ -2,12 +2,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/data/providers.dart';
+import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
 import 'package:night_inn/features/morning/morning.dart';
 import 'package:night_inn/features/onboarding/onboarding_strings.dart';
 import 'package:night_inn/features/permissions/permissions.dart';
+import 'package:night_inn/features/privacy/privacy.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
@@ -274,20 +276,26 @@ class RecordingPage extends ConsumerWidget {
   }
 }
 
-class PrivacyPage extends StatelessWidget {
+class PrivacyPage extends ConsumerWidget {
   const new({required this.onNext, super.key});
 
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context) => _Page(
+  Widget build(BuildContext context, WidgetRef ref) => _Page(
     says: OnboardingStrings.privacy,
     actions: [PixelButton(label: OnboardingStrings.next, onPressed: onNext)],
     children: [
       _Rows([
         shareUsageItem.builder(context),
         shareCrashesItem.builder(context),
+        privacyItem.builder(context),
       ]),
+      if (ref.watch(accountKeeperProvider) is! NoServer)
+        const PixelText(
+          OnboardingStrings.privacyInn,
+          color: NightPalette.textMuted,
+        ),
     ],
   );
 }

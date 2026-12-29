@@ -72,30 +72,6 @@ abstract final class HealthStrings {
   static const privacy = 'What happens to it';
   static const privacyDetail = 'How Night Inn uses your sleep data';
 
-  /// Each with a heading. Keep in line with docs/PRIVACY.md and with what the
-  /// app really does.
-  static const privacyParts = [
-    (
-      'What Night Inn writes',
-      'When you fell asleep, when you woke up, and breaks in between, such '
-          'as time in your chosen apps after an emergency unlock. Only after '
-          'you turn on "$saveNights". Never sounds, sleep talk or which '
-          'apps you opened.',
-    ),
-    (
-      'What Night Inn reads',
-      'Sleep from the last 7 days that other apps saved. Only while "'
-          '$showOthers" is on and you look at that screen.',
-    ),
-    (
-      'Where it goes',
-      'What Night Inn reads is shown to you and then forgotten. It is not '
-          'saved, sent anywhere, sold or used for ads.',
-    ),
-    (
-      'Your choice',
-      'You can turn both off at any time and delete the nights that Night Inn '
-          'saved. The inn works the same without them.',
-    ),
-  ];
+  /// The heading of the part about this in docs/PRIVACY.md.
+  static const policySection = 'Health Connect';
 }
