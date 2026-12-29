@@ -145,7 +145,7 @@ before each release.
 | --- | --- |
 | [New apps and updates must target Android 16 (API 36)](https://developer.android.com/google/play/requirements/target-sdk) since 31 August 2026 | Targets API 36, checked in each release |
 | [Native libraries must work with 16 KB memory pages](https://developer.android.com/guide/practices/page-sizes). Updates that don't are refused from 1 February 2027 | All 64-bit libraries do. Checked in each release, which also starts the app on such an emulator |
-| [Memory use must stay below set limits](https://support.google.com/googleplay/android-developer/answer/18852573) from 15 February 2027 | Not measured here. The Play Console shows it once people use the app |
+| [Memory use must stay below set limits](https://support.google.com/googleplay/android-developer/answer/18852573) from 15 February 2027 | Well below on the emulator, see [PERFORMANCE.md](PERFORMANCE.md#memory). The Play Console shows the real numbers once people use the app |
 | [Every foreground service must be declared](https://support.google.com/googleplay/android-developer/answer/13392821), with a video of how the user starts it | See below |
 
 These are for the Play Console, under **App content**. Each service runs only
