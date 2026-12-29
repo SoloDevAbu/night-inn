@@ -30,11 +30,14 @@ final FutureProvider<List<CoinEntry>> coinHistoryProvider =
       return ref.watch(walletRepositoryProvider).loadHistory();
     });
 
-/// Everything that the shop sells.
+/// Every decoration, also those in packs that the user does not have.
 final decorationCatalogProvider = FutureProvider<DecorationCatalog>(
-  (_) async => DecorationCatalog.parse(
-    await rootBundle.loadString('assets/content/items/decorations.json'),
-  ),
-  // The file is part of the app, so another try would fail as well.
+  (_) async => DecorationCatalog([
+    for (final folder in ['items', 'packs'])
+      ...DecorationCatalog.parse(
+        await rootBundle.loadString('assets/content/$folder/decorations.json'),
+      ).items,
+  ]),
+  // The files are part of the app, so another try would fail as well.
   retry: (_, _) => null,
 );

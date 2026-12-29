@@ -5,7 +5,6 @@ import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/entitlement/entitlements.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
-import 'package:night_inn/features/paywall/plus_store.dart';
 
 import '../../support/app_harness.dart';
 import 'support.dart';

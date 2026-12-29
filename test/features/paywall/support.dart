@@ -13,7 +13,6 @@ import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/paywall/fake_store.dart';
 import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/paywall/plus_providers.dart';
-import 'package:night_inn/features/paywall/plus_store.dart';
 import 'package:night_inn/features/settings/settings.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
