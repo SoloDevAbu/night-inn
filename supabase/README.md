@@ -54,6 +54,9 @@ REVENUECAT_WEBHOOK_SECRET=whsec_test
 REVENUECAT_API_URL=http://host.docker.internal:8788
 ```
 
+`test/journeys/on_server.dart` plays whole apps against the same local server,
+with the same file, and reads sign-in codes from Mailpit.
+
 On the hosted platform, `auth: "user"` only accepts sign-ins signed with an
 asymmetric key such as `ES256`. With the legacy `HS256` key every call gets status
 401, and the local stack does not show it.
