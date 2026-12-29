@@ -5,6 +5,9 @@ inputs:
   android:
     description: Set to "true" for jobs that run Gradle.
     default: "false"
+  save-gradle-cache:
+    description: Set to "true" for the one job that saves the Gradle cache on main.
+    default: "false"
 
 runs:
   using: composite
@@ -21,19 +24,41 @@ runs:
         distribution: temurin
         java-version: "21"
 
-    # Only main writes the Gradle cache. Pull requests read it, so dozens of
-    # parallel branches cannot push each other out of the 10 GB cache limit.
-    - if: inputs.android == 'true'
-      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+    # Only main writes the Gradle cache, and only one job there once it passed.
+    # Pull requests read it, so dozens of parallel branches cannot push each other
+    # out of the 10 GB cache limit. When a build file changed, the newest older
+    # cache is used, so only what is new has to be downloaded.
+    - id: gradle
+      if: inputs.android == 'true'
+      shell: bash
+      run: echo "key=gradle-$RUNNER_OS-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle-wrapper.properties', 'pubspec.lock') }}" >> "$GITHUB_OUTPUT"
+    - if: inputs.android == 'true' && !(inputs.save-gradle-cache == 'true' && github.ref == 'refs/heads/main')
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        cache-provider: basic
-        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ steps.gradle.outputs.key }}
+        restore-keys: gradle-${{ runner.os }}-
+    - if: inputs.android == 'true' && inputs.save-gradle-cache == 'true' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ steps.gradle.outputs.key }}
+        restore-keys: gradle-${{ runner.os }}-
 
+    # What the mirror lacks still comes from Maven Central, so give it time.
     - if: inputs.android == 'true'
       shell: bash
       run: |
         mkdir -p ~/.gradle/init.d
         cp .github/actions/setup/mirror.init.gradle ~/.gradle/init.d/
+        cat >> ~/.gradle/gradle.properties <<'END'
+        systemProp.org.gradle.internal.repository.max.tentatives=6
+        systemProp.org.gradle.internal.repository.initial.backoff=1000
+        END
 
     - shell: bash
       run: flutter pub get --enforce-lockfile
