@@ -97,6 +97,22 @@ void main() {
     expect(requests, hasLength(9));
   });
 
+  test('reports a story, and nothing else', () async {
+    answer = (200, 'true');
+    expect(await stories.report('Rude.'), isFalse);
+    expect(requests, isEmpty);
+
+    await client.auth.signInAnonymously();
+    expect(await stories.report('Rude.'), isTrue);
+    expect(requests.single.path, '/rest/v1/rpc/report_story');
+    expect(jsonDecode(requests.single.body), {'story': 'Rude.'});
+
+    for (final other in [(200, 'false'), (500, '{}')]) {
+      answer = other;
+      expect(await stories.report('Rude.'), isFalse, reason: '$other');
+    }
+  });
+
   test('does not wait for ever', () async {
     await client.auth.signInAnonymously();
     answer = (200, reply('Too late.'));
