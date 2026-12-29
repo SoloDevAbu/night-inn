@@ -65,8 +65,12 @@ abstract final class PermissionsStrings {
           'show over other apps.',
     InnPermission.exactAlarms =>
       'A setting of your phone opens. Turn on alarms and reminders.',
-    InnPermission.microphone ||
-    InnPermission.notifications => 'Your phone asks you next.',
+    InnPermission.microphone =>
+      'Your phone asks you next. If a settings page opens instead, allow the '
+          'microphone there under Permissions.',
+    InnPermission.notifications =>
+      'Your phone asks you next. If a settings page opens instead, turn on '
+          'notifications there.',
     InnPermission.fullScreen =>
       'A setting of your phone opens. Allow full screen notifications.',
     InnPermission.unrestrictedBattery =>

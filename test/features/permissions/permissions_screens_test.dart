@@ -244,6 +244,38 @@ void main() {
       expect(await container.openNight, isNotNull);
     });
 
+    testWidgets('says what to do on the settings page after a final no', (
+      tester,
+    ) async {
+      final container = await createPermissionsContainer(
+        apps: const [],
+        alarm: false,
+        recording: true,
+      );
+      container.recorder.permission = MicrophonePermission.deniedForever;
+      await show(tester, container);
+      await tapText(tester, 'Open the Inn');
+      final microphone = find.textContaining(
+        'If a settings page opens instead, allow the microphone there under '
+        'Permissions.',
+      );
+      expect(microphone, findsOneWidget);
+      await tapText(tester, 'Allow');
+      expect(container.recorder.settingsOpened, isTrue);
+      await leaveAndReturn(tester);
+      expect(microphone, findsOneWidget);
+      expect(find.textContaining('not allowed yet'), findsOneWidget);
+
+      await tapText(tester, 'Not now');
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'If a settings page opens instead, turn on notifications there.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('says so if the phone has no such setting', (tester) async {
       final container = await createPermissionsContainer(
         alarm: false,
