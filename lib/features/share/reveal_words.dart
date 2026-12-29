@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -28,7 +29,6 @@ class RevealWords {
     // The size at which a dot is one pixel, from the font file: units per em
     // divided by units per dot.
     const size = 1400 / 75;
-    const lineHeight = 14;
     Paragraph layOut(String text, double width, {int? lines}) {
       final builder =
           ParagraphBuilder(
@@ -75,46 +75,87 @@ class RevealWords {
               .map((line) => line.longestLine.ceil())
               .reduce((a, b) => a > b ? a : b)
               .clamp(1, maxWidth);
-    final height = (lines.length * lineHeight).clamp(1, 1000);
+    // Room for any script. What it needs of that is measured afterwards.
+    const above = 28;
+    const slot = above + 16;
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     for (final (index, line) in lines.indexed) {
       final left = isCentered ? (width - line.longestLine.ceil()) ~/ 2 : 0;
-      // The fonts sit on whole pixels when their baseline does.
-      final top = index * lineHeight + lineHeight - 3 - line.alphabeticBaseline;
+      // The font sits on whole pixels when its baseline does.
+      final top = index * slot + above - line.alphabeticBaseline;
       canvas.drawParagraph(line, Offset(left.toDouble(), top));
       line.dispose();
     }
     final picture = recorder.endRecording();
-    final soft = await picture.toImage(width, height);
+    final drawn = await picture.toImage(
+      width,
+      math.max(1, lines.length) * slot,
+    );
     picture.dispose();
+    final ByteData soft;
     try {
-      return RevealWords._(await _harden(soft, color), width, height);
+      soft = (await drawn.toByteData())!;
     } finally {
-      soft.dispose();
+      drawn.dispose();
     }
-  }
 
-  /// Makes every pixel either [color] or nothing.
-  static Future<Image> _harden(Image soft, Color color) async {
-    final pixels = (await soft.toByteData())!;
     final solid =
         (color.r * 255).round() << 24 |
         (color.g * 255).round() << 16 |
         (color.b * 255).round() << 8 |
         0xFF;
-    for (var i = 0; i < pixels.lengthInBytes; i += 4) {
-      pixels.setUint32(i, pixels.getUint8(i + 3) >= 128 ? solid : 0);
+    final rows = <Uint32List>[];
+    for (var index = 0; index < lines.length; index++) {
+      final inSlot = [
+        for (var y = index * slot; y < (index + 1) * slot; y++)
+          _harden(soft, y, width, solid),
+      ];
+      // Jersey 10 needs 11 rows above its baseline and 3 below. Letters that it
+      // does not have come from a font of the phone, which can need more.
+      final first = inSlot.indexWhere(_hasInk);
+      final last = inSlot.lastIndexWhere(_hasInk);
+      rows.addAll(
+        inSlot.sublist(
+          first < 0 ? above - 11 : math.min(first, above - 11),
+          math.max(last + 1, above + 3),
+        ),
+      );
+    }
+    if (rows.isEmpty) rows.add(Uint32List(width));
+    return RevealWords._(await _imageOf(rows), width, rows.length);
+  }
+
+  static bool _hasInk(Uint32List row) => row.any((pixel) => pixel != 0);
+
+  /// One row, with every pixel either [solid] or nothing. The limit is low so
+  /// that thin strokes of other fonts stay whole. The dots of Jersey 10 fill
+  /// their pixels anyway.
+  static Uint32List _harden(ByteData soft, int y, int width, int solid) {
+    final row = ByteData(width * 4);
+    for (var x = 0; x < width; x++) {
+      if (soft.getUint8((y * width + x) * 4 + 3) >= 96) {
+        row.setUint32(x * 4, solid);
+      }
+    }
+    return Uint32List.sublistView(row);
+  }
+
+  static Future<Image> _imageOf(List<Uint32List> rows) {
+    final width = rows.first.length;
+    final pixels = Uint32List(width * rows.length);
+    for (final (y, row) in rows.indexed) {
+      pixels.setAll(y * width, row);
     }
     final done = Completer<Image>();
     decodeImageFromPixels(
       Uint8List.sublistView(pixels),
-      soft.width,
-      soft.height,
+      width,
+      rows.length,
       PixelFormat.rgba8888,
       done.complete,
     );
-    return await done.future;
+    return done.future;
   }
 
   void draw(Canvas canvas, int x, int y) =>

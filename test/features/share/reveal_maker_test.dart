@@ -129,6 +129,38 @@ void main() {
     });
   });
 
+  testWidgets('hears a cancel while no video is open', (tester) async {
+    await tester.runAsync(() async {
+      Matcher cancelled() => isA<ExportFailed>().having(
+        (failed) => failed.problem,
+        'problem',
+        ExportProblem.cancelled,
+      );
+
+      // While the cards are drawn.
+      final phone = _SmallPhone(1080);
+      expect(
+        await RevealMaker(
+          phone,
+          _blankFrames,
+        ).video(revealOf(), art, isCancelled: () => true),
+        cancelled(),
+      );
+      expect(phone.widths, isEmpty);
+
+      // After the first size did not work.
+      final small = _SmallPhone(720);
+      expect(
+        await RevealMaker(
+          small,
+          _blankFrames,
+        ).video(revealOf(), art, isCancelled: () => small.widths.isNotEmpty),
+        cancelled(),
+      );
+      expect(small.widths, [1080]);
+    });
+  });
+
   testWidgets('makes a large image', (tester) async {
     await tester.runAsync(() async {
       final phone = _SmallPhone(0);

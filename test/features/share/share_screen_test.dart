@@ -272,6 +272,71 @@ void main() {
     expect(sharedEvents(), isEmpty);
   });
 
+  testWidgets('can be cancelled before the first frame', (tester) async {
+    await start();
+    await show(tester);
+    await tester.tap(find.text('Share'));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(find.text('Share'), findsOneWidget);
+    expect(phone.frameCount, 0);
+    expect(phone.shared, isEmpty);
+  });
+
+  void goTo(WidgetTester tester, List<AppLifecycleState> states) =>
+      states.forEach(tester.binding.handleAppLifecycleStateChanged);
+  const leave = [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ];
+  const comeBack = [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ];
+
+  testWidgets('waits for the user to come back to the app', (tester) async {
+    await start();
+    await show(tester);
+    await tester.tap(find.text('Share'));
+    await tester.pump();
+    goTo(tester, leave);
+    await settle(tester);
+    expect(phone.files, hasLength(1));
+    expect(phone.shared, isEmpty);
+    expect(sharedEvents(), isEmpty);
+
+    goTo(tester, comeBack);
+    await settle(tester);
+    expect(phone.shared, hasLength(1));
+    expect(sharedEvents(), hasLength(1));
+  });
+
+  testWidgets('a clip that is deleted during that wait is not shared', (
+    tester,
+  ) async {
+    await start();
+    final clip = await say(2, 'Not the blue penguins');
+    await show(tester);
+    await tester.tap(find.text('"Not the blue penguins"'));
+    await settle(tester);
+    await tester.tap(find.text('Share'));
+    await tester.pump();
+    goTo(tester, leave);
+    await settle(tester);
+    expect(phone.files, hasLength(1));
+
+    unawaited(clips().delete(clip));
+    await settle(tester);
+    goTo(tester, comeBack);
+    await settle(tester);
+    expect(phone.files, isEmpty);
+    expect(phone.shared, isEmpty);
+    expect(find.text('Share'), findsOneWidget);
+  });
+
   testWidgets('leaving the screen ends the video', (tester) async {
     await start();
     await show(tester);
@@ -354,6 +419,16 @@ void main() {
     await settle(tester);
     expect(tester.widget<PixelFrames>(moving()).count, 2);
     await tester.pump(const Duration(seconds: 1));
+
+    // It plays on while the next one is drawn.
+    await tester.tap(find.text('How long I slept'));
+    for (var i = 0; i < 90; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
+      );
+      await tester.pump(const Duration(milliseconds: 67));
+    }
+    expect(shown(tester).timeAsleep, isNull);
     expect(tester.takeException(), isNull);
   });
 

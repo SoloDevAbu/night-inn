@@ -31,17 +31,22 @@ class RevealMaker {
   static const _scales = [6, 4, 2];
 
   /// [clipPath] is the recording of what [reveal] says that the user said.
-  /// [onProgress] gets how much is done, from 0 to 1.
+  /// [onProgress] gets how much is done, from 0 to 1. [isCancelled] is asked
+  /// whenever no video is open that [RevealExporter.cancelVideo] could end.
   Future<ExportResult> video(
     Reveal reveal,
     RevealArt art, {
     String? clipPath,
     void Function(double done)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final stage = await RevealStage.film(reveal, art);
     try {
       late ExportResult result;
       for (final scale in _scales) {
+        if (isCancelled?.call() ?? false) {
+          return const ExportFailed(ExportProblem.cancelled);
+        }
         var drawn = 0;
         result = await _exporter.exportVideo(
           VideoFormat(

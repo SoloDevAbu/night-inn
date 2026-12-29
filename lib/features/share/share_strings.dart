@@ -55,7 +55,8 @@ abstract final class ShareStrings {
       'Preview: $inn in the morning. $grade. ${checkedIn(guests)}';
 
   // In the video and the image.
-  static const lastNight = 'Last night at';
+  /// Also for a night of weeks ago.
+  static const oneNight = 'One night at';
   static String grade(NightGrade grade) => switch (grade) {
     NightGrade.wonderful => 'A wonderful night',
     NightGrade.good => 'A good night',

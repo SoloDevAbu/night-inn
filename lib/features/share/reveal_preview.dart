@@ -77,7 +77,10 @@ class _RevealPreviewState extends State<RevealPreview> {
     if (!mounted || asked != _asked) return stage.dispose();
     final old = _stage;
     setState(() => _stage = stage);
-    old?.dispose();
+    // The timer can still move the old one until the new one is built.
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
   }
 
   @override

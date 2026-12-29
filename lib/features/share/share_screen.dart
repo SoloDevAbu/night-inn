@@ -75,14 +75,26 @@ class _OptionsState extends ConsumerState<_Options> {
   /// Set if a video that is being made is not wanted anymore.
   bool _isCancelled = false;
 
+  /// Ends the wait of a finished file for the user to come back.
+  Completer<void>? _return;
+  late final AppLifecycleListener _lifecycle;
+
   bool get _isBusy => _progress != null;
   bool get _isVideo => _format == RevealFormat.video;
 
   @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onShow: _endWait);
+  }
+
+  @override
   void dispose() {
+    _lifecycle.dispose();
     if (_isPlaying) unawaited(_recorder.stopClip());
     if (_isBusy) unawaited(_exporter.cancelVideo());
     _isCancelled = true;
+    _endWait();
     super.dispose();
   }
 
@@ -132,6 +144,25 @@ class _OptionsState extends ConsumerState<_Options> {
   void _cancel() {
     _isCancelled = true;
     unawaited(_exporter.cancelVideo());
+    _endWait();
+  }
+
+  void _endWait() {
+    _return?.complete();
+    _return = null;
+  }
+
+  /// Android opens nothing for an app that is not on the screen, and does not
+  /// say so.
+  Future<void> _untilOnScreen() async {
+    switch (WidgetsBinding.instance.lifecycleState) {
+      case null || AppLifecycleState.resumed || AppLifecycleState.inactive:
+        return;
+      case AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached:
+        await (_return = Completer<void>()).future;
+    }
   }
 
   Future<void> _share(SoundClip? clip) async {
@@ -160,8 +191,10 @@ class _OptionsState extends ConsumerState<_Options> {
           onProgress: (done) {
             if (mounted) setState(() => _progress = done);
           },
+          isCancelled: () => _isCancelled,
         ),
       };
+      if (result is ExportedFile && !_isCancelled) await _untilOnScreen();
       // The user left, or deleted the recording, just before it was done.
       if (_isCancelled) return await _exporter.deleteExports();
       switch (result) {

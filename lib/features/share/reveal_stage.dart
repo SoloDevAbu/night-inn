@@ -156,7 +156,7 @@ class RevealStage {
         phase: DayPhase.night,
         guestIds: others,
         card: await cards.add([
-          detail(ShareStrings.lastNight, color: NightPalette.textMuted),
+          detail(ShareStrings.oneNight, color: NightPalette.textMuted),
           headline(reveal.inn.name),
         ]),
       ),
