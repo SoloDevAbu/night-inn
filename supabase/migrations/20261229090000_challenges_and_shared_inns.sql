@@ -176,6 +176,14 @@ as $$
   select case kind when 'calm_nights' then 5 else 4 end::smallint;
 $$;
 
+-- Whether someone who joined then can still add nights to this week. If not, the
+-- target must not count on them either.
+create function private.joined_before(joined_at timestamptz, in_week date) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select (joined_at at time zone 'utc')::date <= in_week + 6;
+$$;
+
 -- Gives every group of the user that has company a challenge for the week that
 -- begins on this Monday. The app calls it when one is missing, so nothing has
 -- to run for groups that nobody looks at.
@@ -207,6 +215,8 @@ begin
       ] as new_kind
     from public.challenge_group_members
     where group_id in (select private.challenge_group_ids())
+      -- Last week is still open on a Monday, but not to those who came later.
+      and private.joined_before(joined_at, this_week)
     group by group_id
     having count(*) >= 2
   ) as company
@@ -223,25 +233,30 @@ language plpgsql security definer set search_path = ''
 as $$
 declare
   changed_group constant uuid := coalesce(new.group_id, old.group_id);
-  members bigint;
 begin
   -- Two members who leave at once have to count each other.
   perform from public.challenge_groups where id = changed_group for update;
-  select count(*) into members from public.challenge_group_members
-  where group_id = changed_group;
-  if members > 0 then
-    update public.challenges as challenge
-    set target = case
-      when exists (
-        select from public.challenge_progress as progress
-        where progress.group_id = challenge.group_id
-          and progress.week = challenge.week
-          and progress.nights > 0
-      ) then least(target, members * private.nights_per_member(kind))
-      else members * private.nights_per_member(kind)
-    end
-    where group_id = changed_group and private.is_challenge_open(week);
-  end if;
+  update public.challenges as challenge
+  set target = case
+    when exists (
+      select from public.challenge_progress as progress
+      where progress.group_id = challenge.group_id
+        and progress.week = challenge.week
+        and progress.nights > 0
+    ) then least(target, members * private.nights_per_member(kind))
+    else members * private.nights_per_member(kind)
+  end
+  from (
+    select week as of_week, (
+      select count(*) from public.challenge_group_members as member
+      where member.group_id = changed_group
+        and private.joined_before(member.joined_at, week)
+    ) as members
+    from public.challenges
+    where group_id = changed_group and private.is_challenge_open(week)
+  ) as part
+  -- Without anyone left there is nothing to win.
+  where challenge.group_id = changed_group and week = of_week and members > 0;
   return null;
 end;
 $$;
@@ -258,7 +273,7 @@ as $$
     select from public.challenge_group_members
     where group_id = in_group
       and user_id = (select auth.uid())
-      and (joined_at at time zone 'utc')::date <= in_week + 6
+      and private.joined_before(joined_at, in_week)
   );
 $$;
 
@@ -278,6 +293,26 @@ alter table public.shared_inns
   add column version integer not null default 0,
   add constraint shared_inns_coins_limit check (coins <= 1000000);
 grant select (version) on public.shared_inns to authenticated;
+
+-- A copy of a piece has the origin of the first one. So two inns that were one
+-- before can become one again without doubling what is in them.
+alter table public.shared_inn_decorations
+  add column origin uuid not null default gen_random_uuid();
+
+-- Leaving goes through `leave_partner()`, which lets nobody lose their inn.
+drop policy "Partners leave on their own" on public.shared_inn_members;
+revoke delete on public.shared_inn_members from authenticated;
+
+-- Coins that arrived, so that sending them again after a lost answer does no
+-- harm.
+create table private.shared_inn_payments (
+  id uuid primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  paid_on date not null
+);
+
+create index on private.shared_inn_payments (user_id);
+alter table private.shared_inn_payments enable row level security;
 
 -- A friend who was asked to become the partner. Only one at a time.
 create table public.shared_inn_invitations (
@@ -373,8 +408,37 @@ begin
 end;
 $$;
 
--- Accepts an invitation. An inn that the user has alone is given up for it, and
--- one with a partner has to be left first. Returns `joined`, `gone` or
+-- Brings everything from one inn into another, so that nobody loses what they
+-- have built when they move in with a partner. The better one of each room
+-- stays, and the decorations go into storage.
+create function private.move_into(old_inn uuid, new_inn uuid) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.shared_inns as target
+  set coins = least(target.coins + source.coins, 1000000),
+    -- Higher than what any app has seen of either.
+    version = greatest(target.version, source.version) + 1
+  from public.shared_inns as source
+  where target.id = new_inn and source.id = old_inn;
+  insert into public.shared_inn_areas as known (inn_id, area, level, damage)
+  select new_inn, area, level, damage from public.shared_inn_areas
+  where inn_id = old_inn
+  on conflict (inn_id, area) do update
+    set level = greatest(known.level, excluded.level),
+      damage = least(known.damage, excluded.damage);
+  update public.shared_inn_decorations as piece
+  set inn_id = new_inn, area = null, x = null, y = null
+  where inn_id = old_inn
+    and not exists (
+      select from public.shared_inn_decorations as known
+      where known.inn_id = new_inn and known.origin = piece.origin
+    );
+end;
+$$;
+
+-- Accepts an invitation. An inn that the user has alone moves in with all it
+-- holds, and one with a partner has to be left first. Returns `joined`, `gone` or
 -- `has_partner`.
 create function public.join_shared_inn(inviter uuid) returns text
 language plpgsql security definer set search_path = ''
@@ -408,6 +472,9 @@ begin
     values (new_inn, inviter, me);
     return 'has_partner';
   end if;
+  if my_inn is not null then
+    perform private.move_into(my_inn, new_inn);
+  end if;
   delete from public.shared_inn_members where user_id = me;
   insert into public.shared_inn_members (user_id, inn_id, seat)
   select me, new_inn, min(free) from generate_series(1, 2) as free
@@ -419,8 +486,9 @@ end;
 $$;
 
 -- Ends a partnership. Nobody should lose an inn over that, so this person moves
--- to a copy and the partner keeps the old one. Someone without a partner stays
--- where they are.
+-- to a copy and the partner keeps the old one. Only the coins are split, because
+-- they would double each time that the two leave and come back. Someone without a
+-- partner stays where they are.
 create function private.leave_partner(person uuid) returns void
 language plpgsql security definer set search_path = ''
 as $$
@@ -435,13 +503,16 @@ begin
   ) then
     return;
   end if;
-  insert into public.shared_inns (name, coins)
-  select name, coins from public.shared_inns where id = old_inn
+  insert into public.shared_inns (name, coins, version)
+  -- A change that this person has sent twice must not match the copy.
+  select name, coins / 2, version + 1 from public.shared_inns where id = old_inn
   returning id into new_inn;
+  update public.shared_inns set coins = coins - coins / 2 where id = old_inn;
   insert into public.shared_inn_areas (inn_id, area, level, damage)
   select new_inn, area, level, damage from public.shared_inn_areas where inn_id = old_inn;
-  insert into public.shared_inn_decorations (inn_id, decoration_id, area, x, y)
-  select new_inn, decoration_id, area, x, y
+  insert into public.shared_inn_decorations
+    (inn_id, decoration_id, area, x, y, origin)
+  select new_inn, decoration_id, area, x, y, origin
   from public.shared_inn_decorations where inn_id = old_inn;
   update public.shared_inn_members set inn_id = new_inn, seat = 1 where user_id = person;
 end;
@@ -500,11 +571,13 @@ create function public.save_shared_area(
 language plpgsql security definer set search_path = ''
 as $$
 declare
+  me constant uuid := private.signed_in_user();
   my_inn uuid;
   problem text;
   old public.shared_inn_areas;
 begin
-  perform private.signed_in_user();
+  -- Before looking for the inn, or the user could move out in between.
+  perform private.lock_people(me, me);
   problem := private.pay_from_shared_inn(seen_version, price);
   if problem is not null then
     return problem;
@@ -540,10 +613,12 @@ create function public.save_shared_decoration(
 language plpgsql security definer set search_path = ''
 as $$
 declare
+  me constant uuid := private.signed_in_user();
   my_inn uuid;
   problem text;
 begin
-  perform private.signed_in_user();
+  -- Before looking for the inn, or the user could move out in between.
+  perform private.lock_people(me, me);
   problem := private.pay_from_shared_inn(seen_version, price);
   if problem is not null then
     return problem;
@@ -556,6 +631,13 @@ begin
   elsif at_x not between 0 and 99 or at_y not between 0 and 99 then
     raise check_violation using message = 'Not a place';
   end if;
+  if (select count(*) from public.shared_inn_decorations where inn_id = my_inn) >= 500
+    and not exists (
+      select from public.shared_inn_decorations where id = piece and inn_id = my_inn
+    )
+  then
+    raise check_violation using message = 'Too many decorations';
+  end if;
   insert into public.shared_inn_decorations as known
     (id, inn_id, decoration_id, area, x, y)
   values (piece, my_inn, decoration, in_area, at_x, at_y)
@@ -564,28 +646,40 @@ begin
     where known.inn_id = my_inn and known.decoration_id = decoration;
   if not found then
     raise check_violation using message = 'Not your decoration';
-  elsif (
-    select count(*) from public.shared_inn_decorations where inn_id = my_inn
-  ) > 500 then
-    raise check_violation using message = 'Too many decorations';
   end if;
   return 'saved';
 end;
 $$;
 
 -- Puts coins of the user into the shared purse. The wallet is on the phone, so
--- the app takes them out there. Returns false without a shared inn.
-create function public.give_shared_coins(amount integer) returns boolean
+-- the app takes them out there. It makes up an id for each payment, and can send
+-- the same one until it gets an answer. Returns false without a shared inn.
+create function public.give_shared_coins(payment uuid, amount integer) returns boolean
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  me constant uuid := private.signed_in_user();
+  today constant date := (now() at time zone 'utc')::date;
+  my_inn uuid;
 begin
-  perform private.signed_in_user();
   if (amount between 1 and 10000) is not true then
     raise check_violation using message = 'Not an amount';
   end if;
-  update public.shared_inns set coins = least(coins + amount, 1000000)
-  where id = private.shared_inn_id();
-  return found;
+  perform private.lock_people(me, me);
+  if exists (
+    select from private.shared_inn_payments where id = payment and user_id = me
+  ) then
+    return true;
+  end if;
+  my_inn := private.shared_inn_id();
+  if my_inn is null then
+    return false;
+  end if;
+  insert into private.shared_inn_payments (id, user_id, paid_on)
+  values (payment, me, today);
+  delete from private.shared_inn_payments where user_id = me and paid_on < today - 60;
+  update public.shared_inns set coins = least(coins + amount, 1000000) where id = my_inn;
+  return true;
 end;
 $$;
 
@@ -615,6 +709,7 @@ begin
   ) is not true then
     raise check_violation using message = 'Not a night';
   end if;
+  perform private.lock_people(me, me);
   select inn_id, (joined_at at time zone 'utc')::date into my_inn, moved_in
   from public.shared_inn_members where user_id = me;
   perform from public.shared_inns where id = my_inn for update;
@@ -771,6 +866,6 @@ grant execute on function
   public.leave_partner(),
   public.save_shared_area(integer, integer, text, integer, integer),
   public.save_shared_decoration(integer, integer, uuid, text, text, integer, integer),
-  public.give_shared_coins(integer),
+  public.give_shared_coins(uuid, integer),
   public.add_shared_night(date, integer, integer, integer)
   to authenticated;

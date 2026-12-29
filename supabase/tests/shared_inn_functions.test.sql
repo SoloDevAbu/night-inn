@@ -70,6 +70,10 @@ select pg_temp.sign_in('ann');
 select public.invite_partner(pg_temp.id('ben'));
 select pg_temp.sign_in('ben');
 select public.open_shared_inn('Bens');
+select public.give_shared_coins(pg_temp.id('bens'), 700);
+select public.save_shared_area(0, 0, 'garden', 1, 0);
+select public.save_shared_area(1, 0, 'bedrooms', 2, 0);
+select public.save_shared_decoration(2, 0, pg_temp.id('clock'), 'clock', 'lobby', 1, 1);
 select is(public.join_shared_inn(pg_temp.id('ann')), 'joined', 'They can say yes');
 select is(public.join_shared_inn(pg_temp.id('ann')), 'joined', 'Saying it twice does no harm');
 select results_eq(
@@ -85,18 +89,40 @@ select results_eq(
   'select name::text from public.shared_inns', array['Ours'], 'The inn that Ben had alone is gone'
 );
 select is_empty('select * from public.shared_inn_invitations', 'And so is the invitation');
+select results_eq(
+  'select coins, version from public.shared_inns', $$ values (700, 4) $$,
+  'But his coins came along, and both apps have to look again'
+);
+select set_eq(
+  'select area::text, level::integer from public.shared_inn_areas',
+  $$ values ('lobby', 1), ('bedrooms', 2), ('garden', 1) $$, 'And the better rooms'
+);
+select results_eq(
+  'select id, area::text from public.shared_inn_decorations',
+  $$ values (pg_temp.id('clock'), null::text) $$, 'And his clock, in storage'
+);
+-- The rest starts from a plain inn.
+delete from public.shared_inn_decorations;
+delete from public.shared_inn_areas where area = 'garden';
+update public.shared_inn_areas set level = 1;
+update public.shared_inns set coins = 0, version = 0;
 
 -- Coins
 select pg_temp.sign_in('ann');
-select is(public.give_shared_coins(200), true, 'Partners can put coins in');
+select is(public.give_shared_coins(pg_temp.id('pay'), 200), true, 'Partners can put coins in');
+select is(public.give_shared_coins(pg_temp.id('pay'), 200), true, 'Sending them again is fine');
+select results_eq('select coins from public.shared_inns', array[200], 'And counts once');
 select throws_ok(
-  'select public.give_shared_coins(-5)', '23514', 'Not an amount', 'But not take them out'
+  'select public.give_shared_coins(null, 5)', '23502', null, 'A payment needs an id'
 );
 select throws_ok(
-  'select public.give_shared_coins(null)', '23514', 'Not an amount', 'Nothing is not an amount'
+  'select public.give_shared_coins(pg_temp.id(''a''), -5)', '23514', 'Not an amount', 'But not take them out'
+);
+select throws_ok(
+  'select public.give_shared_coins(pg_temp.id(''a''), null)', '23514', 'Not an amount', 'Nothing is not an amount'
 );
 select pg_temp.sign_in('cat');
-select is(public.give_shared_coins(5), false, 'Without a shared inn there is no purse');
+select is(public.give_shared_coins(pg_temp.id('cats'), 5), false, 'Without a shared inn there is no purse');
 
 -- Building
 select pg_temp.sign_in('ben');
@@ -229,8 +255,8 @@ create temporary table before as
 grant select on before to authenticated;
 select public.leave_partner();
 select results_eq(
-  'select name::text, coins, version from public.shared_inns', $$ values ('Ours', 15, 0) $$,
-  'Whoever leaves gets a copy'
+  'select name::text, coins, version from public.shared_inns', $$ values ('Ours', 7, 9) $$,
+  'Whoever leaves gets a copy, and half of the coins'
 );
 select set_eq(
   'select area::text, level, damage from public.shared_inn_areas', 'select * from before',
@@ -255,6 +281,24 @@ select results_eq(
 select results_eq(
   'select user_id from public.shared_inn_members', array[pg_temp.id('ann')], 'Also alone'
 );
+select results_eq(
+  'select coins from public.shared_inns', array[8], 'With the other half of the coins'
+);
+
+-- Coming back
+select public.invite_partner(pg_temp.id('ben'));
+select pg_temp.sign_in('ben');
+select is(public.join_shared_inn(pg_temp.id('ann')), 'joined', 'Ben moves in again');
+select results_eq(
+  'select coins, (select count(*) from public.shared_inn_decorations) from public.shared_inns',
+  $$ values (15, 1::bigint) $$, 'That doubles neither coins nor decorations'
+);
+select set_eq(
+  'select area::text, level, damage from public.shared_inn_areas', 'select * from before',
+  'And the rooms are as they were'
+);
+select public.leave_partner();
+select pg_temp.sign_in('ann');
 
 -- Someone who has a partner already
 select public.invite_partner(pg_temp.id('cat'));
@@ -329,7 +373,7 @@ select is(
     $$ select public.leave_partner() $$,
     $$ select public.save_shared_area(0, 0, 'lobby', 1, 0) $$,
     $$ select public.save_shared_decoration(0, 0, pg_temp.id('x'), 'lamp') $$,
-    $$ select public.give_shared_coins(1) $$,
+    $$ select public.give_shared_coins(pg_temp.id('late'), 1) $$,
     $$ select public.add_shared_night(pg_temp.today(), 1, 0, 0) $$
   ]) as call),
   array['42501 Not signed in'], 'And can do nothing'
@@ -352,6 +396,24 @@ select results_eq(
      join public.shared_inns on id = inn_id where name = 'Fays' $$,
   array[pg_temp.id('gus')], 'The other one keeps the inn, and there is no copy'
 );
+
+-- A full storage, which two inns that were joined can go beyond
+insert into public.shared_inn_decorations (id, inn_id, decoration_id, area, x, y)
+select md5('piece' || i)::uuid, id, 'lamp', case when i = 1 then 'lobby' end,
+  case when i = 1 then 1 end, case when i = 1 then 1 end
+from public.shared_inns, generate_series(1, 501) as i where name = 'Fays';
+select pg_temp.sign_in('gus');
+select throws_ok(
+  format('select public.save_shared_decoration(%s, 0, pg_temp.id(''new''), ''lamp'')',
+    (select version from public.shared_inns)),
+  '23514', 'Too many decorations', 'There is an end to what an inn can hold'
+);
+select is(
+  public.save_shared_decoration(
+    (select version from public.shared_inns), 0, md5('piece1')::uuid, 'lamp'
+  ), 'saved', 'But pieces that are there can still be moved'
+);
+select pg_temp.sign_out();
 
 select * from finish();
 rollback;

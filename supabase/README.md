@@ -114,9 +114,9 @@ The entitlement is `plus`, the subscriptions are `plus_monthly` and
 | `inns`, `saves` | The app. The phone's copy wins |
 | `gifts` | The app sends and opens them, see [Friends](#friends) |
 | `friend_blocks` | `block_person()` adds them, the app can only take them back |
-| `friendships`, `shared_inn_members`, `challenge_group_members` | Functions add people, the app can only leave |
+| `friendships`, `challenge_group_members` | Functions add people, the app can only leave |
 | `shared_inn_invitations` | `invite_partner()` adds them, the app can only take them back |
-| `shared_inns`, `shared_inn_areas`, `shared_inn_decorations`, `challenge_groups`, `challenges` | Functions only |
+| `shared_inns`, `shared_inn_members`, `shared_inn_areas`, `shared_inn_decorations`, `challenge_groups`, `challenges` | Functions only |
 | `challenge_progress` | The app, for the user's own nights while the week is open |
 | `entitlements`, `owned_packs` | `revenuecat_webhook` only |
 
@@ -171,7 +171,10 @@ member a code that lets others in for a week. A group has eight seats, and a use
 can be in three groups. `join_challenge_group()` returns `joined`, `already_in`,
 `unknown_code`, `blocked`, `full`, `too_many_groups` or `too_many_tries`. The
 members do not have to be friends. They see each other's names and how many
-nights of the week count, but not which.
+nights of the week count. Nobody is shown which nights, or a time. But someone who
+looks often can tell from the number going up that a night counted, and roughly
+when that phone sent it, which is usually in the morning. The same goes for the
+coins and the damage that a night brings to a shared inn.
 
 `start_challenges(monday)` gives each of the user's groups a challenge for that
 week, once there are two members. The kind changes every week. The target is a
@@ -182,8 +185,9 @@ nights to `challenge_progress`, and pays the reward itself.
 ## The shared inn
 
 A user can run one inn together with one friend. `open_shared_inn()` opens it,
-`invite_partner()` asks a friend and `join_shared_inn()` says yes. Whoever says
-yes gives up an inn that they had alone.
+`invite_partner()` asks a friend and `join_shared_inn()` says yes. If they had an
+inn alone, it moves in: the better one of each room stays, the coins are added up
+and the decorations go into storage.
 
 The server keeps the inn, so that two phones cannot undo each other's changes.
 The app reads `shared_inns.version` and sends it along with every change to the
@@ -193,8 +197,13 @@ the app loads the inn again. The rules and prices are in the app. The server onl
 makes sure that nothing is lost: levels never fall, and only bad nights break
 things. `add_shared_night()` brings in what a night of either partner did, once.
 
-`leave_partner()` ends the partnership. Nobody loses an inn over it: whoever
-leaves moves to a copy, and the other one keeps the old one.
+`leave_partner()` ends the partnership, and is the only way out. Nobody loses an
+inn over it: whoever leaves moves to a copy, and the other one keeps the old one.
+The coins are split in half, and copied decorations keep their `origin`. So
+leaving and coming back doubles nothing.
+
+`give_shared_coins()` takes an id that the app makes up. Send the same one again
+until an answer comes.
 
 ## What a block does to groups and shared inns
 

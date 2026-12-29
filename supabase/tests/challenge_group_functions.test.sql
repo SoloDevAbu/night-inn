@@ -187,7 +187,24 @@ select is(
   'Someone who joined on the last day has a part in it'
 );
 
+-- On a Monday the last week is still open, and nobody has sent anything.
+select pg_temp.sign_out();
+insert into public.challenge_group_members (group_id, user_id, seat, joined_at)
+select id, pg_temp.id('eve'), 3, pg_temp.monday() from public.challenge_groups;
+select results_eq(
+  'select target::integer from public.challenges where week = pg_temp.monday() - 7',
+  case when private.is_challenge_open(pg_temp.monday() - 7) then array[4] else array[8] end,
+  'A newcomer does not raise the target of the last week'
+);
+delete from public.challenges where week = pg_temp.monday() - 7;
+select private.joined_before(pg_temp.monday() - interval '1 second', pg_temp.monday() - 7) as before,
+  private.joined_before(pg_temp.monday()::timestamp at time zone 'utc', pg_temp.monday() - 7) as after
+\gset
+select ok(:'before'::boolean and not :'after'::boolean, 'The week ends with Sunday');
+delete from public.challenge_group_members where user_id = pg_temp.id('eve');
+
 -- Limits
+select pg_temp.sign_in('ann');
 select public.create_challenge_group('Second'), public.create_challenge_group('Third');
 select is(
   public.create_challenge_group('Fourth'), 'too_many_groups', 'Three groups are enough'
