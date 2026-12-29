@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,9 +15,9 @@ import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
 import 'package:night_inn/game/effects/game_cue.dart';
 
-/// Whether the inn must be silent and still: a night is open, something is
-/// recorded or the alarm rings. Also while that is not known yet.
-final _isAsleepProvider = Provider<bool>((ref) {
+/// Whether a night is open or the alarm rings. Also while that is not known
+/// yet.
+final _isNightProvider = Provider<bool>((ref) {
   final noNight = switch (ref.watch(openNightProvider)) {
     AsyncData(value: null) => true,
     _ => false,
@@ -27,11 +26,34 @@ final _isAsleepProvider = Provider<bool>((ref) {
     AsyncData(:final value) => value.phase != AlarmPhase.ringing,
     _ => false,
   };
-  final noRecording = switch (ref.watch(nightRecordingProvider)) {
-    RecordingStatus.recording || RecordingStatus.paused => false,
-    _ => true,
+  return !(noNight && noAlarm);
+});
+
+final _isRecordingProvider = Provider<bool>(
+  (ref) => switch (ref.watch(nightRecordingProvider)) {
+    RecordingStatus.recording || RecordingStatus.paused => true,
+    _ => false,
+  },
+);
+
+/// Whether the inn must be silent and still.
+final _isAsleepProvider = Provider<bool>((ref) {
+  final isNight = ref.watch(_isNightProvider);
+  return ref.watch(_isRecordingProvider) || isNight;
+});
+
+/// Whether the night is over but its recording, or the rain and the fire, are
+/// still being stopped. That takes the phone a moment, and the guests may be
+/// faster.
+final _isEndingProvider = Provider<bool>((ref) {
+  final isOn = ref.watch(soundEffectsProvider);
+  final isNight = ref.watch(_isNightProvider);
+  final isRecording = ref.watch(_isRecordingProvider);
+  final hasAmbient = switch (ref.watch(ambientStatusProvider)) {
+    AsyncData(:final value) => value.state != AmbientState.stopped,
+    _ => false,
   };
-  return !(noNight && noAlarm && noRecording);
+  return isOn && !isNight && (isRecording || hasAmbient);
 });
 
 /// Whether a sound may be heard now. Not over the rain and the fire either,
@@ -55,7 +77,8 @@ final feedbackProvider = Provider<GameFeedback>((ref) {
   final player = ref.watch(effectPlayerProvider);
   final nights = ref.watch(nightRepositoryProvider);
   int? coins;
-  List<String>? guests;
+  var isFirst = true;
+  DateTime? newest;
   final wallet = ref.watch(walletRepositoryProvider).watch().listen((wallet) {
     final before = coins;
     coins = wallet.coins;
@@ -63,14 +86,14 @@ final feedbackProvider = Provider<GameFeedback>((ref) {
       feedback.play(GameCue.coins);
     }
   });
-  final arrivals = nights.watchLastArrivals().listen((arrivals) {
-    final before = guests;
-    guests = arrivals;
-    if (before != null &&
-        arrivals.isNotEmpty &&
-        !listEquals(arrivals, before)) {
-      feedback.play(GameCue.bell);
-    }
+  // By the night and not by the guests, because the same ones may come again.
+  final arrivals = nights.watchLastArrivalMorning().listen((morning) {
+    final before = newest;
+    final isNew =
+        morning != null && (before == null || morning.isAfter(before));
+    if (isNew) newest = morning;
+    if (isNew && !isFirst) feedback.play(GameCue.bell);
+    isFirst = false;
   });
   ref
     ..onDispose(wallet.cancel)
@@ -95,7 +118,15 @@ final class GameFeedback {
   /// Two cues within this time belong to the same moment.
   static const Duration oneMoment = Duration(milliseconds: 400);
 
+  /// How long a cue waits for the night to end, see [_isEndingProvider]. Any
+  /// later, nobody would know what it is for.
+  static const Duration patience = Duration(seconds: 5);
+  static const Duration _pause = Duration(milliseconds: 60);
+
   ({GameCue cue, DateTime at})? _last;
+
+  /// The most special cue that waits for the night to end.
+  GameCue? _waiting;
 
   /// Call it when something has worked out, not when it is only tapped.
   void play(GameCue cue) {
@@ -110,7 +141,7 @@ final class GameFeedback {
       }
       _last = (cue: cue, at: now);
     }
-    unawaited(_sound(cue, canWait: !cue.isTouch));
+    unawaited(cue.isTouch ? _sound(cue) : _announce(cue));
     _tick(cue.touch);
   }
 
@@ -133,17 +164,37 @@ final class GameFeedback {
   void sampleTick() => _tick(CueTouch.light);
 
   /// Lets the user hear what they have just turned on.
-  Future<void> sampleSound() => _sound(GameCue.switchOn, canWait: true);
+  Future<void> sampleSound() => _sound(GameCue.switchOn, tries: 10);
+
+  /// Plays a [cue] that is not the answer to a finger, so it can come a little
+  /// later.
+  Future<void> _announce(GameCue cue) async {
+    final waiting = _waiting;
+    if (waiting != null) {
+      if (cue.index > waiting.index) _waiting = cue;
+      return;
+    }
+    _waiting = cue;
+    for (
+      var left = patience;
+      left > Duration.zero && _ref.read(_isEndingProvider);
+      left -= _pause
+    ) {
+      await Future<void>.delayed(_pause);
+      if (!_ref.mounted) return;
+    }
+    final chosen = _waiting ?? cue;
+    _waiting = null;
+    await _sound(chosen, tries: 10);
+  }
 
   /// The sounds take a moment to load after a night, and that is just when the
-  /// guests ring. Such a cue [canWait], but the answer to a finger cannot.
-  Future<void> _sound(GameCue cue, {required bool canWait}) async {
-    for (var tries = canWait ? 10 : 1; tries > 0; tries--) {
-      if (!_ref.mounted || !_ref.read(_maySoundProvider)) return;
+  /// guests ring, so there can be more than one of these [tries].
+  Future<void> _sound(GameCue cue, {int tries = 1}) async {
+    for (var left = tries; left > 0; left--) {
+      if (!_ref.mounted || !_isVisible || !_ref.read(_maySoundProvider)) return;
       if (await _ref.read(effectPlayerProvider).play(cue.asset)) return;
-      if (tries > 1) {
-        await Future<void>.delayed(const Duration(milliseconds: 60));
-      }
+      if (left > 1) await Future<void>.delayed(_pause);
     }
   }
 

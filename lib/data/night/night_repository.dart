@@ -221,6 +221,22 @@ final class NightRepository {
         ];
       });
 
+  /// The planned wake time of the last night that brought guests.
+  Stream<DateTime?> watchLastArrivalMorning() =>
+      _db.watchTables([_db.arrivals, _db.nights], () async {
+        final query =
+            _db.select(_db.nights).join([
+                innerJoin(
+                  _db.arrivals,
+                  _db.arrivals.nightId.equalsExp(_db.nights.id),
+                ),
+              ])
+              ..orderBy([OrderingTerm.desc(_db.nights.wakeTime)])
+              ..limit(1);
+        final row = await query.getSingleOrNull();
+        return row?.readTable(_db.nights).wakeTime;
+      });
+
   List<TableInfo<Table, Object?>> get _parts => [
     _db.openStretches,
     _db.nightEvents,

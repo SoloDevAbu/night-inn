@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ni_alarm/ni_alarm.dart';
 import 'package:ni_alarm/ni_alarm_fake.dart';
+import 'package:ni_night/ni_night.dart' show MicrophonePermission;
+import 'package:ni_night/ni_night_fake.dart';
 import 'package:ni_sounds/ni_sounds.dart';
 import 'package:ni_sounds/ni_sounds_fake.dart';
 import 'package:night_inn/data/providers.dart';
@@ -13,13 +15,16 @@ import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/night/night.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/feedback/feedback.dart';
+import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
+import 'package:night_inn/features/sleep/sleep.dart';
 
 import '../../domain/support.dart';
 import '../../support/app_harness.dart';
 import '../arrivals/support.dart';
+import '../guests/support.dart';
 
 const _tick = 'HapticFeedbackType.selectionClick';
 const _thud = 'HapticFeedbackType.mediumImpact';
@@ -81,6 +86,25 @@ void main() {
         .read(walletRepositoryProvider)
         .pay(CoinEntry(id: id, amount: amount, reason: reason, at: now));
     await pumpEventQueue();
+  }
+
+  /// The user goes to another app.
+  void leaveApp() {
+    void go(List<AppLifecycleState> states) => states.forEach(
+      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged,
+    );
+    go([
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    addTearDown(
+      () => go([
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]),
+    );
   }
 
   Night openNight() {
@@ -250,22 +274,8 @@ void main() {
   });
 
   test('is quiet while the user is in another app', () async {
-    void go(List<AppLifecycleState> states) => states.forEach(
-      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged,
-    );
     await start();
-    go([
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ]);
-    addTearDown(
-      () => go([
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]),
-    );
+    leaveApp();
     await pay('a', 20, CoinReason.quest);
     expect(heard(), isEmpty);
     expect(ticks, isEmpty);
@@ -311,6 +321,82 @@ void main() {
     await pumpEventQueue(times: 100);
     // Coins that came a moment before may be heard too, but never after it.
     expect(heard().last, 'bell');
+  });
+
+  test('the same guests ring again the next morning', () async {
+    container =
+        await arrivalsContainer(
+            now: () => now,
+            catalog: () => GuestCatalog([testCatalog.profiles.first]),
+          )
+          ..startSettler()
+          ..listen(feedbackProvider, (_, _) {});
+    await pumpEventQueue();
+    final nights = container.read(nightRepositoryProvider);
+    for (final day in [0, 1]) {
+      final plan = plannedNight(day);
+      now = plan.bedtime;
+      await nights.open(Night.open(id: 'night $day', plan: plan, at: now));
+      await pumpEventQueue();
+      now = plan.wakeTime;
+      await nights.change('night $day', (night) => night.close(now));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(heard().where((name) => name == 'bell'), hasLength(day + 1));
+    }
+  });
+
+  group('while the recording of the night is being stopped', () {
+    /// Gets up early after a recorded night.
+    Future<void> getUp() async {
+      container = await arrivalsContainer(
+        now: () => now,
+        preferences: {'recording.enabled': true},
+      );
+      (container.read(nightRecorderProvider) as FakeNightRecorder)
+        ..permission = MicrophonePermission.granted
+        ..stopTime = const Duration(milliseconds: 250);
+      container
+        ..listen(nightKeeperProvider, (_, _) {})
+        ..startSettler()
+        ..listen(feedbackProvider, (_, _) {});
+      await pumpEventQueue();
+      await container.read(nightRepositoryProvider).open(openNight());
+      await pumpEventQueue(times: 100);
+      expect(container.read(nightRecordingProvider), RecordingStatus.recording);
+
+      now = plannedNight().wakeTime.subtract(const Duration(minutes: 20));
+      await container.read(nightKeeperProvider).close('night');
+      await pumpEventQueue(times: 100);
+      expect(container.read(nightRecordingProvider), RecordingStatus.recording);
+      expect(
+        await container.read(nightRepositoryProvider).watchLastArrivals().first,
+        isNotEmpty,
+      );
+      expect(heard(), isEmpty);
+    }
+
+    test('the bell waits, and only the bell is heard', () async {
+      await getUp();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(heard(), ['bell']);
+    });
+
+    test('the bell stays silent if the inn opens again', () async {
+      await getUp();
+      final plan = plannedNight(1);
+      await container
+          .read(nightRepositoryProvider)
+          .open(Night.open(id: 'next', plan: plan, at: plan.bedtime));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(heard(), isEmpty);
+    });
+
+    test('the bell stays silent if the app is left', () async {
+      await getUp();
+      leaveApp();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(heard(), isEmpty);
+    });
   });
 
   group('settings', () {

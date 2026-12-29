@@ -80,4 +80,36 @@ void main() {
       1,
     );
   });
+
+  group('a screen that is open closes at once', () {
+    Future<void> expectClosesAtOnce(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(find.byType(SettingsScreen), findsNothing);
+    }
+
+    Future<void> openSettings(WidgetTester tester) async {
+      final container = await createTestContainer(routes: routes, startup: []);
+      await pumpApp(tester, container);
+      container.read(routerProvider).go('/settings');
+      await tester.pumpDoors();
+    }
+
+    testWidgets('after less motion was turned on in it', (tester) async {
+      await openSettings(tester);
+      await tester.tap(find.text('Less motion'));
+      await tester.pumpAndSettle();
+      await expectClosesAtOnce(tester);
+    });
+
+    testWidgets("after the phone's own setting changed", (tester) async {
+      await openSettings(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      await tester.pumpAndSettle();
+      await expectClosesAtOnce(tester);
+    });
+  });
 }

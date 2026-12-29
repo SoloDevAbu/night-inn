@@ -20,8 +20,7 @@ GoRoute _withDoor(GoRoute route) {
         route.pageBuilder ??
         (builder == null
             ? null
-            : (context, state) => _doorPage(
-                context,
+            : (_, state) => _doorPage(
                 state,
                 Builder(builder: (context) => builder(context, state)),
               )),
@@ -34,24 +33,74 @@ GoRoute _withDoor(GoRoute route) {
   );
 }
 
-Page<Object?> _doorPage(
-  BuildContext context,
-  GoRouterState state,
-  Widget child,
-) {
-  final duration = MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : DoorReveal.duration;
-  // Named as go_router names its own pages.
-  return CustomTransitionPage(
-    key: state.pageKey,
-    name: state.name ?? state.path,
-    arguments: {...state.pathParameters, ...state.uri.queryParameters},
-    restorationId: state.pageKey.value,
-    transitionDuration: duration,
-    reverseTransitionDuration: duration,
-    transitionsBuilder: (_, animation, _, child) =>
-        DoorReveal(animation: animation, child: child),
-    child: child,
+// Named as go_router names its own pages.
+Page<Object?> _doorPage(GoRouterState state, Widget child) => _DoorPage(
+  key: state.pageKey,
+  name: state.name ?? state.path,
+  arguments: {...state.pathParameters, ...state.uri.queryParameters},
+  restorationId: state.pageKey.value,
+  child: child,
+);
+
+class _DoorPage extends Page<Object?> {
+  const new({
+    required this.child,
+    super.key,
+    super.name,
+    super.arguments,
+    super.restorationId,
+  });
+
+  final Widget child;
+
+  @override
+  Route<Object?> createRoute(BuildContext context) => _DoorRoute(this);
+}
+
+class _DoorRoute extends PageRoute<Object?> {
+  new(_DoorPage page) : super(settings: page);
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  /// As the settings are now, which may have changed since the screen opened.
+  @override
+  Duration get transitionDuration {
+    final context = navigator?.context;
+    return context != null && MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : DoorReveal.duration;
+  }
+
+  @override
+  bool didPop(Object? result) {
+    // It keeps the duration that it was opened with.
+    controller?.reverseDuration = reverseTransitionDuration;
+    return super.didPop(result);
+  }
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => Semantics(
+    scopesRoute: true,
+    explicitChildNodes: true,
+    child: (settings as _DoorPage).child,
   );
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => DoorReveal(animation: animation, child: child);
 }
