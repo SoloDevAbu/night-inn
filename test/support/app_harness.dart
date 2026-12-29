@@ -45,8 +45,9 @@ import 'accessibility.dart';
 /// Pass [routes] to show only the screens under test. Take images that way, or
 /// they change whenever another feature adds something to the app.
 ///
-/// Pass the [database] of an earlier container to restart the app. Ids count up
-/// from `id-1`, unless [newId] makes others.
+/// Pass the [database] of an earlier container to restart the app, and real
+/// [folders] if files matter. Ids count up from `id-1`, unless [newId] makes
+/// others.
 Future<ProviderContainer> createTestContainer({
   DateTime Function()? now,
   Map<String, Object> preferences = const {},
@@ -54,6 +55,7 @@ Future<ProviderContainer> createTestContainer({
   List<RouteBase>? routes,
   List<ProviderListenable<Object?>>? startup,
   AppDatabase? database,
+  AppFolders? folders,
   // Waiting would leave a timer behind.
   WidgetPace widgetPace = (start: Duration.zero, picture: Duration.zero),
   String Function()? newId,
@@ -84,7 +86,7 @@ Future<ProviderContainer> createTestContainer({
   final container = createAppContainer(
     [
       appFoldersProvider.overrideWithValue(
-        AppFolders(Directory('/no/such/folder')),
+        folders ?? AppFolders(Directory('/no/such/folder')),
       ),
       settingsStoreProvider.overrideWithValue(settings),
       databaseProvider.overrideWithValue(db),

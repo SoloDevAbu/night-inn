@@ -27,6 +27,9 @@ This is the privacy policy of Night Inn, an app for Android. It took effect on
   without their names. The phone takes them from its own usage log. They stay
   with the night, also when you delete the night log.
 - The morning stories of the last 14 nights.
+- One spare copy of your inn and your nights, to repair the game if its files
+  break. A new one replaces it after each night. It has nothing about
+  your recordings.
 
 None of this is part of a backup by Google or a move to a new phone. The clips
 never go anywhere unless you add one to a video or share it yourself.

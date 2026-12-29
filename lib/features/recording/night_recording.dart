@@ -21,7 +21,23 @@ final NotifierProvider<SettingNotifier<bool>, bool> recordingEnabledProvider =
 
 /// Nights whose clips may not all be in the database yet.
 final NotifierProvider<SettingNotifier<List<String>>, List<String>>
-_pendingNightsProvider = settingProvider('recording.pending_nights', const []);
+_pendingNightsProvider = settingProvider(_pendingNightsKey, const []);
+const _pendingNightsKey = 'recording.pending_nights';
+
+/// Has the next start bring the clips of [nightIds] into the database again,
+/// because it was replaced or because nobody knows which ones were pending.
+Future<void> findClipsAgain(
+  SettingsStore store,
+  Iterable<String> nightIds,
+) async {
+  final pending = switch (store.read(_pendingNightsKey)) {
+    final List<Object?> nights => nights.cast<String>(),
+    _ => const <String>[],
+  };
+  await store.write(_pendingNightsKey, [
+    ...{...pending, ...nightIds},
+  ]);
+}
 
 /// The night that the user stopped recording for, and when its inn was opened
 /// last. Kept apart from the recorder's report, which can be deleted.

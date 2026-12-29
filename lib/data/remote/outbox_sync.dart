@@ -106,9 +106,17 @@ final class OutboxSync {
   /// to somebody else or to nobody.
   Future<void> reset() async {
     await _outbox.clear();
-    for (final topic in _routes.keys) {
-      if (_store.read(_queuedKey(topic)) != null) {
-        await _store.write(_queuedKey(topic), '');
+    await forgetQueued(_store, _routes.keys);
+  }
+
+  /// Has [queue] send everything again.
+  static Future<void> forgetQueued(
+    SettingsStore store, [
+    Iterable<String>? topics,
+  ]) async {
+    for (final topic in topics ?? outboxRoutes.keys) {
+      if (store.read(_queuedKey(topic)) != null) {
+        await store.write(_queuedKey(topic), '');
       }
     }
   }

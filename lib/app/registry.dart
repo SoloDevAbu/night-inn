@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
+import 'package:night_inn/app/recovery/copy_keeper.dart';
 import 'package:night_inn/data/remote/account_keeper.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/features/account/account.dart';
@@ -175,4 +176,21 @@ final List<ProviderListenable<Object?>> startupProviders = [
   sharedInnKeeperProvider,
   questKeeperProvider,
   feedbackProvider,
+  innCopyKeeperProvider,
+];
+
+/// What still runs when the app starts with only the basics, because it kept
+/// closing by itself: the night, its alarm, the blocked apps and the welcome.
+/// Anything that talks to a server, a shop or a heavy plugin stays out.
+final List<ProviderListenable<Object?>> basicProviders = [
+  // One on each line.
+  telemetryProvider,
+  firstInnProvider,
+  onboardingGuideProvider,
+  alarmKeeperProvider,
+  ringingPresenterProvider,
+  nightBlockingProvider,
+  nightKeeperProvider,
+  nightSettlerProvider,
+  innCopyKeeperProvider,
 ];
