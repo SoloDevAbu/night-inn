@@ -7,6 +7,7 @@
 /// lists needs a look. docs/CODING_RULES.md has an example.
 library;
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/app/first_inn.dart';
@@ -16,6 +17,7 @@ import 'package:night_inn/features/account/account.dart';
 import 'package:night_inn/features/alarm/alarm.dart';
 import 'package:night_inn/features/arrivals/arrivals.dart';
 import 'package:night_inn/features/blocking/blocking.dart';
+import 'package:night_inn/features/decor_packs/decor_packs.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/guests/guests.dart';
 import 'package:night_inn/features/health/health.dart';
@@ -44,9 +46,10 @@ final List<RouteBase> featureRoutes = [
   bedtimesRoute,
   morningRoute(morningParts),
   accountRoute,
-  buildRoute,
+  buildRoute(shopParts),
   progressRoute,
   paywallRoute(plusPerks),
+  packsRoute,
 ];
 
 /// The buttons on the home screen, in order.
@@ -76,6 +79,7 @@ final List<SettingsItem> settingsItems = [
   licensesItem,
   accountItem,
   paywallItem,
+  packsItem,
   recordingItem,
 ];
 
@@ -83,6 +87,12 @@ final List<SettingsItem> settingsItems = [
 final List<MorningPart> morningParts = [
   // One on each line.
   arrivalsMorningPart,
+];
+
+/// What features add to the top of the decoration shop, in order.
+final List<WidgetBuilder> shopParts = [
+  // One on each line.
+  packsShopPart,
 ];
 
 /// What Night Inn Plus adds, as the paywall lists it, in order.
@@ -109,5 +119,6 @@ final List<ProviderListenable<Object?>> startupProviders = [
   accountKeeperProvider,
   storeKeeperProvider,
   coinPurseProvider,
+  packKeeperProvider,
   homeWidgetKeeperProvider,
 ];

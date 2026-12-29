@@ -27,6 +27,9 @@ final class RevenueCatStore implements PlusStore {
   /// The packages behind the offers from the last [loadPlans].
   final _packages = <PlanPeriod, Package>{};
 
+  /// The products behind the offers from the last [loadPacks], by pack.
+  final _packs = <String, StoreProduct>{};
+
   @override
   bool get isPractice => false;
 
@@ -120,6 +123,41 @@ final class RevenueCatStore implements PlusStore {
     );
     return result.customerInfo;
   });
+
+  @override
+  Future<StoreReply<List<PackOffer>>> loadPacks(List<String> packIds) =>
+      _ask(() async {
+        final products = await Purchases.getProducts([
+          for (final id in packIds) '${StoreProducts.packPrefix}$id',
+        ], productCategory: ProductCategory.nonSubscription);
+        _packs
+          ..clear()
+          ..addAll({
+            for (final product in products)
+              if (product.identifier.startsWith(StoreProducts.packPrefix))
+                product.identifier.substring(StoreProducts.packPrefix.length):
+                    product,
+          });
+        if (_packs.isEmpty) {
+          throw PlatformException(
+            code: '${PurchasesErrorCode.configurationError.index}',
+          );
+        }
+        return [
+          for (final id in packIds)
+            if (_packs[id] case final product?)
+              PackOffer(packId: id, price: product.priceString),
+        ];
+      });
+
+  @override
+  Future<StoreReply<Entitlements>> buyPack(PackOffer pack) =>
+      _askForInfo(() async {
+        final result = await Purchases.purchase(
+          PurchaseParams.storeProduct(_packs[pack.packId]!),
+        );
+        return result.customerInfo;
+      });
 
   @override
   Future<StoreReply<Entitlements>> load() =>

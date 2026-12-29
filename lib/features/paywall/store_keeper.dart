@@ -103,6 +103,19 @@ final class StoreKeeper {
     return reply;
   });
 
+  Future<StoreReply<List<PackOffer>>> loadPacks(List<String> packIds) =>
+      _inTurn(
+        () => _ask((store) => store.loadPacks(packIds), move: _Move.ifPossible),
+      );
+
+  Future<StoreReply<Entitlements>> buyPack(PackOffer pack) => _inTurn(() async {
+    await _ref.read(storeUsedProvider.notifier).set(true);
+    return await _askAndSave(
+      (store) => store.buyPack(pack),
+      move: _Move.ifPossible,
+    );
+  });
+
   Future<StoreReply<Entitlements>> restore() => _inTurn(() async {
     await _ref.read(storeUsedProvider.notifier).set(true);
     return await _askAndSave((store) => store.restore(), move: _Move.byRequest);

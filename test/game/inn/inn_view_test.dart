@@ -89,9 +89,10 @@ void main() {
       );
 
   List<OwnedDecoration> someDecor() {
-    final names = sprites.furniture.sprites.keys.toList()..sort();
+    // By name, so that new furniture does not change the images.
+    const names = ['armchair_moss', 'armchair_wine', 'bat_garland'];
     return [
-      for (final (index, name) in names.take(3).indexed)
+      for (final (index, name) in names.indexed)
         OwnedDecoration(
           id: name,
           decorationId: name,

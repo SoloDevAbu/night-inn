@@ -246,6 +246,54 @@ void main() {
     expect('${calls.last.arguments}', contains('plus_monthly:monthly'));
   });
 
+  Map<String, Object?> pack(String id, String price) => {
+    'identifier': id,
+    'description': '',
+    'title': '',
+    'price': 249,
+    'priceString': price,
+    'currencyCode': 'INR',
+    'productCategory': 'NON_SUBSCRIPTION',
+  };
+
+  test('offers packs in the order asked for, and buys one', () async {
+    answers
+      ..['getProductInfo'] = [
+        pack('pack_garden', '₹199.00'),
+        pack('pack_spooky', '₹249.00'),
+      ]
+      ..['purchaseProduct'] = {
+        'customerInfo': _customer(hasPlan: false, bought: ['pack_spooky']),
+        'transaction': {
+          'transactionIdentifier': 'a',
+          'productIdentifier': 'pack_spooky',
+          'purchaseDate': '2026-12-28T16:00:00.000Z',
+        },
+      };
+    await store.open(null);
+    final reply = await store.loadPacks(['spooky', 'missing', 'garden']);
+    expect(calls.last.arguments, {
+      'productIdentifiers': ['pack_spooky', 'pack_missing', 'pack_garden'],
+      'type': 'nonSubscription',
+    });
+    final offers = (reply as Answer<List<PackOffer>>).value;
+    expect(offers, const [
+      PackOffer(packId: 'spooky', price: '₹249.00'),
+      PackOffer(packId: 'garden', price: '₹199.00'),
+    ]);
+
+    final bought = await store.buyPack(offers.first);
+    expect((bought as Answer<Entitlements>).value.packIds, {'spooky'});
+    expect(calls.last.method, 'purchaseProduct');
+    expect(
+      calls.last.arguments,
+      allOf(
+        containsPair('productIdentifier', 'pack_spooky'),
+        containsPair('type', 'nonSubscription'),
+      ),
+    );
+  });
+
   test('passes on news from the store', () async {
     await store.open(null);
     final news = store.changes.first;
@@ -295,11 +343,14 @@ void main() {
     // Nothing to sell is a problem of the setup too.
     answers['getOfferings'] = {'all': <String, Object?>{}, 'current': null};
     final plans = await store.loadPlans();
+    answers['getProductInfo'] = <Object>[];
+    final packs = await store.loadPacks(['spooky']);
     FlutterError.onError = before;
 
     expect((reply as Refused).problem, StoreProblem.failed);
     expect((plans as Refused).problem, StoreProblem.failed);
-    expect(reports, hasLength(2));
+    expect((packs as Refused).problem, StoreProblem.failed);
+    expect(reports, hasLength(3));
     expect('${reports.first.exception}', contains('configurationError'));
     expect('${reports.first.exception}', isNot(contains('ann')));
   });

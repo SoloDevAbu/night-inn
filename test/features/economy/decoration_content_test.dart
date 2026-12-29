@@ -11,7 +11,7 @@ import 'support.dart';
 void main() {
   final catalog = readCatalog();
 
-  test('sells every piece of furniture that has a picture', () {
+  test('has every piece of furniture that has a picture', () {
     expect(
       {for (final item in catalog.items) item.id},
       {...floorPieces.keys, ...wallPieces.keys},
@@ -48,7 +48,7 @@ void main() {
   test('every room has something of its own and something cheap', () {
     for (final area in AreaId.values) {
       final prices = [
-        for (final item in catalog.items)
+        for (final item in catalog.forCoins)
           if (item.decoration.areas.contains(area)) item.price,
       ];
       expect(prices.length, greaterThanOrEqualTo(10), reason: area.name);
@@ -88,10 +88,25 @@ void main() {
       expect(parse([lamp()])['other'], isNull);
     });
 
+    test('a piece in a pack has no price in coins', () {
+      final catalog = parse([
+        lamp(),
+        lamp()
+          ..remove('price')
+          ..['id'] = 'moon'
+          ..['pack'] = 'spooky',
+      ]);
+      expect([for (final item in catalog.forCoins) item.id], ['lamp']);
+      expect([for (final item in catalog.inPack('spooky')) item.id], ['moon']);
+      expect(catalog.inPack('other'), isEmpty);
+    });
+
     test('names what is wrong', () {
       for (final (key, value) in <(String, Object?)>[
         ('id', null),
         ('price', 0),
+        ('price', null),
+        ('pack', 'spooky'),
         ('mount', 'ceiling'),
         ('columns', 11),
         ('rows', 6),

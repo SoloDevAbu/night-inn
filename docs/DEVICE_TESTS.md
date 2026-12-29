@@ -86,3 +86,7 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 3D-1-5 | Restart the phone, unlock it and wait a minute | The widget shows the inn again without opening the app | Not run |
 | 3D-1-6 | Leave the widget on the home screen for a day, then look at the battery use of Night Inn in the phone's settings | The widget adds nothing that you can notice | Not run |
 | 3D-1-7 | Turn on TalkBack and touch the widget | It reads the message and what the picture shows, and a double tap opens the app | Not run |
+| 3E-2-1 | Needs the products and keys, and a license tester as in 3E-1-1. Open Build, Decorate the lobby, Decoration shop, Decoration packs. Compare the prices with the Play Console and buy a pack | Google's own window shows the same price. Afterwards the pack says that it is yours, and its six pieces are in storage in Decorate | Not run |
+| 3E-2-2 | Place a piece of the pack, then close and reopen the app | It stands where you put it, and no piece is there twice | Not run |
+| 3E-2-3 | Uninstall the app, install it again, open Settings, Decoration packs, and tap "Restore purchases" | The pack is yours again and its pieces are in storage | Not run |
+| 3E-2-4 | Buy another pack with the test card that is approved after a few minutes, close the window and wait | The app says that the payment is on its way, and the pack arrives by itself or when the app is opened again | Not run |

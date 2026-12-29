@@ -27,7 +27,8 @@ final class DecorationItem extends Value {
   List<Object?> get props => [decoration, footprint, look];
 }
 
-/// Everything that the shop sells, in order.
+/// Every decoration that there is: what the shop sells for coins, in order, and
+/// what comes in packs.
 ///
 /// Decoration ids are saved on phones and name the sprites, so never change
 /// one.
@@ -40,7 +41,7 @@ final class DecorationCatalog {
     }
   }
 
-  /// Reads the content file. Throws a [FormatException] that names the
+  /// Reads a content file. Throws a [FormatException] that names the
   /// decoration if something is wrong with it.
   factory parse(String source) {
     if (jsonDecode(source) case {'decorations': final List<Object?> entries}) {
@@ -50,23 +51,28 @@ final class DecorationCatalog {
   }
 
   static DecorationItem _parseItem(Object? entry) {
-    if (entry
-        case {
-          'id': final String id,
-          'name': final String name,
-          'price': final int price,
-          'mount': final String mountName,
-          'columns': final int columns,
-          'rows': final int rows,
-          'areas': final List<Object?> areaNames,
-          'look': final String look,
-        }
-        when price > 0) {
+    if (entry case {
+      'id': final String id,
+      'name': final String name,
+      'mount': final String mountName,
+      'columns': final int columns,
+      'rows': final int rows,
+      'areas': final List<Object?> areaNames,
+      'look': final String look,
+    }) {
+      // It costs coins or comes in a pack, never both.
+      final (int price, String? packId) = switch (entry) {
+        {'price': _, 'pack': _} => (0, null),
+        {'price': final int price} => (price, null),
+        {'pack': final String pack} => (0, pack),
+        _ => (0, null),
+      };
       final mount = Mount.values.asNameMap()[mountName];
       final areas = {
         for (final name in areaNames) ?AreaId.values.asNameMap()[name],
       };
-      if (mount != null &&
+      if ((price > 0 || packId != null) &&
+          mount != null &&
           areas.isNotEmpty &&
           areas.length == areaNames.length &&
           columns > 0 &&
@@ -79,6 +85,7 @@ final class DecorationCatalog {
             name: name,
             price: price,
             areas: areas,
+            packId: packId,
           ),
           footprint: Footprint(columns: columns, rows: rows, mount: mount),
           look: look,
@@ -89,6 +96,14 @@ final class DecorationCatalog {
   }
 
   final List<DecorationItem> items;
+
+  /// What the shop sells for coins.
+  Iterable<DecorationItem> get forCoins =>
+      items.where((item) => item.decoration.packId == null);
+
+  Iterable<DecorationItem> inPack(String packId) =>
+      items.where((item) => item.decoration.packId == packId);
+
   final Map<String, DecorationItem> _byId;
 
   /// Null for an id that this version of the app does not know.
