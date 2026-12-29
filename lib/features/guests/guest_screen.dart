@@ -52,19 +52,23 @@ class _Page extends StatelessWidget {
         PixelPanel(
           child: Column(
             children: [
-              PixelSnap(
-                child: GuestPortrait(
-                  sheet: sheet,
-                  guest: guest,
-                  met: entry != null,
-                  scale: 3,
-                  semanticLabel: entry == null
-                      ? GuestsStrings.unknownLook
-                      : look,
+              Semantics(
+                container: true,
+                child: PixelSnap(
+                  child: GuestPortrait(
+                    sheet: sheet,
+                    guest: guest,
+                    met: entry != null,
+                    scale: 3,
+                    semanticLabel: entry == null
+                        ? GuestsStrings.unknownLook
+                        : look,
+                  ),
                 ),
               ),
               const SizedBox(height: PixelMetrics.gap),
               Semantics(
+                container: true,
                 header: true,
                 child: PixelText(
                   entry == null ? GuestsStrings.unknownTitle : guest.name,
@@ -73,17 +77,20 @@ class _Page extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: PixelMetrics.gapSmall),
-              Wrap(
-                spacing: PixelMetrics.gapSmall,
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  RarityStars(guest.rarity),
-                  PixelText(
-                    GuestsStrings.rarity(guest.rarity),
-                    color: NightPalette.textMuted,
-                  ),
-                ],
+              Semantics(
+                container: true,
+                child: Wrap(
+                  spacing: PixelMetrics.gapSmall,
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    RarityStars(guest.rarity),
+                    PixelText(
+                      GuestsStrings.rarity(guest.rarity),
+                      color: NightPalette.textMuted,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -143,7 +150,7 @@ class _Visits extends StatelessWidget {
         ].indexed) ...[
           if (index > 0) const PixelDivider(),
           MergeSemantics(
-            child: PixelListRow(title: label, trailing: PixelText(value)),
+            child: PixelListRow(title: label, value: PixelText(value)),
           ),
         ],
       ],

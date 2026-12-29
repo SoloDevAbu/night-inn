@@ -33,6 +33,7 @@ class _FestivalGuests extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
+          container: true,
           header: true,
           child: PixelText(
             GuestsStrings.festivalGuests(met, guests.length),

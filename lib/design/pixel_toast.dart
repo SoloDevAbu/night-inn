@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:night_inn/design/pixel_icon.dart';
@@ -9,13 +10,18 @@ import 'package:night_inn/design/pixel_text.dart';
 /// The toast on screen in each overlay, so a new one can replace it.
 final _current = Expando<OverlayEntry>('current toast');
 
+/// Long enough for a slow reader: about 12 letters a second after a moment to
+/// notice it, and never under 4 seconds.
+Duration toastDuration(String message) =>
+    Duration(milliseconds: math.max(4000, 1500 + message.length * 80));
+
 /// Shows a short message near the bottom of the screen. It never blocks
 /// touches, and a new message replaces the old one.
 void showPixelToast(
   BuildContext context,
   String message, {
   PixelGlyph? icon,
-  Duration duration = const Duration(seconds: 4),
+  Duration? duration,
 }) {
   final overlay = Overlay.of(context, rootOverlay: true);
   _remove(overlay, _current[overlay]);
@@ -25,7 +31,7 @@ void showPixelToast(
     builder: (context) => _Toast(
       message: message,
       icon: icon,
-      duration: duration,
+      duration: duration ?? toastDuration(message),
       onDone: () => _remove(overlay, entry),
     ),
   );

@@ -13,6 +13,7 @@ import 'package:night_inn/app/recovery/started_app.dart';
 import 'package:night_inn/data/db/app_database.dart';
 import 'package:night_inn/data/settings/settings_store.dart';
 
+import '../../support/accessibility.dart';
 import 'support.dart';
 
 final class _LockedBlocker extends FakeAppBlocker {
@@ -50,6 +51,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
+    watchAccessibility(tester);
     await tester.pumpWidget(
       RecoveryApp(
         starter: starter ?? TestPhone().newStarter(),
@@ -174,6 +176,7 @@ void main() {
       openDatabase: AppDatabase.open,
     );
     final first = await tester.runAsync(starter.start);
+    watchAccessibility(tester);
     await tester.pumpWidget(StartedApp(starter: starter, first: first!));
     await tester.pump();
 

@@ -24,6 +24,10 @@ abstract final class GuestsStrings {
     Rarity.legendary => 'Legendary',
   };
 
+  /// Words for screen readers, which would read 3/12 as a fraction.
+  static String rarityHeading(Rarity rarity, int met, int all) =>
+      '${GuestsStrings.rarity(rarity)}, ${GuestsStrings.met(met, all)}';
+
   static String count(int met, int all) => '$met/$all';
 
   static const unknownName = '???';

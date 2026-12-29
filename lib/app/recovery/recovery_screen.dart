@@ -198,7 +198,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       AlarmPhase.scheduled ||
       AlarmPhase.snoozed => const [PixelText(RecoveryStrings.alarmSet)],
       AlarmPhase.ringing => [
-        const PixelText(RecoveryStrings.alarmRinging),
+        const _Announced(RecoveryStrings.alarmRinging),
         PixelButton(
           label: RecoveryStrings.alarmStop,
           onPressed: () => _tell(_starter.alarm.stop),
@@ -222,7 +222,7 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
         padding: const EdgeInsets.all(PixelMetrics.gapSmall),
         children: [
           PixelPanel(
-            child: PixelText(
+            child: _Announced(
               _isWorking
                   ? RecoveryStrings.working
                   : RecoveryStrings.message(
@@ -245,4 +245,15 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
       ),
     );
   }
+}
+
+/// A text that changes or appears by itself, so a screen reader says it.
+class _Announced extends StatelessWidget {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, liveRegion: true, child: PixelText(text));
 }

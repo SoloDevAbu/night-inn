@@ -77,10 +77,15 @@ class _Groups extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (groups.isEmpty)
-              const PixelPanel(child: PixelText(ChallengesStrings.none))
+              Semantics(
+                container: true,
+                child: const PixelPanel(
+                  child: PixelText(ChallengesStrings.none),
+                ),
+              )
             else
               for (final group in groups) ...[
-                _Group(group),
+                Semantics(container: true, child: _Group(group)),
                 const SizedBox(height: PixelMetrics.gapSmall),
               ],
             const SizedBox(height: PixelMetrics.gapSmall),
@@ -97,9 +102,12 @@ class _Groups extends ConsumerWidget {
               onSubmit: (code) => _join(ref, code),
             ),
             const SizedBox(height: PixelMetrics.gap),
-            const PixelText(
-              ChallengesStrings.privacy,
-              color: NightPalette.textMuted,
+            Semantics(
+              container: true,
+              child: const PixelText(
+                ChallengesStrings.privacy,
+                color: NightPalette.textMuted,
+              ),
             ),
           ],
         ),
@@ -139,16 +147,19 @@ class _Group extends ConsumerWidget {
           ),
           if (challenge != null) ...[
             const SizedBox(height: PixelMetrics.gapSmall),
-            ChallengeView(challenge),
+            Semantics(container: true, child: ChallengeView(challenge)),
           ],
           for (final challenge in group.challenges)
             if (isWaiting(challenge)) ...[
               const SizedBox(height: PixelMetrics.gapSmall),
-              PixelText(
-                challenge.week == week
-                    ? ChallengesStrings.rewardWaits
-                    : ChallengesStrings.lastRewardWaits,
-                color: NightPalette.good,
+              Semantics(
+                container: true,
+                child: PixelText(
+                  challenge.week == week
+                      ? ChallengesStrings.rewardWaits
+                      : ChallengesStrings.lastRewardWaits,
+                  color: NightPalette.good,
+                ),
               ),
             ],
         ],

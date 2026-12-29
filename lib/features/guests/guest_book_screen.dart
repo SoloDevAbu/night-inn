@@ -114,7 +114,10 @@ class _RarityHeading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: PixelMetrics.gapSmall),
     child: Semantics(
+      container: true,
       header: true,
+      label: GuestsStrings.rarityHeading(rarity, met, all),
+      excludeSemantics: true,
       child: Wrap(
         spacing: PixelMetrics.gapSmall,
         crossAxisAlignment: WrapCrossAlignment.center,

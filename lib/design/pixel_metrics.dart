@@ -13,6 +13,11 @@ abstract final class PixelMetrics {
   /// Widest that text and controls get on tablets.
   static const maxContentWidth = 360.0;
 
+  /// Whether the user's text is so large that things side by side need lines
+  /// of their own.
+  static bool hasLargeText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) > 13;
+
   static const _nominalUnit = 2.0;
 
   /// Logical size of one art pixel in controls: about 2 dp, rounded to whole

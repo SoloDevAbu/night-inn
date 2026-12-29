@@ -84,6 +84,7 @@ class _PlanEditorState extends ConsumerState<PlanEditor> {
         ),
         const SizedBox(height: PixelMetrics.gap),
         Semantics(
+          container: true,
           liveRegion: problem != null,
           child: PixelText(
             problem == null
@@ -136,17 +137,13 @@ class _TimePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: title,
-      child: PixelPanel(
-        title: title,
-        child: PixelTimePicker(
-          hour: time.hour,
-          minute: time.minute,
-          onChanged: (hour, minute) => onChanged(WallTime(hour, minute)),
-        ),
+    return PixelPanel(
+      title: title,
+      child: PixelTimePicker(
+        semanticLabel: title,
+        hour: time.hour,
+        minute: time.minute,
+        onChanged: (hour, minute) => onChanged(WallTime(hour, minute)),
       ),
     );
   }

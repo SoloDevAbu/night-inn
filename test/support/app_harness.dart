@@ -29,6 +29,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'accessibility.dart';
+
 /// The state of the whole app, with an empty database in memory and a fake for
 /// every plugin. Reach a fake through its provider:
 ///
@@ -121,6 +123,7 @@ Future<void> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
+  watchAccessibility(tester);
   container.read(routerProvider).go(location);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const NightInnApp()),

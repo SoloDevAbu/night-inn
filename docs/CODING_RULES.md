@@ -82,7 +82,8 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 - Respect the system's reduced-motion setting, and pause animation and timers
   when the app is hidden.
 - Touch targets are at least 48 dp. Body text has a contrast of at least 4.5:1.
-  Every image that carries meaning has a semantic label.
+  Every image that carries meaning has a semantic label. `ACCESSIBILITY.md` has
+  the other rules, and the tests check them on every screen.
 
 ## Privacy and security
 
