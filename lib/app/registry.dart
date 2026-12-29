@@ -98,12 +98,6 @@ final List<PlusPerk> plusPerks = [
   coinPursePerk,
 ];
 
-/// What Night Inn Plus adds, as the paywall lists it, in order.
-final List<PlusPerk> plusPerks = [
-  // One on each line.
-  coinPursePerk,
-];
-
 /// What must run from the start, even if no screen uses it, such as ending the
 /// night when the alarm is stopped.
 final List<ProviderListenable<Object?>> startupProviders = [
