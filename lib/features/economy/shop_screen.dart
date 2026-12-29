@@ -15,9 +15,12 @@ import 'package:night_inn/features/economy/room_picture.dart';
 /// Sells decorations, with those for the room called [area] first. Closes with
 /// the `OwnedDecoration` that was bought.
 class ShopScreen extends StatelessWidget {
-  const new({required this.area, super.key});
+  const new({required this.area, required this.parts, super.key});
 
   final AreaId area;
+
+  /// What other features add below the coins.
+  final List<WidgetBuilder> parts;
 
   @override
   Widget build(BuildContext context) => PixelScreen(
@@ -25,7 +28,7 @@ class ShopScreen extends StatelessWidget {
     child: EconomyLoader(
       builder: (context, data) {
         final items = [
-          for (final item in data.catalog.items)
+          for (final item in data.catalog.forCoins)
             if (_known(data.inn, item).isNotEmpty) item,
         ];
         bool isForRoom(DecorationItem item) =>
@@ -36,6 +39,7 @@ class ShopScreen extends StatelessWidget {
             padding: const EdgeInsets.all(PixelMetrics.gapSmall),
             child: CoinBalance(data.wallet),
           ),
+          for (final part in parts) part(context),
           _Heading(EconomyStrings.fitsIn(area)),
           for (final item in items.where(isForRoom)) _Item(item, data),
           if (others.isNotEmpty) const _Heading(EconomyStrings.otherRooms),

@@ -71,4 +71,5 @@ To add a guest, write it into a list in `src/guests/` under its id.
 
 Decorations, named so that each can be used as a `Decoration` id. Their sizes
 are whole tiles. The pieces in `floorPieces` in `src/furniture.dart` stand with
-their last row on the floor, and those in `wallPieces` hang on the wall.
+their last row on the floor, and those in `wallPieces` hang on the wall. `src/packs.dart` has the pieces of
+the decoration packs.

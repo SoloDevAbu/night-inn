@@ -324,6 +324,14 @@ void main() {
     expect(container.read(walletProvider).requireValue.coins, 20);
   });
 
+  testWidgets('the shop does not sell what comes in a pack', (tester) async {
+    await open(tester, coins: 1000, location: '/build/decorate/lobby/shop');
+    tester.view.physicalSize = const Size(720, 9000);
+    await settle(tester);
+    expect(find.text('Potted Fern'), findsOneWidget);
+    expect(find.text('Moonflower'), findsNothing);
+  });
+
   testWidgets('the shop keeps the basement secret', (tester) async {
     Future<Set<String>> texts({required bool isOpen}) async {
       await open(

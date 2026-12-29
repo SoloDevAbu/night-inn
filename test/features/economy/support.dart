@@ -16,13 +16,21 @@ import 'package:night_inn/game/inn/inn_sprites.dart';
 import '../../data/telemetry/fake_telemetry_service.dart';
 import '../../support/app_harness.dart';
 
-DecorationCatalog readCatalog() => DecorationCatalog.parse(
-  File('assets/content/items/decorations.json').readAsStringSync(),
-);
+/// The pieces for coins and those in packs.
+DecorationCatalog readCatalog() => DecorationCatalog([
+  for (final folder in ['items', 'packs'])
+    ...DecorationCatalog.parse(
+      File('assets/content/$folder/decorations.json').readAsStringSync(),
+    ).items,
+]);
 
 /// Only the screens of this feature.
 final economyRoutes = [
-  GoRoute(path: '/', builder: (_, _) => const SizedBox(), routes: [buildRoute]),
+  GoRoute(
+    path: '/',
+    builder: (_, _) => const SizedBox(),
+    routes: [buildRoute(const [])],
+  ),
 ];
 
 /// The app with only the building screens, for a user with [coins].
