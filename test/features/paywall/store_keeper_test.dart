@@ -218,6 +218,64 @@ void main() {
       expect(container.read(plusProvider), isTrue);
     });
 
+    test('can buy and restore while the purchases cannot move', () async {
+      final container = await startWithPlan();
+      phone.store.syncProblem = StoreProblem.failed;
+      await signIn(container);
+      final keeper = container.read(storeKeeperProvider);
+      expect(await keeper.loadPlans(), isA<Answer<List<PlanOffer>>>());
+      expect(container.read(storeUserProvider), 'user-1');
+      expect(container.read(plusProvider), isTrue);
+
+      expect(
+        await keeper.buy(FakeStore.offers.last),
+        isA<Answer<Entitlements>>(),
+      );
+      // The older purchases still have to move.
+      expect(container.read(storeUserProvider), 'user-1');
+
+      expect(await keeper.restore(), isA<Answer<Entitlements>>());
+      await settle();
+      expect(container.read(storeUserProvider), 'user-2');
+      expect(container.read(plusProvider), isTrue);
+
+      phone.store.log.clear();
+      comeBack();
+      await settle();
+      expect(phone.store.log, ['open user-2', 'load']);
+    });
+
+    test('restoring turns Plus on while the purchases cannot move', () async {
+      phone.store
+        ..bought = phone.plan(PlanKind.yearly, days: 100)
+        ..isKnown = false
+        ..syncProblem = StoreProblem.failed;
+      final container = await phone.start(
+        hasServer: true,
+        wasUsed: true,
+        lastUser: 'user-0',
+      );
+      container.listen(plusProvider, (_, _) {});
+      await settle();
+      expect(container.read(plusProvider), isFalse);
+
+      await container.read(storeKeeperProvider).restore();
+      await settle();
+      expect(container.read(storeUserProvider), 'user-1');
+      expect(container.read(plusProvider), isTrue);
+    });
+
+    test('an old plan of the other account does not end Plus', () async {
+      final container = await startWithPlan();
+      phone.store.syncProblem = StoreProblem.failed;
+      await signIn(container);
+      phone.store
+        ..isKnown = true
+        ..announce(phone.plan(PlanKind.monthly, days: -30));
+      await settle();
+      expect(container.read(plusProvider), isTrue);
+    });
+
     test('still moves the purchases after a restart', () async {
       phone.store
         ..bought = phone.plan(PlanKind.yearly, days: 100)

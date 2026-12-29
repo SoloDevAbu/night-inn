@@ -98,11 +98,11 @@ abstract interface class PlusStore {
   /// Connects to the store for [userId], the user's id on our own server, or
   /// null without one. Call it before anything else, and again when the user
   /// changes.
-  ///
-  /// The store may know nothing about a new user yet. With [bringAlong], what
-  /// the phone's Google account has bought moves to them. If that fails, all of
-  /// this fails, and has to be asked for again.
-  Future<StoreReply<void>> open(String? userId, {required bool bringAlong});
+  Future<StoreReply<void>> open(String? userId);
+
+  /// Moves what the phone's Google account has bought to the user from [open].
+  /// The store may know nothing about a new user before.
+  Future<StoreReply<void>> bringAlong();
 
   Future<StoreReply<List<PlanOffer>>> loadPlans();
 
@@ -110,6 +110,7 @@ abstract interface class PlusStore {
 
   Future<StoreReply<Entitlements>> load();
 
-  /// Looks for everything that the phone's Google account has ever bought.
+  /// Looks for everything that the phone's Google account has ever bought, and
+  /// moves it to the user from [open]. Can work where [bringAlong] does not.
   Future<StoreReply<Entitlements>> restore();
 }

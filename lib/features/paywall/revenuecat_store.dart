@@ -38,25 +38,27 @@ final class RevenueCatStore implements PlusStore {
   }
 
   @override
-  Future<StoreReply<void>> open(String? userId, {required bool bringAlong}) =>
-      _ask(() async {
-        if (!_isOpen) {
-          await Purchases.configure(
-            PurchasesConfiguration(_apiKey)
-              ..appUserID = userId
-              ..deviceIdentifierCollectionMode =
-                  DeviceIdentifierCollectionMode.manualOnly
-              ..entitlementVerificationMode =
-                  EntitlementVerificationMode.informational,
-          );
-          _isOpen = true;
-          Purchases.addCustomerInfoUpdateListener(_onChange);
-          // Without a user on our server, the purchases stay with the last one.
-        } else if (userId != null && userId != await Purchases.appUserID) {
-          await Purchases.logIn(userId);
-        }
-        if (bringAlong) await Purchases.syncPurchasesForResult();
-      });
+  Future<StoreReply<void>> open(String? userId) => _ask(() async {
+    if (!_isOpen) {
+      await Purchases.configure(
+        PurchasesConfiguration(_apiKey)
+          ..appUserID = userId
+          ..deviceIdentifierCollectionMode =
+              DeviceIdentifierCollectionMode.manualOnly
+          ..entitlementVerificationMode =
+              EntitlementVerificationMode.informational,
+      );
+      _isOpen = true;
+      Purchases.addCustomerInfoUpdateListener(_onChange);
+      // Without a user on our server, the purchases stay with the last one.
+    } else if (userId != null && userId != await Purchases.appUserID) {
+      await Purchases.logIn(userId);
+    }
+  });
+
+  @override
+  Future<StoreReply<void>> bringAlong() =>
+      _ask(Purchases.syncPurchasesForResult);
 
   @override
   Future<StoreReply<List<PlanOffer>>> loadPlans() => _ask(() async {

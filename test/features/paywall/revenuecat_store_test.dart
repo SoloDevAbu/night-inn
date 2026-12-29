@@ -151,8 +151,8 @@ void main() {
       PlatformException(code: '${code.index}', message: 'about ann');
 
   test('starts once, without device identifiers', () async {
-    await store.open('ann', bringAlong: false);
-    await store.open('ann', bringAlong: false);
+    await store.open('ann');
+    await store.open('ann');
     final setup = calls.singleWhere((call) => call.method == 'setupPurchases');
     final arguments = setup.arguments as Map;
     expect(arguments, containsPair('apiKey', 'goog_key'));
@@ -170,12 +170,13 @@ void main() {
   });
 
   test('purchases move along to another user, but not to nobody', () async {
-    await store.open('ann', bringAlong: false);
-    await store.open(null, bringAlong: false);
+    await store.open('ann');
+    await store.open(null);
     expect(calls.map((call) => call.method), isNot(contains('logIn')));
     expect(calls.map((call) => call.method), isNot(contains('logOut')));
 
-    await store.open('ben', bringAlong: true);
+    await store.open('ben');
+    await store.bringAlong();
     expect(calls.map((call) => call.method).toList().reversed.take(2), [
       'syncPurchasesForResult',
       'logIn',
@@ -184,11 +185,12 @@ void main() {
   });
 
   test('brings purchases along again if that failed before', () async {
-    await store.open('ann', bringAlong: false);
+    await store.open('ann');
     answers['syncPurchasesForResult'] = failure(
       PurchasesErrorCode.networkError,
     );
-    final failed = await store.open('ben', bringAlong: true);
+    await store.open('ben');
+    final failed = await store.bringAlong();
     expect((failed as Refused).problem, StoreProblem.offline);
 
     // The plugin remembers the user even though the second step failed.
@@ -196,7 +198,8 @@ void main() {
       ..['getAppUserID'] = 'ben'
       ..['syncPurchasesForResult'] = _customer();
     calls.clear();
-    expect(await store.open('ben', bringAlong: true), isA<Answer<void>>());
+    await store.open('ben');
+    expect(await store.bringAlong(), isA<Answer<void>>());
     expect(calls.map((call) => call.method), [
       'getAppUserID',
       'syncPurchasesForResult',
@@ -204,12 +207,13 @@ void main() {
   });
 
   test('brings purchases along when it starts with a new user', () async {
-    await store.open('ben', bringAlong: true);
+    await store.open('ben');
+    await store.bringAlong();
     expect(calls.last.method, 'syncPurchasesForResult');
   });
 
   test('offers the plans that it knows, yearly first', () async {
-    await store.open(null, bringAlong: false);
+    await store.open(null);
     final reply = await store.loadPlans() as Answer<List<PlanOffer>>;
     expect(reply.value, const [
       PlanOffer(
@@ -223,7 +227,7 @@ void main() {
   });
 
   test('buys the package behind an offer', () async {
-    await store.open(null, bringAlong: false);
+    await store.open(null);
     final plans = await store.loadPlans() as Answer<List<PlanOffer>>;
     answers['purchasePackage'] = {
       'customerInfo': _customer(product: 'plus_monthly'),
@@ -243,7 +247,7 @@ void main() {
   });
 
   test('passes on news from the store', () async {
-    await store.open(null, bringAlong: false);
+    await store.open(null);
     final news = store.changes.first;
     await messenger.handlePlatformMessage(
       _channel.name,
@@ -256,7 +260,7 @@ void main() {
   });
 
   test('says what went wrong', () async {
-    await store.open(null, bringAlong: false);
+    await store.open(null);
     for (final (code, problem) in [
       (PurchasesErrorCode.networkError, StoreProblem.offline),
       (PurchasesErrorCode.offlineConnectionError, StoreProblem.offline),

@@ -38,7 +38,7 @@ final class FakeStore implements PlusStore {
   /// Makes every request fail.
   StoreProblem? problem;
 
-  /// Makes only bringing purchases along to a new user fail.
+  /// Makes only [bringAlong] fail.
   StoreProblem? syncProblem;
 
   /// What was asked, in order.
@@ -71,20 +71,19 @@ final class FakeStore implements PlusStore {
   }
 
   @override
-  Future<StoreReply<void>> open(
-    String? userId, {
-    required bool bringAlong,
-  }) async {
-    final opened = _answer('open $userId', () {
-      if (userId == null || userId == _userId) return;
-      if (_userId != null) {
-        // Like the real one, it says at once that the new user has nothing.
-        isKnown = false;
-        _changes.add(_entitlements);
-      }
-      _userId = userId;
-    });
-    if (!bringAlong || opened is! Answer) return opened;
+  Future<StoreReply<void>> open(String? userId) async =>
+      _answer('open $userId', () {
+        if (userId == null || userId == _userId) return;
+        if (_userId != null) {
+          // Like the real one, it says at once that the new user has nothing.
+          isKnown = false;
+          _changes.add(_entitlements);
+        }
+        _userId = userId;
+      });
+
+  @override
+  Future<StoreReply<void>> bringAlong() async {
     if (syncProblem case final problem?) return Refused(problem);
     return _answer('bring along', () => isKnown = true);
   }
