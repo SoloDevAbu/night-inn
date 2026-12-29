@@ -37,13 +37,6 @@ create function private.remember_people(
 ) returns void
 language sql volatile set search_path = ''
 as $$
-  -- Someone else may be deleting the same ones, and there is no need to wait.
-  delete from private.past_people where (user_id, person_id) in (
-    select user_id, person_id from private.past_people
-    where parted_on < private.past_people_since()
-    for update skip locked
-  );
-
   insert into private.past_people as known
     (user_id, person_id, person_name, inn_name, shared_names)
   select mine.id, theirs.id, theirs.display_name,

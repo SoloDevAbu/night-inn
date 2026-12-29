@@ -244,9 +244,19 @@ Beyond that the function returns false.
 
 ## What is deleted by itself
 
-Two jobs of `pg_cron` run every night. One deletes guests without an email who
-have not used the app for a year. The other deletes Supabase's log of sign-ins
-after 30 days, because it holds emails and `delete_account()` does not reach it.
+Three jobs of `pg_cron` run every night. The times are promises of
+`docs/PRIVACY.md`, so change both together.
+
+- `delete_idle_guests()`: guests without an email who have not used the app for a
+  year. Guests with a shared inn stay, because that inn exists only here.
+- `delete_unconfirmed_emails()`: emails that were typed but not confirmed, a day
+  after the last code.
+- `delete_old_rows()`: rows that are of no use any more, such as people from
+  before after 30 days. When you add a table with dates or counts of what
+  someone does, add it here.
+
+Supabase itself keeps the internet address of a phone in `auth.sessions` until the
+session ends.
 
 ## Signing in
 

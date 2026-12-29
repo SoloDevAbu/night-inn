@@ -120,12 +120,14 @@ select pg_temp.sign_out();
 select pg_temp.befriend('ann', 'eve');
 delete from public.friendships;
 select results_eq(
-  'select count(*) from private.past_people', array[2::bigint],
-  'The next goodbye deletes the old ones'
+  $$ select count(*) from private.past_people
+    where (user_id, person_id) = (pg_temp.id('eve'), pg_temp.id('ann')) $$,
+  array[1::bigint], 'Eve remembers Ann'
 );
 delete from auth.users where id = pg_temp.id('ann');
 select is_empty(
-  'select * from private.past_people', 'Nobody is remembered once their account is deleted'
+  $$ select from private.past_people where pg_temp.id('ann') in (user_id, person_id) $$,
+  'Nobody is remembered once their account is deleted'
 );
 
 select * from finish();

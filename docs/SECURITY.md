@@ -15,13 +15,16 @@ in the Play Console.
 | Name, rooms, damage, decorations and last 12 guests of the inn | Supabase | First start with a connection, before there is an email |
 | Email | Supabase, and the email service | The user adds it |
 | Coins, streak, and guests with the days of their first and last visit | Supabase | Once there is an email |
-| Name, friends, gifts, groups, shared inn, blocks, reports | Supabase | The user uses them |
-| Days of nights that count for a shared inn, kept 30 days, and the number of nights for a group | Supabase | The user is in one |
+| Name, friends, gifts, groups, shared inn, blocks, and reports with who sent them | Supabase | The user uses them |
+| Internet address and kind of app, kept with the session until it ends | Supabase | Always, also for guests |
+| How often something with a limit was done today, such as friend codes, joining, inviting, stories and reports | Supabase | The user does it. Gone the next night |
+| Days of nights that count for a shared inn, kept 30 days, and the number of nights per week for a group, kept about a month | Supabase | The user is in one |
 | Grade, minutes slept, planned and late, slips and streak of one night | Supabase function, then Anthropic without the user | Stories by an AI are on |
 | Text of a story, without the user | Supabase | The user reports it |
 | Which features are used and when, with a random id | PostHog | Usage is on |
 | Kind and place of an error, without its message | Sentry | Crash reports are on |
 | Purchases, country of the store, versions, model and language of the phone | Google Play and RevenueCat | The user opens the shop for Plus or packs, or has bought something |
+| Plan, its end and packs, with the account | Supabase, from RevenueCat | The user has bought something |
 | Diagnostics of Google's billing library | Google | As above |
 | Sleep times with breaks | Health Connect, on the phone | "Save my nights" is on |
 
@@ -37,7 +40,7 @@ database overwrites what it deletes.
 | Nobody agreed to any rules before others saw their names | House rules come before everything with other people |
 | A story by the AI could not be reported in the app | "Report this story" below it |
 | The privacy policy was not in the app, and the page for Health Connect had words of its own | Both show `docs/PRIVACY.md` |
-| Guest accounts of uninstalled apps, and Supabase's log of sign-ins, stayed for ever | Deleted every night after a year, and after 30 days |
+| Many things stayed on the server for ever: guests of uninstalled apps, emails that nobody confirmed, the log of sign-ins, dates of shared nights after leaving, old challenges, opened gifts, daily counts | Jobs delete them every night. The times are in `20261229152000_old_data.sql` |
 | The app did not say that the backup shows days of visits, or that the inn is on the server before there is an email | Account and the welcome say it |
 
 ## Permissions
@@ -110,6 +113,8 @@ sends diagnostics with it.
   times. The policy says so.
 - The server cannot check whether a night was really slept. Someone can cheat for
   coins, but reaches no data of others that way.
+- Guests with a shared inn are never deleted by themselves, because the inn is only
+  on the server and would be lost.
 - RevenueCat keeps its record after an account is deleted. The owner deletes it by
   hand when asked.
 - Somebody with the unlocked phone, or root access, can read what is on it. The

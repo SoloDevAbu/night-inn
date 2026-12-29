@@ -20,11 +20,6 @@ begin
   if not public.count_function_use(private.signed_in_user(), 'report_story', 5, 1000) then
     return false;
   end if;
-  delete from private.story_reports where id in (
-    select id from private.story_reports
-    where reported_on < (now() at time zone 'utc')::date - 365
-    for update skip locked
-  );
   insert into private.story_reports (story) values (report_story.story);
   return true;
 end;

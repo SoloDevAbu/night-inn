@@ -26,13 +26,9 @@ select pg_temp.sign_in('ben');
 select is(public.report_story('Hm.'), true, 'Everyone has their own limit');
 
 select pg_temp.sign_out();
-update private.story_reports set reported_on = reported_on - 366 where story = 'Again.';
-select pg_temp.sign_in('ben');
-select public.report_story('Hm again.');
-select pg_temp.sign_out();
 select set_eq(
-  'select story from private.story_reports', array['A rude story.', 'Hm.', 'Hm again.'],
-  'Reports go after a year'
+  'select distinct story from private.story_reports', array['A rude story.', 'Again.', 'Hm.'],
+  'The owner of the app finds them all'
 );
 
 select pg_temp.sign_out();

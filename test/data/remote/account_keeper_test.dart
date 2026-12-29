@@ -297,6 +297,25 @@ void main() {
     expect(backend.saves['user-1']![SaveTopic.inn]!['name'], 'Night Inn');
   });
 
+  test('a guest whom the server has deleted loses nothing', () async {
+    final container = await phone();
+    await container
+        .read(innRepositoryProvider)
+        .change((inn) => inn.rename('Bat Towers'));
+    final before = await gameOn(container);
+
+    // The server deletes guests after a year without use.
+    backend
+      ..inns.clear()
+      ..endSession();
+    await settle(container);
+
+    expect(stateOf(container), const Guest(account: Account(id: 'user-2')));
+    expect(await gameOn(container), before);
+    expect(backend.inns.keys, ['user-2']);
+    expect(backend.inns['user-2']!['name'], 'Bat Towers');
+  });
+
   test('changes made offline arrive later', () async {
     final container = await phone();
     await logIn(container);

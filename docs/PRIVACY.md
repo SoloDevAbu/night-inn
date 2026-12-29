@@ -66,15 +66,17 @@ recordings or blocked apps.
   codes, gifts and blocks to make that work.
 - Members of a challenge group see your name and how many nights of the week
   count. The number goes up when your phone sends a night, usually in the
-  morning.
+  morning. We keep these numbers for about a month.
 - The partner in a shared inn sees your name and what your nights do there:
   coins after good ones, damage after bad ones. From that they can guess how you
   slept, and about when your phone told us. We keep the dates of those nights
   for 30 days, so that none counts twice.
 - When two people part, both can still find the other in a list for 30 days, to
   block or report them.
-- When you report someone, we get their name, the names of what you shared, and
-  your reason. They are not told.
+- When you report someone, we get their name, the names of what you shared, your
+  reason, and that the report is from you. They are not told.
+- We count some things that you do in a day, such as trying friend codes or
+  asking for a story, because there are limits. The count goes the next night.
 
 ## Stories by an AI
 
@@ -119,8 +121,12 @@ Google Play takes the payment. We never see your card. When you open the page
 for Night Inn Plus or the packs, our helper RevenueCat gets a random number or
 the number of your account, what you bought, the country of your store, the
 versions of the app and of Android, and the model and language of your phone.
-The part of Google Play that is built into the app can tell Google how well a
-purchase worked.
+Once you have bought something, that also happens whenever you open the app, to
+see whether it is still yours. The part of Google Play that is built into the
+app can tell Google how well a purchase worked.
+
+Our server keeps what you bought with your account: whether you have Plus, until
+when, and which packs.
 
 ## Who helps us
 
@@ -128,17 +134,23 @@ These companies handle data for us, and only for what is written here: Supabase
 (server and accounts), Anthropic (stories by an AI), RevenueCat (purchases),
 PostHog (usage) and Sentry (crashes). An email service sends the codes for
 signing in. Like every server, theirs see the internet address of your phone
-while it talks to them. Everything is encrypted on its way.
+while it talks to them. Ours also keeps that address, and the kind of app that
+connected, for as long as you are signed in, also as a guest. Everything is
+encrypted on its way.
 
 We give data to nobody else, unless the law forces us to.
 
 ## How long we keep it
 
-- Your account, inn and backup: until you delete them. A guest account without
-  an email is deleted after a year without use.
+- Your account, inn, backup, friends and what you bought: until you delete them.
+  A guest account without an email is deleted after a year without use. If it
+  has a shared inn we keep it, because that inn is nowhere else.
+- An email that you typed but did not confirm: about a day.
+- Gifts that were opened: about a month.
 - Notes about signing in: 30 days in our database. The records of our server
   company go after a short time too.
-- Reports about a person: until that person's account is deleted.
+- Reports about a person: until that person's account is deleted. Reports about
+  a story: a year.
 - Your record at RevenueCat stays after you delete your account, because it
   proves what you bought. Ask us to delete it.
 
