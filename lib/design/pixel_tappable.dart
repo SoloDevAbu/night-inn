@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:night_inn/design/pixel_touch.dart';
 
 /// How a control should look right now.
 typedef PixelTapState = ({bool pressed, bool focused, bool enabled});
@@ -80,13 +81,27 @@ class _PixelTappableState extends State<PixelTappable> {
       ? KeyEventResult.handled
       : KeyEventResult.ignored;
 
-  void _press() => widget.onPressed?.call();
+  void _press() {
+    final onPressed = widget.onPressed;
+    if (onPressed == null) return;
+    // First, because the control may be gone afterwards.
+    PixelTouchScope.report(context, switch (widget.toggled) {
+      null => PixelTouch.tap,
+      false => PixelTouch.switchOn,
+      true => PixelTouch.switchOff,
+    });
+    onPressed();
+  }
 
   void _startRepeating() {
     _setPressed(pressed: true);
     _press();
     _repeat?.cancel();
-    _repeat = Timer.periodic(_repeatTime, (_) => _press());
+    _repeat = Timer.periodic(
+      _repeatTime,
+      // Only the first one is a touch.
+      (_) => widget.onPressed?.call(),
+    );
   }
 
   void _stopRepeating() {
@@ -110,7 +125,7 @@ class _PixelTappableState extends State<PixelTappable> {
       selected: widget.selected,
       enabled: _enabled,
       label: label,
-      onTap: widget.onPressed,
+      onTap: _enabled ? _press : null,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -141,7 +156,7 @@ class _PixelTappableState extends State<PixelTappable> {
               onTapDown: _enabled ? (_) => _setPressed(pressed: true) : null,
               onTapUp: _enabled ? (_) => _setPressed(pressed: false) : null,
               onTapCancel: _enabled ? () => _setPressed(pressed: false) : null,
-              onTap: widget.onPressed,
+              onTap: _enabled ? _press : null,
               onLongPress: repeats ? _startRepeating : null,
               child: ExcludeSemantics(
                 excluding: label != null,

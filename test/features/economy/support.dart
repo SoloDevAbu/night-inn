@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ni_sounds/ni_sounds_fake.dart';
 import 'package:night_inn/data/providers.dart';
 import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
@@ -11,7 +12,9 @@ import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/events/events.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/features/inn/inn.dart';
+import 'package:night_inn/features/native/native.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
 import '../../data/telemetry/fake_telemetry_service.dart';
@@ -71,6 +74,13 @@ Future<ProviderContainer> startEconomy(
   if (inn != null) await inns.change(inn);
   return container;
 }
+
+/// What the user heard, apart from their own taps.
+List<String> heardIn(ProviderContainer container) => [
+  for (final sound
+      in (container.read(effectPlayerProvider) as FakeEffectPlayer).played)
+    if (sound != GameCue.tap.asset) sound,
+];
 
 /// Lets the database answer.
 Future<void> settle(WidgetTester tester) async {

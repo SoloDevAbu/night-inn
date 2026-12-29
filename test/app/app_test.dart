@@ -32,13 +32,11 @@ void main() {
     await pumpApp(tester, await createTestContainer());
     await tester.ensureVisible(find.text('Settings'));
     await tester.tap(find.text('Settings'));
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpDoors();
     expect(find.text('Your inn'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Back'));
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpDoors();
     expect(find.text('Your inn'), findsNothing);
   });
 
@@ -67,8 +65,7 @@ void main() {
   testWidgets('the system back button returns home', (tester) async {
     await pumpApp(tester, await createTestContainer(), location: '/settings');
     await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpDoors();
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Your inn'), findsNothing);

@@ -13,6 +13,7 @@ import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/features/economy/shop_screen.dart';
 import 'package:night_inn/features/events/events.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/features/inn/inn.dart';
 import 'package:night_inn/game/inn/inn_sprites.dart';
 
@@ -297,6 +298,7 @@ void main() {
     expect(find.text('Decorate'), findsOneWidget);
     expect(picture(tester).marker, isNotNull);
     expect(container.read(walletProvider).requireValue.coins, 75);
+    expect(heardIn(container), [GameCue.place.asset]);
     // Paid for, so it is kept even if the app closes now.
     expect(saved(container).single.decorationId, 'potted_fern');
     await tap(tester, 'Put it here');
@@ -433,6 +435,8 @@ void main() {
       AnalyticsEvent.areaOpened(AreaId.kitchen),
       const AnalyticsEvent.decorationPlaced(),
     ]);
+    // The clock stands still here, and at one moment the most special wins.
+    expect(heardIn(container), [GameCue.repair.asset, GameCue.area.asset]);
     await tester.pump(const Duration(seconds: 5));
   });
 }

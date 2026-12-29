@@ -3,3 +3,4 @@
 library;
 
 export 'src/fake_ambient_player.dart';
+export 'src/fake_effect_player.dart';

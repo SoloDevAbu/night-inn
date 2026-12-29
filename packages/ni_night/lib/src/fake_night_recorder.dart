@@ -23,6 +23,9 @@ class FakeNightRecorder implements NightRecorder {
   /// Set to refuse every start for this reason.
   RecordingStart? startProblem;
 
+  /// How long [stop] takes. The real one first finishes reading the microphone.
+  Duration stopTime = Duration.zero;
+
   /// The sound that is playing, if any.
   String? get playingId => _playingId;
 
@@ -195,6 +198,7 @@ class FakeNightRecorder implements NightRecorder {
 
   @override
   Future<void> stop() async {
+    if (stopTime > Duration.zero) await Future<void>.delayed(stopTime);
     tick();
     _finish(RecordingEnd.stopped, now());
   }

@@ -4,6 +4,7 @@ import 'package:night_inn/design/design_strings.dart';
 import 'package:night_inn/design/night_palette.dart';
 import 'package:night_inn/design/pixel_canvas.dart';
 import 'package:night_inn/design/pixel_metrics.dart';
+import 'package:night_inn/design/pixel_touch.dart';
 
 /// Picks a value between [min] and [max] in equal steps. A null [onChanged]
 /// disables it.
@@ -79,7 +80,10 @@ class _PixelSliderState extends State<PixelSlider> {
     final thumb = _thumbColumns * unit;
     final fraction = (x - thumb / 2) / (width - thumb);
     final step = (fraction.clamp(0.0, 1.0) * widget.divisions).round();
-    if (step != (_dragStep ?? _step)) widget.onChanged?.call(_valueAt(step));
+    if (step != (_dragStep ?? _step)) {
+      PixelTouchScope.report(context, PixelTouch.step);
+      widget.onChanged?.call(_valueAt(step));
+    }
     _dragStep = step;
   }
 
@@ -92,6 +96,7 @@ class _PixelSliderState extends State<PixelSlider> {
   void _nudge(int by) {
     final step = (_step + by).clamp(0, widget.divisions);
     if (!_enabled || step == _step) return;
+    PixelTouchScope.report(context, PixelTouch.step);
     widget.onChanged?.call(_valueAt(step));
     widget.onChangeEnd?.call(_valueAt(step));
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:night_inn/design/design.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 import 'package:night_inn/features/home/home.dart';
 import 'package:night_inn/features/settings/settings.dart';
 
@@ -22,7 +23,15 @@ class NightInnApp extends ConsumerWidget {
           data: media.copyWith(
             disableAnimations: media.disableAnimations || lessMotion,
           ),
-          child: child!,
+          child: PixelTouchScope(
+            onTouch: (touch) {
+              // It runs from the start, unless a test leaves it out.
+              if (ref.read(feedbackProvider.exists)) {
+                ref.read(feedbackProvider).touch(touch);
+              }
+            },
+            child: child!,
+          ),
         );
       },
     );

@@ -23,3 +23,4 @@ export 'package:night_inn/design/pixel_text.dart';
 export 'package:night_inn/design/pixel_text_field.dart';
 export 'package:night_inn/design/pixel_time_picker.dart';
 export 'package:night_inn/design/pixel_toast.dart';
+export 'package:night_inn/design/pixel_touch.dart';

@@ -52,6 +52,10 @@ final NotifierProvider<SettingNotifier<bool>, bool> alarmSnoozeProvider =
 - `homeActions` adds a button to the home screen. `startupProviders` keeps a
   provider running from the start, for work that no screen triggers. It opens a
   screen with `ref.read(routerProvider).go('/alarm')`.
+- Controls from `lib/design/` answer a touch with a sound and a tick by
+  themselves. For something that worked out, such as a repair, call
+  `ref.read(feedbackProvider).play(GameCue.repair)`. It stays silent at night,
+  during an alarm and while recording, so never play a sound any other way.
 - Every screen is a `PixelScreen`, which brings the title and back button.
 - Widget tests use `test/support/app_harness.dart`, which runs the whole app on
   an empty database and fake plugins. Give it only the `routes` under test when

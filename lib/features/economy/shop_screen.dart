@@ -12,6 +12,7 @@ import 'package:night_inn/features/economy/economy_loader.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
 import 'package:night_inn/features/events/events.dart';
+import 'package:night_inn/features/feedback/feedback.dart';
 
 /// Sells decorations, with those of the festival that is on and those for the
 /// room called [area] first. Closes with
@@ -145,7 +146,9 @@ class _Item extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
+    final feedback = ref.read(feedbackProvider);
     final (:result, :piece) = await data.site.buy(ref, item.decoration);
+    if (piece != null) feedback.play(GameCue.place);
     if (!context.mounted) return;
     if (piece == null) return explainBuildResult(context, result);
     context.pop(piece);

@@ -22,6 +22,7 @@ merged.
 | Festivals with their guests and decorations, names and stories, `assets/content/events/` | Written for this project | Original |
 | Block screen picture, `assets/blocking/closed_inn.png` | Drawn in code for this project, in `test/features/blocking/closed_inn_test.dart` | Original |
 | Rain and fireplace loops, `assets/audio/ambient/` | Made from random numbers for this project by `tool/audio/make_ambient.dart` | Original |
+| Sound effects, `assets/audio/effects/` | Made from sine waves and random numbers for this project by `tool/audio/make_effects.dart` | Original |
 | Sleep sounds scene and icons, `lib/features/sounds/`, `packages/ni_sounds/android/src/main/res/` | Drawn in code for this project | Original |
 | Cards of the shared video and image, `lib/features/share/` | Drawn in code for this project, with the fonts and sprites of the app | Original |
 | Guests, monsters, rooms, furniture and the outside of the inn, `assets/sprites/` | Drawn in code for this project, `tool/art/` | Original |
