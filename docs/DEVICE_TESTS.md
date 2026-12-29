@@ -72,3 +72,10 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2C-4-2 | In Decorate, swipe up and down with a finger on an empty part of the room, then on the list below | The screen scrolls | Not run |
 | 2C-4-3 | Turn on TalkBack, open Decorate and place a decoration with the arrow buttons only | Each button is read out, and so is the place where the decoration is or that something is in the way | Not run |
 | 2C-5-1 | Open the inn at bedtime, sleep, and tap I'm awake in the morning. Then tap To the inn | The morning lists who came and the coins, and the new guest walks around the inn | Not run |
+| 3D-1-1 | Open Settings, tap Home screen widget and let the phone add it. Then hold it and drag its edges to several sizes | It shows your own inn with sharp pixels at every size, with the inn's name and a message below, and no text or corner looks cut off | Not run |
+| 3D-1-2 | Rename the inn, or place a decoration in the lobby, and go to the home screen | The widget shows the change within a few seconds | Not run |
+| 3D-1-3 | Look at the widget by day and after 21:00 without opening the app in between | By day the sky is bright. At night it is dark, the lamps glow and guests sleep in the beds. The change can take 10 minutes | Not run |
+| 3D-1-4 | Close the app, start it by tapping the widget, and open the inn at bedtime. With the night screen open, go to the home screen and tap the widget. Look at the widget again after the wake time | It says that the inn is open, and in the morning that you can see who came. The tap returns to the night screen | Not run |
+| 3D-1-5 | Restart the phone, unlock it and wait a minute | The widget shows the inn again without opening the app | Not run |
+| 3D-1-6 | Leave the widget on the home screen for a day, then look at the battery use of Night Inn in the phone's settings | The widget adds nothing that you can notice | Not run |
+| 3D-1-7 | Turn on TalkBack and touch the widget | It reads the message and what the picture shows, and a double tap opens the app | Not run |
