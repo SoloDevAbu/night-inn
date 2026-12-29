@@ -8,7 +8,9 @@ const _fakeAdb = r'''
 #!/usr/bin/env bash
 case "$*" in
   "install -r app.apk") ;;
-  "logcat -b all -c") ;;
+  "logcat -b all -c")
+    echo x >> "$STATE.clears"
+    (($(wc -l < "$STATE.clears") > FAILED_CLEARS)) ;;
   "shell am start -n com.solodevabu.nightinn/.MainActivity") ;;
   "logcat -b crash -d") echo "$CRASH" ;;
   "logcat -d -s ActivityTaskManager:I") echo "$DRAWN" ;;
@@ -24,6 +26,7 @@ esac
 
 const _healthy = {
   'CRASH': '',
+  'FAILED_CLEARS': '0',
   'DRAWN':
       'I ActivityTaskManager: Fully drawn '
       'com.solodevabu.nightinn/.MainActivity: +1s200ms',
@@ -65,7 +68,13 @@ void main() {
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
   });
 
+  test('clearing the log may fail at first', () {
+    final result = start({'FAILED_CLEARS': '1'});
+    expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+  });
+
   final broken = {
+    'the log could not be cleared': {'FAILED_CLEARS': '99'},
     'the app crashed': {'CRASH': 'Process: com.solodevabu.nightinn, PID: 100'},
     'nothing was drawn': {'DRAWN': ''},
     'the app stopped or restarted': {'LATER_PID': ''},
@@ -81,6 +90,14 @@ void main() {
       expect(result.stdout, contains('FAILED: $reason'));
     });
   }
+
+  test('fails when Flutter hides the first frame of an error', () {
+    final result = start({
+      'FLUTTER': 'I flutter : #1      NightKeeper.end (a)',
+    });
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('FAILED: the app has an error'));
+  });
 
   test('fails when the app comes back after stopping', () {
     final result = start({'LATER_PID': '200'});

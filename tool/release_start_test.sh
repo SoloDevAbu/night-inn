@@ -26,7 +26,13 @@ check_crashes() {
 }
 
 adb install -r "$apk"
-adb logcat -b all -c
+# Clearing the log sometimes fails for a moment. It has to work, because an old
+# line in the log could let a broken app pass.
+for attempt in 1 2 3 4 5; do
+  adb logcat -b all -c && break
+  ((attempt < 5)) || fail "the log could not be cleared"
+  sleep 1
+done
 adb shell am start -n "$app/.MainActivity"
 
 # Flutter reports this once its first frame is on the screen. Without it, the
@@ -46,8 +52,9 @@ check_crashes
   fail "the app stopped or restarted"
 adb shell dumpsys activity activities | grep -E "ResumedActivity.* $app/" > /dev/null ||
   fail "the app is no longer on the screen"
-# An error in Dart leaves the app open, and Flutter writes its stack to the log.
-if adb logcat -d -s flutter:I | grep -E "Unhandled Exception|: #0 " > /dev/null; then
+# An error in Dart leaves the app open, and Flutter writes its stack to the log,
+# without the frames of its own that it hides, so the first may not be #0.
+if adb logcat -d -s flutter:I | grep -E "Unhandled Exception|: #[0-9]+ +" > /dev/null; then
   fail "the app has an error that it did not handle"
 fi
 
