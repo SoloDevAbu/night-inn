@@ -33,6 +33,9 @@ kotlin {
 
 dependencies {
     implementation("androidx.glance:glance-appwidget:1.2.0")
+    // Glance asks for 2.7.1. Its database loses its constructor to R8, and a release build then
+    // crashes at every start.
+    implementation("androidx.work:work-runtime:2.11.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
     testImplementation("org.robolectric:robolectric:4.18.1")
