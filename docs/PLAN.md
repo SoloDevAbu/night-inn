@@ -60,8 +60,8 @@ at night and monsters wreck it. Android first, offline first.
 | 2D-3 Morning story function | done | [#27](https://github.com/SoloDevAbu/night-inn/pull/27) |
 | 2D-4 Analytics and crash reports | done | [#10](https://github.com/SoloDevAbu/night-inn/pull/10) |
 | 3A Monster attacks | done | [#32](https://github.com/SoloDevAbu/night-inn/pull/32), [#35](https://github.com/SoloDevAbu/night-inn/pull/35) |
-| 3B-1 Sleep talk to text | next | |
-| 3B-2 Speech bubbles and morning story | | |
+| 3B-1 Sleep talk to text | done | [#38](https://github.com/SoloDevAbu/night-inn/pull/38) |
+| 3B-2 Speech bubbles and morning story | next | |
 | 3C-1 Friends, visits, gifts, pranks | done | [#33](https://github.com/SoloDevAbu/night-inn/pull/33), [#37](https://github.com/SoloDevAbu/night-inn/pull/37) |
 | 3C-2 Shared inn and group challenges | next | |
 | 3D-1 Home screen widget | done | [#34](https://github.com/SoloDevAbu/night-inn/pull/34) |
@@ -163,7 +163,7 @@ A task starts as soon as its own needs are met.
 | Task | Needs | Owns | Finished when |
 | --- | --- | --- | --- |
 | 3A | 2A, 2C | `lib/game/monsters/`, `lib/features/attacks/` | Opening a blocked app triggers a monster, visible damage and a repair path. Damage is capped per night and emergency unlock causes none |
-| 3B-1 | 2B-2 | `packages/ni_speech/`, `assets/models/whisper/` | whisper.cpp turns kept clips into text on the phone, while charging or in the morning, and can be cancelled |
+| 3B-1 | 2B-2 | `packages/ni_speech/`, `assets/models/whisper/`, `lib/features/transcripts/` | whisper.cpp turns kept clips into text on the phone, in the morning once the inn is closed, and can be cancelled |
 | 3B-2 | 3B-1, 2C, 2D-3 | `lib/features/morning/`, `assets/content/stories/` | Sleep talk shows as a guest's speech bubble with the real clip. The innkeeper tells a short story, with prewritten ones offline |
 | 3C-1 | 2C, 2D | `lib/features/friends/`, `supabase/migrations/*_friends*`, `supabase/functions/friends_*/` | Invite codes, visits, gifts, guest and prank sending, help with repairs, block and report. Pranks cannot cause real loss |
 | 3C-2 | 3C-1 | `lib/features/shared_inn/`, `lib/features/challenges/`, `supabase/migrations/*_challenges*` | One inn shared with a partner, including leaving it, and weekly group challenges |

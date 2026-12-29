@@ -21,3 +21,7 @@ merged.
 | Rain and fireplace loops, `assets/audio/ambient/` | Made from random numbers for this project by `tool/audio/make_ambient.dart` | Original |
 | Sleep sounds scene and icons, `lib/features/sounds/`, `packages/ni_sounds/android/src/main/res/` | Drawn in code for this project | Original |
 | Guests, monsters, rooms, furniture and the outside of the inn, `assets/sprites/` | Drawn in code for this project, `tool/art/` | Original |
+| Whisper speech model, `assets/models/whisper/ggml-base-q5_1.bin` | [whisper.cpp models](https://huggingface.co/ggerganov/whisper.cpp) made from [OpenAI Whisper](https://github.com/openai/whisper), unchanged | MIT, `packages/ni_speech/LICENSE`, which the app shows |
+| whisper.cpp 1.9.6, which runs Whisper, `packages/ni_speech/third_party/` | [GitHub](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6) | MIT, `packages/ni_speech/LICENSE`. Update that file too when updating whisper.cpp |
+| Speech for tests, `packages/ni_speech/android/src/androidTest/assets/sounds/speech.wav` | John F. Kennedy's inaugural address, 1961, from [whisper.cpp's samples](https://github.com/ggml-org/whisper.cpp/tree/v1.9.6/samples). Not in the app | Public domain, a work of the US government |
+| Snoring for tests, `packages/ni_speech/android/src/androidTest/assets/sounds/snoring.wav` | Made for this project with `packages/ni_night/tool/make_test_sounds.py`. Not in the app | Original |

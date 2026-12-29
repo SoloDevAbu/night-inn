@@ -202,8 +202,10 @@ enum class SpeechProblem(val raw: Int) {
   CLIP_MISSING(1),
   CANCELLED(2),
   FAILED(3),
+  /** Other apps need the memory right now. Worth another try later. */
+  TOO_LITTLE_MEMORY(4),
   /** This phone or build cannot turn speech into text. */
-  UNSUPPORTED(4);
+  UNSUPPORTED(5);
 
   companion object {
     private val pigeonValues = values()

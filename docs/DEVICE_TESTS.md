@@ -72,6 +72,10 @@ the latest green CI run on `main`, download `night-inn-android`, and install
 | 2C-4-2 | In Decorate, swipe up and down with a finger on an empty part of the room, then on the list below | The screen scrolls | Not run |
 | 2C-4-3 | Turn on TalkBack, open Decorate and place a decoration with the arrow buttons only | Each button is read out, and so is the place where the decoration is or that something is in the way | Not run |
 | 2C-5-1 | Open the inn at bedtime, sleep, and tap I'm awake in the morning. Then tap To the inn | The morning lists who came and the coins, and the new guest walks around the inn | Not run |
+| 3B-1-1 | Once 3B-2 is merged. With recording on, open the inn, say two clear sentences from 1 m away and mumble one from 3 m away, a minute apart. Close the inn, turn on airplane mode and keep the app open for a minute | The clear sentences appear as text. The mumble has text that is roughly right, or none. The app stays smooth meanwhile | Not run |
+| 3B-1-2 | As 3B-1-1, but in another language that you speak | Note whether the text is right, wrong or missing | Not run |
+| 3B-1-3 | After a night with many sleep talk clips, open the app in the morning and swipe it away within seconds. Open it again | The app opens as usual, and the missing texts appear one after another | Not run |
+| 3B-1-4 | Do 3B-1-1 on the oldest 64-bit phone you have | The texts appear within a few minutes, and the app does not close by itself | Not run |
 | 3C-1-1 | Needs two phones and a build with the Supabase keys. On the first, open Friends and send the code to the second with Copy. Type it in there | Both phones list the other one, on the first after opening Friends again | Not run |
 | 3C-1-2 | Tap the friend on each phone, and drag and pinch their inn | The friend's own rooms, decorations and guests are there, and the view moves without stutter | Not run |
 | 3C-1-3 | Send a present, a guest, a prank and help with a damaged room. Open all four on the other phone, once from the morning screen after a night | Each opens once. The present is in storage, the guest in the guest book, the room is a bit better, and the prank broke nothing | Not run |
