@@ -11,6 +11,8 @@ def addMirror = { repositories ->
         repository.content {
             excludeGroupByRegex('androidx\\..*')
             excludeGroupByRegex('com\\.android(\\..*)?')
+            // And these from Flutter's, see below.
+            excludeGroup('io.flutter')
         }
     }
 }
@@ -31,6 +33,13 @@ allprojects { project ->
     if (project.gradle.parent == null) addMirror(project.repositories)
     // Plugins from pub.dev name their own Gradle plugins here.
     addMirror(project.buildscript.repositories)
+    // Only Flutter's own repository has these, and it's last in the list. Maven
+    // Central would be asked first, and a refusal there ends the build.
+    project.repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        if (repository.url?.host == 'repo.maven.apache.org') {
+            repository.content { excludeGroup('io.flutter') }
+        }
+    }
     // Robolectric downloads Android itself while the tests run.
     project.tasks.withType(Test).configureEach {
         systemProperty 'robolectric.dependency.repo.url', mirrorUrl
