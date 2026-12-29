@@ -5,7 +5,7 @@ import 'package:night_inn/features/friends/friends_server.dart';
 
 /// Friends in memory, for tests and for `--dart-define=FAKE_BACKEND=true`.
 /// Typing in [goodCode] makes a friend with an inn to visit.
-final class FakeFriendsServer implements FriendsServer {
+class FakeFriendsServer implements FriendsServer {
   static const goodCode = 'MNGHT0WL';
 
   /// Makes every request fail.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_inn/data/providers.dart';
@@ -64,6 +66,32 @@ void main() {
       expect(entry.visits, 1);
       expect(entry.lastVisit, LocalDate(2026, 12, 28));
       expect(await container.coins(), 10);
+    });
+
+    test('a guest joins those of last night in the house', () async {
+      // It is the 28th, and a night counts for the evening it began.
+      for (final (last, date) in [
+        (LocalDate(2026, 12, 27), LocalDate(2026, 12, 27)),
+        (LocalDate(2026, 12, 26), LocalDate(2026, 12, 26)),
+        (LocalDate(2026, 12, 20), LocalDate(2026, 12, 28)),
+      ]) {
+        final container = await friendsContainer(server);
+        await container
+            .read(guestBookRepositoryProvider)
+            .change((book) => book.welcome('barnaby_sheet', last));
+        await open(container, gift(GiftKind.guest, 'mothilda'));
+        final book = await container.book();
+        expect(book.entries['mothilda']!.lastVisit, date);
+        expect(book.entries['barnaby_sheet']!.lastVisit, last);
+      }
+    });
+
+    test('nobody waits until the server knows', () async {
+      final slow = _SlowServer()..gifts.add(gift(GiftKind.prank, 'ping_imp'));
+      final container = await friendsContainer(slow);
+      expect(await open(container, slow.gifts.single), isA<PrankInside>());
+      expect(await container.coins(), 2);
+      expect(await load(container), isEmpty);
     });
 
     test('a prank breaks nothing, whatever the monster', () async {
@@ -200,4 +228,11 @@ void main() {
       expect(await container.coins(), 50);
     });
   });
+}
+
+/// Never answers when it hears that a gift was opened.
+class _SlowServer extends FakeFriendsServer {
+  @override
+  Future<Reply<void>> markOpened(Iterable<String> giftIds) =>
+      Completer<Reply<void>>().future;
 }

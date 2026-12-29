@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:night_inn/data/remote/backend.dart';
 import 'package:night_inn/domain/core/seeded_random.dart';
 import 'package:night_inn/domain/core/value.dart';
@@ -5,6 +6,15 @@ import 'package:night_inn/domain/friends/friend_rules.dart';
 import 'package:night_inn/domain/friends/gift.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+
+/// A name that someone else chose, short enough for every screen. This app
+/// allows 24 characters, but the server takes 200 from any other program, and a
+/// name must never push the way to block someone off the screen.
+String _short(String name) {
+  const most = 24;
+  final letters = name.characters;
+  return letters.length <= most ? name : '${letters.take(most - 1)}…';
+}
 
 /// Whoever types in [code] becomes a friend.
 final class FriendCode extends Value {
@@ -33,10 +43,12 @@ enum AddResult {
 final class Friend extends Value {
   new({
     required this.id,
-    required this.name,
-    this.innName,
+    required String name,
+    String? innName,
     Iterable<GiftKind> sent = const [],
-  }) : sent = Set.unmodifiable(sent);
+  }) : name = _short(name),
+       innName = innName == null ? null : _short(innName),
+       sent = Set.unmodifiable(sent);
 
   final String id;
   final String name;
@@ -75,7 +87,7 @@ final class FriendInn extends Value {
         return FriendInn(
           inn: Inn(
             id: ownerId,
-            name: name,
+            name: _short(name),
             // Its guests walk around in their own way, the same on every visit.
             seed: SeededRandom.from(ownerId.codeUnits).nextInt(1 << 31),
             areas: rooms,
@@ -84,7 +96,8 @@ final class FriendInn extends Value {
             for (final (index, item) in decorations.indexed)
               ?_decoration('$index', item),
           ],
-          guestIds: guests.whereType<String>(),
+          // As many as the app of an owner sends.
+          guestIds: guests.whereType<String>().toSet().take(12),
         );
       }
     }
@@ -146,7 +159,7 @@ final class FriendInn extends Value {
 }
 
 final class BlockedPerson extends Value {
-  const new({required this.id, required this.name});
+  new({required this.id, required String name}) : name = _short(name);
 
   final String id;
 

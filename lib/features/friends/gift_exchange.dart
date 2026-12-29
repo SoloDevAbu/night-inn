@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:night_inn/data/economy/wallet_repository.dart';
 import 'package:night_inn/data/guest/guest_book_repository.dart';
 import 'package:night_inn/data/inn/decoration_repository.dart';
@@ -9,9 +11,11 @@ import 'package:night_inn/domain/core/value.dart';
 import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/friends/friend_rules.dart';
 import 'package:night_inn/domain/friends/gift.dart';
+import 'package:night_inn/domain/guest/guest.dart';
 import 'package:night_inn/domain/inn/attack_rules.dart';
 import 'package:night_inn/domain/inn/decoration.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/domain/time/local_date.dart';
 import 'package:night_inn/domain/time/local_time_zone.dart';
 import 'package:night_inn/features/economy/economy.dart';
 import 'package:night_inn/features/friends/friends_server.dart';
@@ -114,7 +118,7 @@ final class GiftExchange {
     ];
     // The server missed that they were opened. If it misses this too, the next
     // time will do.
-    if (opened.isNotEmpty) await _server.markOpened(opened);
+    if (opened.isNotEmpty) unawaited(_server.markOpened(opened));
     return Done([
       for (final gift in reply.value)
         if (!opened.contains(gift.id)) gift,
@@ -146,7 +150,9 @@ final class GiftExchange {
             );
           case GuestInside(:final profile):
             final today = _zone.dateAt(now);
-            await _book.change((book) => book.welcome(profile.guest.id, today));
+            await _book.change(
+              (book) => book.welcome(profile.guest.id, _arrival(book, today)),
+            );
           case RepairInside(:final area):
             await _inns.change(
               (inn) => inn.mend(area, FriendBalance.repairPoints),
@@ -155,9 +161,22 @@ final class GiftExchange {
         }
       },
     );
-    // If this gets lost, [load] says it again.
-    await _server.markOpened([gift.id]);
+    // Nobody should wait for this. If it gets lost, [load] says it again.
+    unawaited(_server.markOpened([gift.id]));
     return content;
+  }
+
+  /// The inn shows whoever came on the latest date, and a night counts for the
+  /// evening it began. So a guest from a friend joins the guests of last night
+  /// instead of taking their place.
+  static LocalDate _arrival(GuestBook book, LocalDate today) {
+    // After midnight, last night began two dates ago.
+    final lastNight = today.addDays(-2);
+    LocalDate? latest;
+    for (final GuestEntry(lastVisit: date) in book.entries.values) {
+      if (date >= lastNight && (latest == null || date > latest)) latest = date;
+    }
+    return latest ?? today;
   }
 
   static GiftContent _look(

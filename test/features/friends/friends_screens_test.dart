@@ -267,6 +267,73 @@ void main() {
     });
   });
 
+  testWidgets('coming back without a connection keeps the screen', (
+    tester,
+  ) async {
+    await open(tester, friendsLocation);
+    await tester.enterText(find.byType(EditableText), 'MNGH');
+    server.problem = BackendProblem.unreachable;
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await settle(tester);
+    expect(find.text('Mina'), findsOneWidget);
+    expect(find.text('MNGH'), findsOneWidget);
+    // Said once, in place of the code.
+    expect(
+      find.text(FriendsStrings.problem(BackendProblem.unreachable)),
+      findsOneWidget,
+    );
+
+    server.problem = null;
+    server.friends.clear();
+    await tap(tester, FriendsStrings.tryAgain);
+    expect(find.text('Mina'), findsNothing);
+    expect(find.text('MNGH'), findsOneWidget);
+  });
+
+  testWidgets('a very long name does not get in the way of a block', (
+    tester,
+  ) async {
+    final name = 'W' * 200;
+    server
+      ..friends[0] = Friend(id: 'mina', name: name, innName: name)
+      ..gifts.add(gift(GiftKind.guest, 'mothilda'));
+    final container = await open(
+      tester,
+      friendsLocation,
+      size: const Size(320, 568),
+      textScale: 2,
+    );
+    await tap(tester, FriendsStrings.gift(GiftKind.guest));
+    await tap(tester, FriendsStrings.lovely);
+    container.read(routerProvider).go(sendLocation('mina', GiftKind.prank));
+    await tap(tester, 'Scroll Goblin');
+    await tap(tester, FriendsStrings.sendNow);
+    expect(tester.takeException(), isNull);
+
+    container.read(routerProvider).go(minasLocation);
+    await tap(tester, FriendsStrings.more);
+    await tap(tester, FriendsStrings.remove);
+    await tap(tester, 'Cancel');
+    await tap(tester, FriendsStrings.more);
+    await tap(tester, FriendsStrings.block);
+    await tap(tester, FriendsStrings.block);
+    expect(server.friends, isEmpty);
+    expect(tester.takeException(), isNull);
+
+    container.read(routerProvider).go(blockedLocation);
+    await tap(tester, FriendsStrings.unblock);
+    await tap(tester, FriendsStrings.unblockConfirm);
+    expect(server.blocked, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   group('a gift', () {
     testWidgets('opens and leaves the list', (tester) async {
       server.gifts.add(gift(GiftKind.guest, 'mothilda'));

@@ -90,11 +90,43 @@ Future<Reply<T>> _online<T>(
   return await load(server);
 }
 
+/// Like [_online], but keeps the last answer while there is no connection.
+/// People leave the app to look up a code or a message, and should find the
+/// screen as it was.
+Future<Reply<T>> _remembered<T>(
+  Ref ref,
+  String what,
+  Future<Reply<T>> Function(FriendsServer server) load,
+) async {
+  final memory = ref.watch(
+    _memoryProvider((what: what, user: ref.watch(_userProvider)?.id)),
+  );
+  final reply = await _online(ref, load);
+  switch (reply) {
+    case Done():
+      memory.answer = reply;
+    case Failed(problem: BackendProblem.unreachable || BackendProblem.tooMany):
+      if (memory.answer case final Done<T> last) return last;
+    case Failed():
+  }
+  return reply;
+}
+
+class _Memory {
+  Object? answer;
+}
+
+// The type of a family has no public name.
+// ignore: specify_nonobvious_property_types
+final _memoryProvider = Provider.autoDispose
+    .family<_Memory, ({String what, String? user})>((_, _) => _Memory());
+
 final FutureProvider<Reply<List<Friend>>> friendListProvider =
     FutureProvider.autoDispose(
-      (ref) => _online(ref, (server) => server.loadFriends()),
+      (ref) => _remembered(ref, 'friends', (server) => server.loadFriends()),
     );
 
+// Not remembered, because an old code may have stopped working.
 final FutureProvider<Reply<FriendCode>> friendCodeProvider =
     FutureProvider.autoDispose(
       (ref) => _online(ref, (server) => server.loadCode()),
@@ -102,7 +134,7 @@ final FutureProvider<Reply<FriendCode>> friendCodeProvider =
 
 final FutureProvider<Reply<String>> ownNameProvider =
     FutureProvider.autoDispose(
-      (ref) => _online(ref, (server) => server.loadName()),
+      (ref) => _remembered(ref, 'name', (server) => server.loadName()),
     );
 
 final FutureProvider<Reply<List<BlockedPerson>>> blockedPeopleProvider =
@@ -114,7 +146,8 @@ final FutureProvider<Reply<List<BlockedPerson>>> blockedPeopleProvider =
 // ignore: specify_nonobvious_property_types
 final friendInnProvider = FutureProvider.autoDispose
     .family<Reply<FriendInn?>, String>(
-      (ref, id) => _online(ref, (server) => server.loadInn(id)),
+      (ref, id) =>
+          _remembered(ref, 'inn of $id', (server) => server.loadInn(id)),
     );
 
 final FutureProvider<Reply<List<Gift>>> waitingGiftsProvider =

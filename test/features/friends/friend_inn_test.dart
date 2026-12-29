@@ -36,6 +36,29 @@ void main() {
     expect(visit.decorations, isEmpty);
   });
 
+  test('shows each guest once, and no more than an inn sends', () {
+    final visit = FriendInn.parse('mina', {
+      'name': 'Full',
+      'areas': [
+        {'id': 'lobby', 'level': 1, 'damage': 0},
+      ],
+      'decorations': <Object?>[],
+      'guests': ['bat', 'bat', for (var i = 0; i < 20; i++) 'guest$i'],
+    });
+    expect(visit.guestIds, hasLength(12));
+    expect(visit.guestIds.toSet(), hasLength(12));
+  });
+
+  test('shortens the names that others chose', () {
+    final long = '👻' * 200;
+    final short = '${'👻' * 23}…';
+    final friend = Friend(id: 'mina', name: long, innName: long);
+    expect(friend.name, short);
+    expect(friend.innName, short);
+    expect(BlockedPerson(id: 'mina', name: long).name, short);
+    expect(Friend(id: 'mina', name: '👻' * 24).name, '👻' * 24);
+  });
+
   test('refuses an inn without a lobby, and what is no inn', () {
     for (final row in <Map<String, Object?>>[
       {},
