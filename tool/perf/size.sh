@@ -22,4 +22,4 @@ echo
 echo "Biggest files, compressed size in bytes:"
 # Debug symbols stay with Google Play, and no phone downloads them.
 unzip -v "$aab" | awk '$1 ~ /^[0-9]+$/ && $8 !~ /^BUNDLE-METADATA/ { print $3, $8 }' |
-  sort -rn | head -25
+  sort -rn | awk 'NR <= 25'

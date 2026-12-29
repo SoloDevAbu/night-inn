@@ -36,17 +36,18 @@ Memory is anonymous memory plus swap, which is what Google Play counts.
 | What | Before | After | Source |
 | --- | --- | --- | --- |
 | From the first line of Dart until the inn is visible, 5 starts | 1032 to 1704 ms | 650 to 854 ms | Emulator, profile build |
-| Whole start, new inn, 10 starts | 1.36 to 2.34 s | 1.21 to 1.85 s | Emulator, release build |
-| Whole start, full inn, 10 starts | 1.38 to 1.80 s | 1.20 to 1.49 s | Emulator, release build |
-| Drawing one frame of a festival evening | 165 to 174 ms | 135 to 145 ms | Computer, no graphics chip |
-| The same scene, middle frame | 172 ms | 134 ms | Emulator, no graphics chip |
+| Whole start until the title, new inn, 10 starts | 1.36 to 2.34 s | 1.21 to 1.85 s | Emulator, release build |
+| Whole start until the title, full inn, 10 starts | 1.38 to 1.80 s | 1.20 to 1.49 s | Emulator, release build |
+| Drawing one frame of a festival evening, middle value | 172 ms | 134 ms | Emulator, no graphics chip |
 
-Each side is one run on a shared computer, so small differences are chance.
+Before is [this run](https://github.com/SoloDevAbu/night-inn/actions/runs/52549176072)
+of commit 6c6e9ee, and after is [this one](https://github.com/SoloDevAbu/night-inn/actions/runs/52552327407)
+of 7911f1e. Each is one run on a shared computer, so small differences are chance.
 The work on recovery (5E) opens the database before the first frame. These numbers
 do not include that, so measure the start again once both are merged.
 
 - **The home screen widget's pictures** were drawn while the inn was opening.
-  They now wait two seconds and are drawn one at a time.
+  They now wait two seconds and are drawn one at a time, unless the app is hidden.
 - **The six sheets of art** loaded one after another. They now load together.
 - **The sky** was painted several times over itself, and the ground over the
   sky. Together that was 5.6 times the screen. Now each part is painted once.
@@ -89,6 +90,12 @@ opened from here. The summaries disagree on whether Google looks at the last 7 o
 [Play Console help 1](https://support.google.com/googleplay/android-developer/answer/17492799),
 [Play Console help 2](https://support.google.com/googleplay/android-developer/answer/19029379).
 
+## Processor while the inn is open
+
+On the emulator the home screen used HOMECPU% of a core, before the changes 80%.
+Most of that is drawing, which a phone's graphics chip does instead, so it says
+little about a phone. Row 5B-1 measures it there.
+
 ## Night and battery
 
 A percentage of battery can only come from a phone. What is known:
@@ -106,8 +113,8 @@ is open. Row 5B-1 shows what a phone needs.
 
 ## Download size
 
-Worked out by bundletool from the release bundle before the changes above, which
-only touch a few lines of code:
+Worked out by bundletool from a release bundle of commit 1a09ce5, built on a
+computer with the command in the README of `tool/perf/`:
 
 | Phone | Download |
 | --- | --- |
