@@ -90,6 +90,8 @@ abstract final class EconomyStrings {
   static const lovely = 'Lovely';
   static const cancel = 'Not now';
   static const changed = 'The inn has changed. Nothing was paid.';
+  static const noAnswer =
+      'No answer. Check your connection, then look what has changed.';
 
   // Coin history.
   static const historyEmpty =

@@ -5,18 +5,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/inn/inn.dart';
+import 'package:night_inn/features/economy/build_site.dart';
 import 'package:night_inn/features/economy/coin_balance.dart';
 import 'package:night_inn/features/economy/decoration_catalog.dart';
 import 'package:night_inn/features/economy/economy_loader.dart';
-import 'package:night_inn/features/economy/economy_providers.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
 
 /// Sells decorations, with those for the room called [area] first. Closes with
 /// the `OwnedDecoration` that was bought.
 class ShopScreen extends StatelessWidget {
-  const new({required this.area, required this.parts, super.key});
+  const new({
+    required this.site,
+    required this.area,
+    required this.parts,
+    super.key,
+  });
 
+  final BuildSite site;
   final AreaId area;
 
   /// What other features add below the coins.
@@ -26,6 +32,7 @@ class ShopScreen extends StatelessWidget {
   Widget build(BuildContext context) => PixelScreen(
     title: EconomyStrings.shop,
     child: EconomyLoader(
+      site: site,
       builder: (context, data) {
         final items = [
           for (final item in data.catalog.forCoins)
@@ -128,15 +135,9 @@ class _Item extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    final piece = await ref.read(innBuilderProvider).buy(item.decoration);
+    final (:result, :piece) = await data.site.buy(ref, item.decoration);
     if (!context.mounted) return;
-    if (piece == null) {
-      return showPixelToast(
-        context,
-        EconomyStrings.changed,
-        icon: PixelGlyph.warning,
-      );
-    }
+    if (piece == null) return explainBuildResult(context, result);
     context.pop(piece);
   }
 

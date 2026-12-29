@@ -7,14 +7,12 @@ import 'package:night_inn/data/telemetry/analytics_event.dart';
 import 'package:night_inn/data/telemetry/telemetry_providers.dart';
 import 'package:night_inn/design/design.dart';
 import 'package:night_inn/domain/balance/building_prices.dart';
-import 'package:night_inn/domain/economy/wallet.dart';
 import 'package:night_inn/domain/inn/building_rules.dart';
 import 'package:night_inn/domain/inn/inn.dart';
 import 'package:night_inn/domain/inn/repair_rules.dart';
+import 'package:night_inn/features/economy/build_site.dart';
 import 'package:night_inn/features/economy/coin_balance.dart';
 import 'package:night_inn/features/economy/economy_loader.dart';
-import 'package:night_inn/features/economy/economy_providers.dart';
-import 'package:night_inn/features/economy/economy_routes.dart';
 import 'package:night_inn/features/economy/economy_strings.dart';
 import 'package:night_inn/features/economy/inn_builder.dart';
 import 'package:night_inn/features/economy/room_picture.dart';
@@ -22,15 +20,18 @@ import 'package:night_inn/game/inn/inn_sprites.dart';
 
 /// Every area of the inn: repair it, upgrade it, decorate it or open it.
 class BuildScreen extends StatelessWidget {
-  const new({super.key});
+  const new({required this.site, super.key});
+
+  final BuildSite site;
 
   @override
   Widget build(BuildContext context) => PixelScreen(
     title: EconomyStrings.buildTitle,
     child: EconomyLoader(
+      site: site,
       builder: (context, data) {
         final cards = [
-          _Coins(data.wallet),
+          _Coins(data),
           for (final area in AreaId.values)
             if (data.inn.areas[area] case final room?)
               _OpenArea(room: room, data: data)
@@ -50,35 +51,29 @@ class BuildScreen extends StatelessWidget {
 }
 
 class _Coins extends StatelessWidget {
-  const new(this.wallet);
+  const new(this.data);
 
-  final Wallet wallet;
+  final EconomyData data;
 
   @override
   Widget build(BuildContext context) => PixelPanel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CoinBalance(wallet),
+        CoinBalance(data.wallet),
         const SizedBox(height: PixelMetrics.gapSmall),
-        const PixelText(EconomyStrings.earnHint, color: NightPalette.textMuted),
-        const SizedBox(height: PixelMetrics.gapSmall),
-        PixelButton(
-          label: EconomyStrings.history,
-          kind: PixelButtonKind.secondary,
-          onPressed: () => context.push(coinHistoryLocation),
-        ),
+        PixelText(data.site.earnHint, color: NightPalette.textMuted),
+        if (data.site.historyLocation case final history?) ...[
+          const SizedBox(height: PixelMetrics.gapSmall),
+          PixelButton(
+            label: EconomyStrings.history,
+            kind: PixelButtonKind.secondary,
+            onPressed: () => context.push(history),
+          ),
+        ],
       ],
     ),
   );
-}
-
-/// Tells the user why nothing happened, if it needs telling.
-void _explain(BuildContext context, BuildResult result) {
-  if (result == BuildResult.notPossible ||
-      result == BuildResult.notEnoughCoins) {
-    showPixelToast(context, EconomyStrings.changed, icon: PixelGlyph.warning);
-  }
 }
 
 class _OpenArea extends ConsumerWidget {
@@ -89,15 +84,18 @@ class _OpenArea extends ConsumerWidget {
 
   Future<void> _repair(BuildContext context, WidgetRef ref) async {
     final telemetry = ref.read(telemetryProvider);
-    final result = await ref.read(innBuilderProvider).repair(room.id);
-    // Refused means that a first tap repaired everything already.
-    if (result is! Repaired) return;
+    final (:result, :left) = await data.site.repair(ref, room.id);
+    if (result != BuildResult.done) {
+      if (context.mounted) explainBuildResult(context, result);
+      return;
+    }
     telemetry.track(const AnalyticsEvent.damageRepaired());
     if (!context.mounted) return;
-    final isWhole = result.inn.areas[room.id]!.damage == 0;
     showPixelToast(
       context,
-      isWhole ? EconomyStrings.repaired(room.id) : EconomyStrings.repairedPart,
+      left == 0
+          ? EconomyStrings.repaired(room.id)
+          : EconomyStrings.repairedPart,
       icon: PixelGlyph.check,
     );
   }
@@ -114,7 +112,7 @@ class _OpenArea extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    final result = await ref.read(innBuilderProvider).upgrade(room);
+    final result = await data.site.upgrade(ref, room);
     if (!context.mounted) return;
     if (result == BuildResult.done) {
       showPixelToast(
@@ -123,7 +121,7 @@ class _OpenArea extends ConsumerWidget {
         icon: PixelGlyph.check,
       );
     } else {
-      _explain(context, result);
+      explainBuildResult(context, result);
     }
   }
 
@@ -170,7 +168,7 @@ class _OpenArea extends ConsumerWidget {
           PixelButton(
             label: EconomyStrings.decorateArea(room.id),
             kind: PixelButtonKind.secondary,
-            onPressed: () => context.push(decorateLocation(room.id)),
+            onPressed: () => context.push(data.site.decorateLocation(room.id)),
           ),
         ],
       ),
@@ -226,9 +224,9 @@ class _ClosedArea extends ConsumerWidget {
     final telemetry = ref.read(telemetryProvider);
     // This card is gone as soon as the area is open.
     final navigator = Navigator.of(context);
-    final result = await ref.read(innBuilderProvider).open(area);
+    final result = await data.site.open(ref, area);
     if (result != BuildResult.done) {
-      if (context.mounted) _explain(context, result);
+      if (context.mounted) explainBuildResult(context, result);
       return;
     }
     telemetry.track(AnalyticsEvent.areaOpened(area));

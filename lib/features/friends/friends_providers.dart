@@ -120,6 +120,13 @@ Future<Reply<T>> askRemembered<S extends Object, T>(
   return reply;
 }
 
+/// Lets [askRemembered] fall back on [value], which the user has just changed
+/// themselves.
+void rememberAnswer<T>(Ref ref, String what, T value) {
+  final user = ref.read(friendsUserProvider)?.id;
+  ref.read(_memoryProvider((what: what, user: user))).answer = Done(value);
+}
+
 Future<Reply<T>> _online<T>(
   Ref ref,
   Future<Reply<T>> Function(FriendsServer server) load,

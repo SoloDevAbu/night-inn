@@ -31,6 +31,7 @@ import 'package:night_inn/features/paywall/paywall.dart';
 import 'package:night_inn/features/progress/progress.dart';
 import 'package:night_inn/features/recording/recording.dart';
 import 'package:night_inn/features/settings/settings.dart';
+import 'package:night_inn/features/shared_inn/shared_inn.dart';
 import 'package:night_inn/features/sleep/sleep.dart';
 import 'package:night_inn/features/sounds/sounds.dart';
 import 'package:night_inn/features/telemetry/telemetry.dart';
@@ -55,6 +56,7 @@ final List<RouteBase> featureRoutes = [
   progressRoute,
   friendsRoute,
   challengesRoute,
+  sharedInnRoute,
   paywallRoute(plusPerks),
   packsRoute,
 ];
@@ -69,6 +71,7 @@ final List<HomeAction> homeActions = [
   guestsHomeAction,
   friendsHomeAction,
   challengesHomeAction,
+  sharedInnHomeAction,
   soundsHomeAction,
   settingsHomeAction,
 ];
@@ -138,4 +141,5 @@ final List<ProviderListenable<Object?>> startupProviders = [
   packKeeperProvider,
   homeWidgetKeeperProvider,
   challengeKeeperProvider,
+  sharedInnKeeperProvider,
 ];

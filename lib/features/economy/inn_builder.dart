@@ -20,6 +20,9 @@ enum BuildResult {
   /// The inn changed since the user looked, such as through a monster. Nothing
   /// was paid.
   notPossible,
+
+  /// The server did not answer, so it is not clear whether it happened.
+  noAnswer,
 }
 
 /// Spends the user's coins on the inn. Whatever is paid for is saved together
