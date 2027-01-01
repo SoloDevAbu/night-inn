@@ -14,7 +14,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  pigeon: ^31.1.0
+  pigeon: ^32.0.0
 
 flutter:
   plugin:
